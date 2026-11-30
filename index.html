@@ -209,7 +209,7 @@ select.btn{padding-right:10px;max-width:100%}
 #refresh:active svg{transform:rotate(180deg);transition:transform .3s}
 
 .rowfix{display:flex;align-items:center;gap:2px}.rowfix>.tabs,.rowfix>.chips{flex:1;min-width:0}.rowfix.sub{margin:10px 0 8px}.rowfix.sub>.chips{margin:0 -4px 0 0}
-.pen{flex:none;width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;margin-left:-6px}.pen svg{width:22px;height:22px}
+.pen{flex:none;width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;margin-left:-6px}.pen svg{width:28px;height:28px}
 .adddoc{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:10px 12px;min-height:56px;border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:14px;background:transparent;color:var(--soft);font-size:15px}
 .adddoc svg{width:26px;height:26px}
 .adddoc:hover,.adddoc:focus-visible{color:var(--ink);border-color:var(--c)}
@@ -496,14 +496,14 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
 
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche" style="flex:none">${I.bub}Bulle</button></div>
-  <div class="rowfix">${t?`<button class="pen" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${I.edit}</button>`:''}<div class="tabs" role="tablist">${ts.map(x=>`<button class="tab ${x.id===S.tabId?'on':''}" role="tab" aria-selected="${x.id===S.tabId}" data-tab="${esc(x.id)}" style="--c:${esc(x.color)}">${esc(x.name)} <small style="opacity:.7">${notesOf(x.id).length}</small></button>`).join('')}<button class="tab add" data-act="newTab">+ Onglet</button></div></div>
+  <div class="rowfix">${t?`<button class="pen" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${penSvg(esc(t.color))}</button>`:''}<div class="tabs" role="tablist">${ts.map(x=>`<button class="tab ${x.id===S.tabId?'on':''}" role="tab" aria-selected="${x.id===S.tabId}" data-tab="${esc(x.id)}" style="--c:${esc(x.color)}">${esc(x.name)} <small style="opacity:.7">${notesOf(x.id).length}</small></button>`).join('')}<button class="tab add" data-act="newTab">+ Onglet</button></div></div>
   ${t?subBar(t,ns):''}
   <div class="sheet" style="--c:${esc(t?t.color:'')}">${!t?'<div class="empty">Ajoutez un premier onglet pour ranger vos fiches.</div>':sheetNotes(t,ns)}</div>`}
 function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
 const mainName=t=>t.mainName||'Général';
 function looseOf(t,ns){const known=new Set(subsOf(t).map(x=>x.id));return ns.filter(n=>!known.has(n.subId))}
 function subBar(t,ns){const ss=subsOf(t),cur=curSub(t);
-  return `<div class="rowfix sub"><button class="pen" data-act="editSub" aria-label="Modifier le sous-dossier" title="Modifier le sous-dossier">${I.edit}</button><div class="chips subs"><button class="chip ${!cur?'on':''}" data-sub="">${I.folder||''}${esc(mainName(t))} <b>${looseOf(t,ns).length}</b></button>${ss.map(x=>`<button class="chip ${cur===x.id?'on':''}" data-sub="${esc(x.id)}">${I.folder||''}${esc(x.name)} <b>${ns.filter(n=>n.subId===x.id).length}</b></button>`).join('')}<button class="chip add" data-act="newSub">+ Sous-dossier</button></div></div>`}
+  return `<div class="rowfix sub"><button class="pen" data-act="editSub" aria-label="Modifier le sous-dossier" title="Modifier le sous-dossier">${penSvg('#2f6fe0')}</button><div class="chips subs"><button class="chip ${!cur?'on':''}" data-sub="">${I.folder||''}${esc(mainName(t))} <b>${looseOf(t,ns).length}</b></button>${ss.map(x=>`<button class="chip ${cur===x.id?'on':''}" data-sub="${esc(x.id)}">${I.folder||''}${esc(x.name)} <b>${ns.filter(n=>n.subId===x.id).length}</b></button>`).join('')}<button class="chip add" data-act="newSub">+ Sous-dossier</button></div></div>`}
 function sheetNotes(t,ns){const ss=subsOf(t),cur=curSub(t);
   if(cur){const list=ns.filter(n=>n.subId===cur);return list.length?list.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}
   const loose=looseOf(t,ns);return loose.length?loose.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}
@@ -521,6 +521,7 @@ function renderSearch(app,q){const {f,res}=search(q);
   <div class="list">${res.length?res.map(n=>cardHTML(n,f.terms,true)).join(''):'<div class="empty">Rien trouvé. Essayez un autre mot, ou moins de mots.</div>'}</div>
   <p class="hint">Astuce : choisissez un classeur ci-dessus, ou tapez son nom avec le mot cherché (« travail site »). La recherche tolère les fautes et les accents, et comprend « photos », « pdf », « épinglé », « ce mois », « 2025 », « mars » ou une étiquette « #travaux ».</p>`}
 
+const penSvg=c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)" stroke="#0004" stroke-width=".6"><rect x="9" y="0.8" width="6" height="3.2" rx="1.2" fill="#f4a3b4"/><rect x="9" y="4" width="6" height="1.8" fill="#cfd3d8"/><rect x="9" y="5.8" width="6" height="10.2" fill="${c}"/><rect x="11.3" y="5.8" width="1.4" height="10.2" fill="#fff" opacity=".35" stroke="none"/><path d="M9 16h6l-3 6z" fill="#f3d3a1"/><path d="M10.9 19.8h2.2L12 22z" fill="${c}"/></g></svg>`;
 const MOVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>';
 function notePlace(n){const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),sb=subOf(n);return [b&&b.name,t&&t.name,sb?sb.name:(t&&subsOf(t).length?mainName(t):'')].filter(Boolean).join(' › ')}
 function pathBtn(n,act){const fs=n.files||[];const ok=fs.length&&fs.every(f=>f.saved);return `<button class="pathb ${ok?'ok':''}" data-act="${act}" aria-label="Emplacement : ${esc(notePlace(n))}. Toucher pour déplacer">${ok?I.dlok:I.folder}<span>${esc(notePlace(n))}</span><em>${MOVEI}</em></button>`}
@@ -735,7 +736,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='29';
+const WEBV='30';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
