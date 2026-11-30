@@ -566,18 +566,24 @@ async function pdfThumb(id,blob){try{const doc=await openPdf(id,blob);const c=aw
 const thumbJobs=new Map();
 function ensurePdfThumb(id){if(thumbJobs.has(id))return thumbJobs.get(id);const job=(async()=>{const r=await getOne('blobs',id);if(!r)return '';if(!r.thumb){const t=await pdfThumb(id,r.blob);if(!t)return '';r.thumb=t;quiet=true;try{await put('blobs',r)}finally{quiet=false}}urls.delete(id+':t');return blobUrl(id,true)})();thumbJobs.set(id,job);job.then(u=>{if(!u)thumbJobs.delete(id)});return job}
 async function pdfText(blob,id){try{const doc=await openPdf(id||uid(),blob);let out='';for(let i=1;i<=Math.min(doc.numPages,30);i++){const p=await doc.getPage(i);const c=await p.getTextContent();out+=c.items.map(x=>x.str).join(' ')+' '}return out.replace(/\s+/g,' ').trim().slice(0,20000)}catch(e){return ''}}
-async function addFiles(list){const n=byId(notes,S.noteId);if(!n)return;
+async function addFiles(list){const n=byId(notes,S.noteId);if(!n)return [];const added=[];
   for(const file of list){const id=uid();let blob=file,thumb=null,type=file.type||(file.name.endsWith('.pdf')?'application/pdf':'application/octet-stream');
     try{if(type.startsWith('image/')){const im=await loadImg(file);blob=await shrink(im,2000,.85);thumb=await shrink(im,320,.7);type='image/jpeg'}}catch(e){}
     const meta={id,name:file.name||('photo-'+new Date().toLocaleDateString('fr-FR')),type,size:blob.size};
     
     
-    await put('blobs',{id,blob,thumb});n.files=[...(n.files||[]),meta];n.updated=Date.now();save(n);render();
+    await put('blobs',{id,blob,thumb});n.files=[...(n.files||[]),meta];added.push(meta);n.updated=Date.now();save(n);render();
     if(type==='application/pdf'){toast('Lecture du PDF pour la recherche…');ensurePdfThumb(id).then(()=>render());pdfText(blob,id).then(t=>{if(t){meta.text=t;save(n);toast('PDF indexé : son texte est cherchable')}})}
-    if(type==='text/plain'){meta.text=(await file.text()).slice(0,20000);save(n)}}}
+    if(type==='text/plain'){meta.text=(await file.text()).slice(0,20000);save(n)}}
+  return added}
 $('#pickRead').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openTemp(f)});
 $('#pickPhoto').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
-$('#pickFile').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+$('#pickFile').addEventListener('change',async e=>{const fl=[...e.target.files];e.target.value='';const added=await addFiles(fl);
+  if(AND&&added.length&&LS.get('moveOrig',false)&&AND.canMove&&AND.canMove()){const r=await andCall('moveOriginals');
+    if(r.status==='ok'){const [moved,total]=r.info.split('/').map(Number);const n=byId(notes,S.noteId);
+      if(moved&&n){for(const m of added)m.saved=Date.now();save(n);render()}
+      toast(moved===total?(moved>1?moved+' documents déplacés':'Document déplacé')+' dans « '+AND.folderName()+' »':moved+' sur '+total+' déplacés : les autres sont restés à leur place (le téléphone ne permet pas de les retirer)')}
+    else if(r.status!=='cancel')toast('Déplacement impossible'+(r.info?' : '+r.info:'')+'. L\'original est resté à sa place.')}});
 
 /* ---------- Sauvegarde ---------- */
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});
@@ -651,13 +657,15 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <label class="meta" for="theme">Thème</label>
   <select class="btn" id="theme">${[['auto','Automatique (comme le téléphone)'],['light','Clair'],['dark','Foncé']].map(([v,l])=>`<option value="${v}" ${LS.get('theme','auto')===v?'selected':''}>${l}</option>`).join('')}</select>
   <h3 style="margin-top:18px">Téléchargements</h3>
-  ${AND?`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Dossier :</b> <span id="andFolder">${esc(AND.folderName()||'pas encore choisi')}</span></div><div class="meta">Les documents et les sauvegardes y vont directement. Le dossier est retenu pour les fois suivantes.</div></div><div class="bar"><button class="btn" data-m="folder">Changer de dossier</button></div>`:`
+  ${AND?`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Dossier :</b> <span id="andFolder">${esc(AND.folderName()||'pas encore choisi')}</span></div><div class="meta">Les documents et les sauvegardes y vont directement. Le dossier est retenu pour les fois suivantes.</div></div><div class="bar"><button class="btn" data-m="folder">Changer de dossier</button></div>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="moveOrig" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer au lieu de copier</b><br><span class="meta">Quand j'ajoute un document du téléphone (bouton Document), il est rangé dans ce dossier et retiré de son ancien emplacement : pas de doublon.</span></span></label>`:`
   <label class="meta" for="dlmode">Où enregistrer les documents téléchargés</label>
   <select class="btn" id="dlmode"><option value="auto" ${LS.get('dlmode','auto')==='auto'?'selected':''}>Dans Téléchargements (automatique)</option><option value="ask" ${LS.get('dlmode','auto')==='ask'?'selected':''}>Choisir à chaque fois</option></select>
   <p class="meta" id="dlhelp"></p>`}
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   const help=()=>{const v=m.querySelector('#dlmode').value;m.querySelector('#dlhelp').innerHTML=v==='auto'?'Les fichiers vont dans le dossier Téléchargements du téléphone, avec un nom qui commence par « Orb Note - ».':window.showSaveFilePicker?'À chaque téléchargement, une fenêtre s\'ouvre pour choisir le dossier (par exemple votre dossier « Orb Note »).':'À chaque téléchargement, le menu Partager du téléphone s\'ouvre : choisissez où l\'enregistrer (Mes fichiers, Drive…). Si votre téléphone ne propose pas le dossier voulu, gardez « Téléchargements » et déplacez le fichier avec Mes fichiers.'};
   m.querySelector('#theme').onchange=e=>{const v=e.target.value;LS.set('theme',v);if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v};
+  if(AND){m.querySelector('#moveOrig').onchange=e=>{LS.set('moveOrig',e.target.checked);toast(e.target.checked?'Les documents ajoutés seront déplacés dans votre dossier':'Les documents ajoutés restent aussi à leur place')}}
   if(AND){m.querySelector('[data-m=folder]').onclick=async()=>{const r=await andCall('chooseFolder');if(r.status==='ok'){m.querySelector('#andFolder').textContent=r.info;toast('Dossier choisi : « '+r.info+' »')}}}
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 

@@ -66,6 +66,8 @@ public class MainActivity extends Activity {
     String folderReqId;
 
     Uri incoming;
+    final ArrayList<Uri> lastPicked = new ArrayList<>();
+    String pendMoveId;
     boolean pageReady;
 
     @Override
@@ -214,7 +216,7 @@ public class MainActivity extends Activity {
                 startActivityForResult(i, REQ_CAMERA);
                 return true;
             }
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             if (types.size() == 1) i.setType(types.get(0));
             else {
@@ -244,9 +246,12 @@ public class MainActivity extends Activity {
                     for (int k = 0; k < out.length; k++) out[k] = cd.getItemAt(k).getUri();
                 } else if (data.getData() != null) out = new Uri[]{data.getData()};
             }
+            lastPicked.clear();
+            if (out != null) for (Uri u : out) lastPicked.add(u);
             if (fileCb != null) fileCb.onReceiveValue(out);
             fileCb = null;
         } else if (req == REQ_CAMERA) {
+            lastPicked.clear();
             if (fileCb != null) fileCb.onReceiveValue(res == RESULT_OK && cameraUri != null ? new Uri[]{cameraUri} : null);
             fileCb = null;
         } else if (req == REQ_FOLDER) {
@@ -261,9 +266,11 @@ public class MainActivity extends Activity {
                 prefs.edit().putString("folder", tree.toString()).putString("folderName", name).apply();
                 if (folderReqId != null) { cb(folderReqId, "ok", name); folderReqId = null; }
                 if (pendId != null) doPendingSave();
+                if (pendMoveId != null) { final String mid = pendMoveId; pendMoveId = null; new Thread(() -> moveNow(mid)).start(); }
             } else {
                 if (folderReqId != null) { cb(folderReqId, "cancel", ""); folderReqId = null; }
                 if (pendId != null) { cb(pendId, "cancel", ""); clearPending(); }
+                if (pendMoveId != null) { cb(pendMoveId, "cancel", ""); pendMoveId = null; }
             }
         }
     }
@@ -324,6 +331,34 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             cb(id, "error", String.valueOf(e.getMessage()));
         }
+    }
+
+    /* ---------- Déplacer les originaux dans le dossier Orb Note ---------- */
+
+    void moveNow(String id) {
+        Uri tree = savedFolder();
+        if (tree == null) { cb(id, "error", "dossier inaccessible"); return; }
+        ArrayList<Uri> list = new ArrayList<>(lastPicked);
+        lastPicked.clear();
+        int moved = 0;
+        DocumentFile dir = DocumentFile.fromTreeUri(this, tree);
+        for (Uri u : list) {
+            try {
+                String name = displayName(u);
+                if (!name.startsWith("Orb Note - ")) name = "Orb Note - " + name;
+                name = safe(name);
+                String mime = getContentResolver().getType(u);
+                byte[] data = readAll(u);
+                DocumentFile f = dir.findFile(name);
+                if (f == null) f = dir.createFile(mime == null ? "application/octet-stream" : mime, name);
+                if (f == null) continue;
+                try (OutputStream out = getContentResolver().openOutputStream(f.getUri(), "wt")) { out.write(data); }
+                boolean gone = false;
+                try { gone = DocumentsContract.deleteDocument(getContentResolver(), u); } catch (Exception e) { }
+                if (gone) moved++;
+            } catch (Exception e) { }
+        }
+        cb(id, "ok", moved + "/" + list.size());
     }
 
     /* ---------- Impression ---------- */
@@ -394,6 +429,16 @@ public class MainActivity extends Activity {
                 pendId = id; pendName = safe(name); pendMime = mime; pendData = data;
                 openFolderPicker();
             });
+        }
+
+        @JavascriptInterface
+        public boolean canMove() { return true; }
+
+        @JavascriptInterface
+        public void moveOriginals(String id) {
+            if (lastPicked.isEmpty()) { cb(id, "ok", "0/0"); return; }
+            if (savedFolder() != null) { moveNow(id); return; }
+            runOnUiThread(() -> { pendMoveId = id; openFolderPicker(); });
         }
 
         @JavascriptInterface
