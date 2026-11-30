@@ -550,6 +550,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean canDeleteCopies() { return true; }
 
+        /** Efface une copie à un endroit précis du dossier, puis les dossiers devenus vides. */
+        @JavascriptInterface
+        public void deleteCopyAt(String id, String path, String name) {
+            new Thread(() -> {
+                try {
+                    Uri tree = savedFolder();
+                    if (tree == null) { cb(id, "ok", "0"); return; }
+                    DocumentFile root = DocumentFile.fromTreeUri(MainActivity.this, tree);
+                    ArrayList<DocumentFile> chain = new ArrayList<>();
+                    DocumentFile dir = root;
+                    if (path != null) for (String seg : path.split("/")) {
+                        seg = safe(seg).trim();
+                        if (seg.isEmpty() || seg.equals("fichier") || dir == null) continue;
+                        DocumentFile next = dir.findFile(seg);
+                        dir = next != null && next.isDirectory() ? next : null;
+                        if (dir != null) chain.add(dir);
+                    }
+                    int n = 0;
+                    if (dir != null) {
+                        DocumentFile f = dir.findFile(safe(name));
+                        if (f != null && f.isFile() && f.delete()) n++;
+                        for (int k = chain.size() - 1; k >= 0; k--) {
+                            DocumentFile d = chain.get(k);
+                            if (d.listFiles().length == 0) d.delete(); else break;
+                        }
+                    }
+                    cb(id, "ok", String.valueOf(n));
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
+        }
+
         @JavascriptInterface
         public void deleteCopies(String id, String path, String name, String origPath) {
             new Thread(() -> {

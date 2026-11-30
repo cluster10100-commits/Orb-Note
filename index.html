@@ -84,6 +84,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .swipe::before{content:'Retirer de l\'aperçu';position:absolute;inset:0;display:flex;align-items:center;padding-left:18px;font-weight:700;font-size:14px;color:#fff;background:var(--soft)}
 .swipe.drag>*{transition:none}.swipe>.card{position:relative}
 .linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;font-size:inherit}
+.adddoc.scanbtn{margin-bottom:0;border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--ink)}.adddoc.scanbtn small{color:var(--soft)}.adddoc.scanbtn svg{width:22px;height:22px;color:var(--accent)}
 .scl{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .scr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.scr:last-child{border-bottom:0}
 .scr label{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}.scr input{width:22px;height:22px;flex:none;margin-top:2px}
@@ -479,7 +480,7 @@ function sheetNotes(t,ns){const ss=subsOf(t),cur=curSub(t);
   for(const x of ss){const list=ns.filter(n=>n.subId===x.id);h+=`<button class="subh" data-sub="${esc(x.id)}">${esc(x.name)} <small>${list.length}</small><span>›</span></button>`+(list.length?list.map(n=>cardHTML(n)).join(''):'<div class="meta subempty">Vide</div>')}
   return h+addDoc(!ns.length)}
 function subNameBox(title,val,ok){modal(`<h3>${esc(title)}</h3><form><label for="snm">Nom</label><div style="display:flex;gap:8px"><input type="text" id="snm" value="${esc(val||'')}" required maxlength="40" enterkeyhint="done" placeholder="ex. MAIF" style="flex:1"><button class="btn pri" style="min-height:48px">OK</button></div><div class="mrow"><button type="button" class="btn" data-m="no">Annuler</button><button class="btn pri">Enregistrer</button></div></form>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('form').onsubmit=e=>{e.preventDefault();const v=m.querySelector('#snm').value.trim();if(!v)return;closeModal();ok(v)}})}
-const addDoc=big=>`<button class="adddoc ${big?'big':''}" data-act="newNote" aria-label="Ajouter un document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg><span>${big?'Onglet vide : touchez pour ajouter un document<br><small>note, photo ou PDF</small>':'Ajouter un document'}</span></button>`;
+const addDoc=big=>(canScan()?`<button class="adddoc scanbtn" data-act="scanPhone">${I.search||'🔍'}<span>Chercher des documents sur le téléphone<br><small>par nom : MAIF, EDF, impôts…</small></span></button>`:'')+`<button class="adddoc ${big?'big':''}" data-act="newNote" aria-label="Ajouter un document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg><span>${big?'Onglet vide : touchez pour ajouter un document<br><small>note, photo ou PDF</small>':'Ajouter un document'}</span></button>`;
 
 function renderSearch(app,q){const {f,res}=search(q);
   const sc=S.scope;S.scope=null;const all=search(q).res;S.scope=sc;
@@ -509,8 +510,8 @@ function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';retur
   let tm;const sv=()=>{const sd=$('#saved');if(sd)sd.textContent='Modification…';clearTimeout(tm);tm=setTimeout(()=>{if($('#saved'))$('#saved').textContent='Enregistré ✓ (automatiquement)';n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)},400)};
   const flush=()=>{if(!$('#nt'))return;clearTimeout(tm);if(n.title!==$('#nt').value||n.body!==$('#nb').value){n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)}};onFlush=flush;
   $('#nt').addEventListener('input',sv);$('#nb').addEventListener('input',sv);$('#nb').addEventListener('blur',()=>{clearTimeout(tm);n.title=$('#nt').value;n.body=$('#nb').value;save(n)});
-  $('#subpl')&&$('#subpl').addEventListener('change',e=>{if(e.target.value)n.subId=e.target.value;else delete n.subId;n.updated=Date.now();save(n);toast('Fiche déplacée')});
-  $('#place').addEventListener('change',e=>{n.tabId=e.target.value;delete n.subId;n.updated=Date.now();save(n);toast('Fiche déplacée');render()});
+  $('#subpl')&&$('#subpl').addEventListener('change',e=>{const before=snapPaths([n]);if(e.target.value)n.subId=e.target.value;else delete n.subId;n.updated=Date.now();save(n);index.delete(n.id);toast('Fiche déplacée');refile([n],before)});
+  $('#place').addEventListener('change',e=>{const before=snapPaths([n]);setTimeout(()=>refile([n],before),300);n.tabId=e.target.value;delete n.subId;n.updated=Date.now();save(n);toast('Fiche déplacée');render()});
   }
 
 let onFlush=null;document.addEventListener('visibilitychange',()=>{if(document.hidden&&onFlush)onFlush()});addEventListener('pagehide',()=>onFlush&&onFlush());
@@ -568,16 +569,37 @@ function nameBox(title,val,color,ok){let c=color||COLORS[0];modal(`<h3>${esc(tit
   m.querySelector('form').onsubmit=e=>{e.preventDefault();const v=m.querySelector('#nm').value.trim();if(!v)return;closeModal();ok(v,c)}})}
 
 function manageBinder(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);
-  modal(`<h3>Gérer « ${esc(b.name)} »</h3><div class="bar"><button class="btn" data-m="ren">${I.edit}Nom, couleur, icône</button></div><label>Onglets</label>${ts.map((t,i)=>`<div class="trow" style="--c:${esc(t.color)}"><span class="dot"></span><b>${esc(t.name)}</b><button class="ib" data-up="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="ib" data-et="${esc(t.id)}" aria-label="Modifier">${I.edit}</button><button class="ib" data-dt="${esc(t.id)}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}
+  modal(`<h3>Gérer « ${esc(b.name)} »</h3><div class="bar"><button class="btn" data-m="ren">${I.edit}Nom, couleur, icône</button></div><label>Onglets</label>${ts.map((t,i)=>`<div class="trow" style="--c:${esc(t.color)}"><span class="dot"></span><b>${esc(t.name)}</b><button class="ib" data-up="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button class="ib" data-et="${esc(t.id)}" aria-label="Modifier">${I.edit}</button><button class="ib" data-mt="${esc(t.id)}" aria-label="Déplacer vers un autre classeur">⇄</button><button class="ib" data-dt="${esc(t.id)}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}
   <div class="mrow"><button class="btn dan" data-m="del">${I.trash}Supprimer le classeur</button><button class="btn" data-m="short">${I.phone}Raccourci</button><button class="btn" data-m="share">${I.share}Partager</button><button class="btn pri" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=short]').onclick=()=>shortcutBox('c',b.id);
   m.querySelector('[data-m=share]').onclick=()=>shareBinderBox(b);
   m.querySelector('[data-m=no]').onclick=closeModal;
   m.querySelector('[data-m=ren]').onclick=()=>binderLook(b);
   m.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{const i=+x.dataset.up;[ts[i-1],ts[i]]=[ts[i],ts[i-1]];ts.forEach((t,k)=>{t.order=k;save(t)});render();manageBinder()});
-  m.querySelectorAll('[data-et]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.et);nameBox('Onglet',t.name,t.color,(v,c)=>{t.name=v;t.color=c;save(t);index.clear();render()})});
+  m.querySelectorAll('[data-mt]').forEach(x=>x.onclick=()=>moveTabBox(byId(tabs,x.dataset.mt)));
+  m.querySelectorAll('[data-et]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.et);nameBox('Onglet',t.name,t.color,async(v,c)=>{const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);t.name=v;t.color=c;save(t);index.clear();render();await refile(list,before)})});
   m.querySelectorAll('[data-dt]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.dt);const k=notesOf(t.id).length;confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);render()})});
   m.querySelector('[data-m=del]').onclick=()=>{const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})}})}
+function snapPaths(list){const m=new Map();for(const n of list)m.set(n.id,notePath(n));return m}
+async function refile(list,before){if(!(AND&&AND.deleteCopyAt&&AND.folderName()))return;let k=0;
+  for(const n of list){const old=before.get(n.id),now=notePath(n);if(old===now)continue;
+    for(const f of n.files||[]){if(!f.saved)continue;const r=await getOne('blobs',f.id);if(!r)continue;const name=APPNAME+' - '+(f.name||'document').replace(/^(Orbahia|Orb) Note - /,'');
+      const w=await andCall('saveFileIn',now,name,r.blob.type||f.type||'application/octet-stream',await blobB64(r.blob));if(w.status==='ok'){await andCall('deleteCopyAt',old,name);k++}}}
+  if(k)toast(`Dossier du téléphone mis à jour (${k} fichier${k>1?'s':''} déplacé${k>1?'s':''})`)}
+function moveTabBox(t){const others=binders.filter(b=>b.id!==t.binderId);if(!others.length){toast("Créez d'abord un autre classeur sur l'accueil");return}
+  modal(`<h3>Déplacer l'onglet « ${esc(t.name)} »</h3><p class="meta">L'onglet part avec ses sous-dossiers et tous ses documents.</p><label for="mtb">Vers le classeur</label><select class="btn" id="mtb" style="width:100%">${others.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Déplacer</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=ok]').onclick=async()=>{const to=m.querySelector('#mtb').value,b=byId(binders,to);const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);
+      t.binderId=to;t.order=tabsOf(to).length;save(t);index.clear();closeModal();S.binderId=to;S.tabId=t.id;S.view='binder';render();toast(`Onglet « ${t.name} » déplacé dans « ${b.name} »`);await refile(list,before)}})}
+function moveSubBox(t,x){const tabOpts=binders.map(b=>`<optgroup label="${esc(b.name)}">${tabsOf(b.id).filter(o=>o.id!==t.id).map(o=>`<option value="t:${esc(o.id)}">${esc(b.name)} › ${esc(o.name)}</option>`).join('')}<option value="b:${esc(b.id)}">${esc(b.name)} › nouvel onglet « ${esc(x.name)} »</option></optgroup>`).join('');
+  modal(`<h3>Déplacer « ${esc(x.name)} »</h3><p class="meta">Le sous-dossier part avec tous ses documents. Choisissez un onglet (il y devient un sous-dossier) ou un classeur (il y devient un onglet).</p><label for="msb">Vers</label><select class="btn" id="msb" style="width:100%">${tabOpts}</select><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Déplacer</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=ok]').onclick=async()=>{const v=m.querySelector('#msb').value;const list=notes.filter(n=>n.tabId===t.id&&n.subId===x.id);const before=snapPaths(list);let dest;
+      if(v.startsWith('t:')){const t2=byId(tabs,v.slice(2));let x2=subsOf(t2).find(y=>norm(y.name)===norm(x.name));if(!x2){x2={id:x.id,name:x.name};t2.subs=[...subsOf(t2),x2];save(t2)}
+        for(const n of list){n.tabId=t2.id;n.subId=x2.id;save(n)}dest=t2;S.subTab=t2.id;S.sub=x2.id}
+      else{const bid=v.slice(2);const t2={id:uid(),kind:'tab',binderId:bid,name:x.name,color:t.color,order:tabsOf(bid).length};tabs.push(t2);save(t2);
+        for(const n of list){n.tabId=t2.id;delete n.subId;save(n)}dest=t2;S.subTab=t2.id;S.sub=null}
+      t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);index.clear();closeModal();S.binderId=dest.binderId;S.tabId=dest.id;S.view='binder';render();toast(`« ${x.name} » déplacé`);await refile(list,before)}})}
 function deleteAsk(n,after){if(!n)return;const fs=n.files||[];const label=n.title||(fs.length?(fs[0].name||'ce document'):'cette fiche');
   const phone=AND&&AND.canDeleteCopies&&fs.length;
   if(!phone){confirmBox(`Supprimer « ${label} » ?${fs.length?' Le document sera effacé de l\'appli.':''}`,()=>{removeNote(n);toast('Fiche supprimée');after&&after()});return}
@@ -734,13 +756,15 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[dat
   const a=el.dataset.act;
   if(a==='home'){onFlush&&onFlush();onFlush=null;stack.length=0;S.view='home';S.reorder=false;S.q='';$('#q').value='';cleanupEmpty();render();window.scrollTo(0,0)}
   else if(a==='newBinder')nameBox('Nouveau classeur','',COLORS[binders.length%COLORS.length],(v,c)=>{const b={id:uid(),kind:'binder',name:v,color:c,order:binders.length,created:Date.now()};binders.push(b);save(b);const t={id:uid(),kind:'tab',binderId:b.id,name:'Général',color:COLORS[(binders.length+3)%COLORS.length],order:0};tabs.push(t);save(t);go('binder',{binderId:b.id,tabId:t.id})});
+  else if(a==='scanPhone'){const t=byId(tabs,S.tabId);if(!t)return;const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;scanBox(t,x||null)}
   else if(a==='unhideRecent'){for(const n of notes)if(n.noRecent){delete n.noRecent;save(n)}render();toast('Toutes les fiches sont de nouveau visibles')}
   else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();S.subTab=t.id;S.sub=x.id;render();toast('Sous-dossier « '+v+' » créé');if(canScan())setTimeout(()=>scanOffer(t,x),350)})}
   else if(a==='editSub'){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===S.sub);if(!x)return;
-    modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button>${canScan()?`<button class="btn" data-m="scan">${I.search||''}Chercher ses documents sur le téléphone</button>`:''}<button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils restent dans l'onglet « ${esc(t.name)} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+    modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button><button class="btn" data-m="mv">⇄ Déplacer vers un autre onglet ou classeur</button>${canScan()?`<button class="btn" data-m="scan">${I.search||''}Chercher ses documents sur le téléphone</button>`:''}<button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils restent dans l'onglet « ${esc(t.name)} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
       m.querySelector('[data-m=no]').onclick=closeModal;
       const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,x));
-      m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,v=>{x.name=v;save(t);index.clear();render()});
+      m.querySelector('[data-m=mv]').onclick=()=>moveSubBox(t,x);
+      m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,async v=>{const list=notes.filter(n=>n.tabId===t.id&&n.subId===x.id);const before=snapPaths(list);x.name=v;save(t);index.clear();render();await refile(list,before)});
       m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents restent dans l\'onglet.',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();S.sub=null;render();toast('Sous-dossier supprimé')})})}
   else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.tabId=t.id;render()});
   else if(a==='editBinder')manageBinder();
@@ -1017,7 +1041,7 @@ function scanBox(t,x){
   if(!AND.hasAllFiles()){
     window.orbResume=()=>{if(AND.hasAllFiles()){window.orbResume=null;scanBox(t,x)}};
     modal(`<h3>Une autorisation, une seule fois</h3><p>Pour chercher vos documents, Android demande d'autoriser Orb Note à <b>accéder à tous les fichiers</b>.</p><p class="meta">Touchez « Autoriser », activez <b>Orb Note</b> dans la page qui s'ouvre, puis revenez avec la flèche retour. Orb Note ne lit vos fichiers que quand vous lancez une recherche, et rien ne quitte votre téléphone.</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Autoriser</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=()=>{window.orbResume=null;closeModal()};m.querySelector('[data-m=ok]').onclick=()=>AND.askAllFiles()});return}
-  modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(x.name)}"><p class="meta">Plusieurs façons de l'écrire ? Séparez-les par une virgule : « Swiss Life, SwissLife ».</p>
+  modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(x?x.name:'')}" placeholder="ex. MAIF, Swiss Life, EDF…"><p class="meta">Les documents trouvés seront rangés dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ».</p><p class="meta">Plusieurs façons de l'écrire ? Séparez-les par une virgule : « Swiss Life, SwissLife ».</p>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="scc" style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Chercher aussi à l'intérieur des PDF</b><br><span class="meta">Plus complet mais plus long (jusqu'à une ou deux minutes).</span></span></label>
     <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
     m.querySelector('[data-m=ok]').onclick=()=>{const q=m.querySelector('#scq').value.trim();if(!q)return;runScan(t,x,q,m.querySelector('#scc').checked)}})}
@@ -1040,9 +1064,9 @@ function scanResults(t,x,found,total){
   modal(`<h3>${found.length} document${found.length>1?'s':''} trouvé${found.length>1?'s':''}</h3><p class="meta">Décochez ceux à laisser de côté. Touchez « Voir » pour un aperçu.</p>
     <div class="scl">${found.map((f,i)=>`<div class="scr"><label><input type="checkbox" data-i="${i}" checked><span><b>${esc(f.name)}</b><small>${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}</small></span></label><button class="btn" data-v="${i}">Voir</button><div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement. Sinon, ils y restent aussi.</span></span></label>
-    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger dans « ${esc(x.name)} »</button></div>`,m=>{
+    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger dans « ${esc(x?x.name:t.name)} »</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=closeModal;
-    const upd=()=>{const k=m.querySelectorAll('.scr input:checked').length;m.querySelector('[data-m=ok]').textContent=k?`Ranger ${k} document${k>1?'s':''} dans « ${x.name} »`:'Rien de coché';m.querySelector('[data-m=ok]').disabled=!k};
+    const upd=()=>{const k=m.querySelectorAll('.scr input:checked').length;m.querySelector('[data-m=ok]').textContent=k?`Ranger ${k} document${k>1?'s':''} dans « ${x?x.name:t.name} »`:'Rien de coché';m.querySelector('[data-m=ok]').disabled=!k};
     m.querySelectorAll('.scr input').forEach(c=>c.onchange=upd);upd();
     m.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.v,box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;return}box.hidden=false;box.textContent='Chargement…';
       try{const f=found[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
@@ -1053,11 +1077,11 @@ async function fileScanned(t,x,pick,mv){modal(`<h3>Rangement…</h3><p id="scp">
   let ok=0,moved=0,inFolder=0;const keepNote=S.noteId;
   for(let i=0;i<pick.length;i++){const f=pick[i];const pe=$('#scp');if(pe)pe.textContent=`${i+1} / ${pick.length} : ${f.name}`;
     try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')continue;const file=b64File(rr.info,f.name);
-      const n={id:uid(),kind:'note',tabId:t.id,subId:x.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};notes.push(n);save(n);
+      const n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(x)n.subId=x.id;notes.push(n);save(n);
       S.noteId=n.id;const added=await addFiles([file]);ok++;
       const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path;save(n)}if(fr.status==='ok'){inFolder++;if(fr.info==='moved')moved++;for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
-  S.noteId=keepNote;S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x.id;render();
-  modal(`<h3>C'est rangé ✓</h3><p><b>${ok} document${ok>1?'s':''}</b> ajouté${ok>1?'s':''} dans « ${esc(t.name)} › ${esc(x.name)} ».</p><p class="meta">${inFolder?`${inFolder} copié${inFolder>1?'s':''} dans votre dossier « ${esc(AND.folderName())} »${mv?`, ${moved} original${moved>1?'aux':''} retiré${moved>1?'s':''} de son ancien emplacement`:''}.`:'Choisissez un dossier dans ⋮ › Téléchargements pour y avoir aussi une copie rangée.'}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
+  S.noteId=keepNote;S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;render();
+  modal(`<h3>C'est rangé ✓</h3><p><b>${ok} document${ok>1?'s':''}</b> ajouté${ok>1?'s':''} dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ».</p><p class="meta">${inFolder?`${inFolder} copié${inFolder>1?'s':''} dans votre dossier « ${esc(AND.folderName())} »${mv?`, ${moved} original${moved>1?'aux':''} retiré${moved>1?'s':''} de son ancien emplacement`:''}.`:'Choisissez un dossier dans ⋮ › Téléchargements pour y avoir aussi une copie rangée.'}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
 
 /* ---------- Glisser pour retirer de « Modifiées récemment » ---------- */
 (()=>{let sw=null,x0=0,y0=0,dx=0,moved=false,lastSwipe=0;
