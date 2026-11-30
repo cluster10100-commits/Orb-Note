@@ -237,7 +237,7 @@ select.btn{padding-right:10px;max-width:100%}
 .vbar b{flex:1;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vbar .ib{color:#fff}
 .vbody{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch}
-.vpages{margin:0 auto;display:flex;flex-direction:column;gap:12px;align-items:center}
+.vpages{width:max-content;min-width:100%;margin:0;display:flex;flex-direction:column;gap:12px;align-items:center}
 .vpages canvas,.vpages img{display:block;max-width:none;box-shadow:0 4px 18px #0008;background:#fff}
 .vmsg{text-align:center;color:#bbb;padding:30px}
 
@@ -569,7 +569,7 @@ function dupBox(bid){const b=byId(binders,bid);const gs=dupGroups().filter(g=>g.
     m.querySelectorAll('[data-th]').forEach(async d=>{try{const id=d.dataset.th,ty=d.dataset.ty;let u='';
       if(/^image\//.test(ty))u=await blobUrl(id);else if(/pdf/.test(ty))u=await ensurePdfThumb(id);
       if(u)d.innerHTML=`<img src="${u}" alt="">`;else d.textContent=/pdf/.test(ty)?'PDF':'Fichier'}catch(e){}});
-    m.querySelectorAll('[data-dv]').forEach(x=>x.onclick=()=>{const {f}=at(x.dataset.dv);closeModal();openViewer(f.id)});
+    m.querySelectorAll('[data-dv]').forEach(x=>x.onclick=()=>{const {f}=at(x.dataset.dv);closeModal();openViewer(f.id,()=>dupBox(bid))});
     m.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const {n,f}=at(x.dataset.dd);
       if((n.files||[]).length>1){confirmBox(`Retirer ce document de la fiche « ${n.title||'Sans titre'} » (${placeOf(n)}) ?`,()=>{removeFile(n,f);dupBox(bid)})}
       else deleteAsk(n,()=>dupBox(bid))})})}
@@ -726,7 +726,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='25';
+const WEBV='26';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1035,7 +1035,7 @@ async function vBlob(){if(V.blob)return V.blob;const r=await getOne('blobs',V.id
 async function showViewer(){V.zoom=1;$('#vname').textContent=V.file.name;$('#viewer').hidden=false;try{history.pushState({v:1},'')}catch(e){}
   $('#vedit').innerHTML=(V.temp?I.book:I.edit)+`<span>${V.temp?'Ranger':'Modifier'}</span>`;V.savedTemp=V.temp?V.savedTemp:0;drawDl();$('#vedit').setAttribute('aria-label',V.temp?'Ranger dans un classeur':'Modifier la fiche');
   const o=$('#vopen');o.hidden=true;if(!inFrame){const b=await vBlob();if(b){if(o._u)URL.revokeObjectURL(o._u);o._u=URL.createObjectURL(b);o.href=o._u}}await drawViewer()}
-async function openViewer(fid){V.mode='file';V.note=null;const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(!f)return;V.id=fid;V.file=f;V.blob=null;V.temp=false;await showViewer()}
+async function openViewer(fid,onClose){V.onClose=onClose||null;V.mode='file';V.note=null;const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(!f)return;V.id=fid;V.file=f;V.blob=null;V.temp=false;await showViewer()}
 async function openTemp(file){V.mode='file';V.note=null;V.savedTemp=0;const type=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':'');V.id='tmp'+uid();V.file={id:V.id,name:file.name||'document',type};V.blob=file;V.temp=true;await showViewer()}
 async function openNoteReader(n){const files=(n.files||[]).filter(f=>f.type.startsWith('image/')||f.type==='application/pdf');V.mode='note';V.note=n;V.id=files[0]?files[0].id:null;V.file={id:'note'+n.id,name:n.title||(files[0]&&files[0].name)||'Fiche',type:'note'};V.blob=null;V.temp=false;await showViewer()}
 async function drawNote(tk,W){const box=$('#vpages');const n=V.note;box.innerHTML='';const dpr=Math.min(devicePixelRatio||1,2);
@@ -1055,10 +1055,10 @@ async function drawViewer(){const tk=++V.token;if(V.mode==='note'){return drawNo
   catch(e){if(tk===V.token)box.innerHTML='<p class="vmsg">Impossible d\'afficher ce PDF ici (connexion nécessaire la première fois).</p>'}}
 function updPage(){const pages=[...$('#vpages').children].filter(x=>x.tagName==='CANVAS'||x.tagName==='IMG'||x.classList.contains('vnote'));const el=$('#vpage');if(pages.length<2){el.textContent='';return}const top=$('#vbody').getBoundingClientRect().top+60;let k=0;pages.forEach((p,i)=>{if(p.getBoundingClientRect().top<=top)k=i});el.textContent=`${k+1} / ${pages.length}`}
 $('#vbody').addEventListener('scroll',()=>updPage(),{passive:true});
-function closeViewer(){if($('#viewer').hidden)return;$('#viewer').hidden=true;V.token++;$('#vpages').innerHTML=''}
+function closeViewer(){V.onClose=null;if($('#viewer').hidden)return;$('#viewer').hidden=true;V.token++;$('#vpages').innerHTML=''}
 /* Ouvert depuis une autre appli (« Ouvrir avec Orb Note ») : fermer le lecteur rend la main à cette appli. */
 const viewerOnly=()=>!!(AND&&AND.isViewer&&AND.isViewer()&&V.temp);
-function userCloseViewer(){const back=viewerOnly();closeViewer();if(back){try{AND.closeApp()}catch(e){}}}
+function userCloseViewer(){const back=viewerOnly();const after=V.onClose;V.onClose=null;closeViewer();if(back){try{AND.closeApp()}catch(e){}}else if(after)setTimeout(after,0)}
 $('#vclose').onclick=()=>{userCloseViewer()};
 $('#vedit').onclick=()=>{if(V.temp){rangerTemp();return}const n=V.mode==='note'?V.note:noteOfFile(V.id);closeViewer();if(!n)return;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId})};
 function rangerTemp(){const file=V.blob;if(!tabs.length){toast("Créez d'abord un classeur");return}
@@ -1072,14 +1072,16 @@ function rangerTemp(){const file=V.blob;if(!tabs.length){toast("Créez d'abord u
       setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:tab});await addFiles([file]);toast('Document rangé')}})}
 {const vb=$('#vbody');const pts=new Map();let d0=0,z0=1,lastTap=0;
   const live=z=>{const r=z/V.zoom;$('#vpages').style.transform=`scale(${r})`;$('#vpages').style.transformOrigin='top center'};
-  const commit=z=>{$('#vpages').style.transform='';V.zoom=Math.max(.5,Math.min(5,z));drawViewer()};
+  const commit=z=>{$('#vpages').style.transform='';zoomTo(Math.max(.5,Math.min(5,z)))};
   vb.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=V.zoom}
     if(e.pointerType==='touch'&&pts.size===1){const t=Date.now();if(t-lastTap<300){commit(V.zoom>1.2?1:2.2);lastTap=0}else lastTap=t}});
   vb.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&d0){const [a,b]=[...pts.values()];live(Math.max(.5,Math.min(5,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0)))}});
   const up=e=>{if(pts.size===2&&d0){const [a,b]=[...pts.values()];const z=z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0;d0=0;pts.delete(e.pointerId);commit(z);return}pts.delete(e.pointerId)};
   vb.addEventListener('pointerup',up);vb.addEventListener('pointercancel',up)}
-$('#vplus').onclick=()=>{V.zoom=Math.min(4,V.zoom*1.4);drawViewer()};
-$('#vminus').onclick=()=>{V.zoom=Math.max(.5,V.zoom/1.4);drawViewer()};
+async function zoomTo(z){const vb=$('#vbody');const fx=(vb.scrollLeft+vb.clientWidth/2)/Math.max(1,vb.scrollWidth),fy=(vb.scrollTop+vb.clientHeight/2)/Math.max(1,vb.scrollHeight);V.zoom=z;await drawViewer();
+  vb.scrollLeft=Math.max(0,fx*vb.scrollWidth-vb.clientWidth/2);vb.scrollTop=Math.max(0,fy*vb.scrollHeight-vb.clientHeight/2)}
+$('#vplus').onclick=()=>zoomTo(Math.min(4,V.zoom*1.4));
+$('#vminus').onclick=()=>zoomTo(Math.max(.5,V.zoom/1.4));
 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')userCloseViewer()});
 
