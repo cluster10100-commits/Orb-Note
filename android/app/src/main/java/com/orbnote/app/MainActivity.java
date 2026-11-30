@@ -523,6 +523,49 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isViewer() { return viewerMode(); }
 
+        /** Télécharge la dernière appli et lance l'installation, sans passer par un navigateur. */
+        @JavascriptInterface
+        public void downloadUpdate(String id, String url) {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                runOnUiThread(() -> {
+                    toast("Autorisez Orb Note à installer des applis, puis revenez et touchez à nouveau Mettre à jour");
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { }
+                });
+                cb(id, "perm", "");
+                return;
+            }
+            new Thread(() -> {
+                try {
+                    File dir = new File(getCacheDir(), "update");
+                    dir.mkdirs();
+                    File f = new File(dir, "OrbNote.apk");
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(20000);
+                    c.setReadTimeout(60000);
+                    int code = c.getResponseCode();
+                    for (int k = 0; k < 5 && (code == 301 || code == 302 || code == 303 || code == 307 || code == 308); k++) {
+                        String loc = c.getHeaderField("Location");
+                        c.disconnect();
+                        c = (java.net.HttpURLConnection) new java.net.URL(loc).openConnection();
+                        code = c.getResponseCode();
+                    }
+                    if (code != 200) { cb(id, "error", "HTTP " + code); return; }
+                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                    Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(u, "application/vnd.android.package-archive");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    runOnUiThread(() -> startActivity(i));
+                    cb(id, "ok", "");
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
