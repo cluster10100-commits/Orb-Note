@@ -89,6 +89,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .scr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.scr:last-child{border-bottom:0}
 .scr label{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}.scr input{width:22px;height:22px;flex:none;margin-top:2px}
 .scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
+.scr.done{opacity:.6}.scok{width:22px;flex:none;text-align:center;color:#2ea86b;font-weight:800}.scr .btn{min-height:38px;padding:6px 12px}
 .scv{flex-basis:100%}.scv img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
 .chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
 .subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
@@ -1058,30 +1059,37 @@ async function runScan(t,x,q,inside){let stop=false;
         const doc=await lib.getDocument({data:u,isEvalSupported:false}).promise;let txt='';for(let pn=1;pn<=Math.min(doc.numPages,3);pn++){const pg=await doc.getPage(pn);const c=await pg.getTextContent();txt+=c.items.map(z=>z.str).join(' ')+' '}doc.destroy();
         const ct=compact(txt);if(terms.some(w=>ct.includes(w)))found.push({...f,why:'contenu'})}catch(e){}}}
   if(!$('#modal').classList.contains('open'))return;
-  scanResults(t,x,found,d.total)}
-function scanResults(t,x,found,total){
-  if(!found.length){modal(`<h3>Rien trouvé</h3><p>Aucun document ne correspond, parmi ${total} PDF et photos du téléphone.</p><p class="meta">Essayez un autre mot, ou cochez « Chercher aussi à l'intérieur des PDF ».</p><div class="mrow"><button class="btn" data-m="again">Chercher autre chose</button><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=again]').onclick=()=>scanBox(t,x)});return}
-  modal(`<h3>${found.length} document${found.length>1?'s':''} trouvé${found.length>1?'s':''}</h3><p class="meta">Décochez ceux à laisser de côté. Touchez « Voir » pour un aperçu.</p>
-    <div class="scl">${found.map((f,i)=>`<div class="scr"><label><input type="checkbox" data-i="${i}" checked><span><b>${esc(f.name)}</b><small>${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}</small></span></label><button class="btn" data-v="${i}">Voir</button><div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>
-    <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement. Sinon, ils y restent aussi.</span></span></label>
-    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger dans « ${esc(x?x.name:t.name)} »</button></div>`,m=>{
-    m.querySelector('[data-m=no]').onclick=closeModal;
-    const upd=()=>{const k=m.querySelectorAll('.scr input:checked').length;m.querySelector('[data-m=ok]').textContent=k?`Ranger ${k} document${k>1?'s':''} dans « ${x?x.name:t.name} »`:'Rien de coché';m.querySelector('[data-m=ok]').disabled=!k};
+  scanResults(t,x,found,d.total,q)}
+function scanResults(t,x,found,total,q){
+  const left=found.filter(f=>!f.done).length,doneN=found.length-left;
+  modal(`<h3>Chercher sur le téléphone</h3>
+    <form class="scsearch" style="display:flex;gap:8px"><input type="text" id="scq2" value="${esc(q||'')}" placeholder="ex. MAIF, EDF…" style="flex:1"><button class="btn pri">Chercher</button></form>
+    <label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px" class="meta"><input type="checkbox" id="scc2" ${S.scanInside?'checked':''} style="width:20px;height:20px">Aussi à l'intérieur des PDF (plus long)</label>
+    <p class="meta" id="scstat">${found.length?`${found.length} trouvé${found.length>1?'s':''} parmi ${total} documents${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''}. Touchez « Voir » pour vérifier, puis « Ranger ». La liste reste ouverte.`:`Rien trouvé parmi ${total} documents. Essayez un autre mot, ou cochez « Aussi à l'intérieur des PDF ».`}</p>
+    ${found.length?`<div class="scl">${found.map((f,i)=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-i="${i}">`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé dans « '+esc(x?x.name:t.name)+' »':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}`}</small></span></label>${f.done?'':`<button class="btn" data-v="${i}">Voir</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>`:''}
+    ${left?`<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement. Sinon, ils y restent aussi.</span></span></label>`:''}
+    <div class="mrow">${left>1?'<button class="btn" data-m="all">Tout cocher</button>':''}${left?'<button class="btn" data-m="ok" disabled>Ranger la sélection</button>':''}<button class="btn pri" data-m="no">Terminé</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=()=>{closeModal();render()};
+    m.querySelector('.scsearch').onsubmit=e=>{e.preventDefault();const v=m.querySelector('#scq2').value.trim();if(!v)return;S.scanInside=m.querySelector('#scc2').checked;runScan(t,x,v,S.scanInside)};
+    const okb=m.querySelector('[data-m=ok]');const upd=()=>{if(!okb)return;const k=m.querySelectorAll('.scr input:checked').length;okb.textContent=k?`Ranger la sélection (${k})`:'Ranger la sélection';okb.disabled=!k;okb.classList.toggle('pri',!!k)};
     m.querySelectorAll('.scr input').forEach(c=>c.onchange=upd);upd();
-    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.v,box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;return}box.hidden=false;box.textContent='Chargement…';
+    const all=m.querySelector('[data-m=all]');all&&(all.onclick=()=>{m.querySelectorAll('.scr input').forEach(c=>c.checked=true);upd()});
+    const mv=()=>{const c=m.querySelector('#scmv');return !!(c&&c.checked)};
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.v,box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;b.textContent='Voir';return}box.hidden=false;b.textContent='Masquer';box.textContent='Chargement…';
       try{const f=found[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
         if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
         box.innerHTML=`<img src="${url}" alt="">`}catch(e){box.textContent='Aperçu impossible'}});
-    m.querySelector('[data-m=ok]').onclick=()=>{const pick=[...m.querySelectorAll('.scr input:checked')].map(c=>found[+c.dataset.i]);const mv=m.querySelector('#scmv').checked;fileScanned(t,x,pick,mv)}})}
-async function fileScanned(t,x,pick,mv){modal(`<h3>Rangement…</h3><p id="scp">0 / ${pick.length}</p>`,()=>{});
-  let ok=0,moved=0,inFolder=0;const keepNote=S.noteId;
-  for(let i=0;i<pick.length;i++){const f=pick[i];const pe=$('#scp');if(pe)pe.textContent=`${i+1} / ${pick.length} : ${f.name}`;
+    m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>fileScanned(t,x,found,[found[+b.dataset.r]],mv(),total,q));
+    okb&&(okb.onclick=()=>fileScanned(t,x,found,[...m.querySelectorAll('.scr input:checked')].map(c=>found[+c.dataset.i]),mv(),total,q))})}
+async function fileScanned(t,x,found,pick,mv,total,q){const st=$('#scstat');$('#mbox').querySelectorAll('button').forEach(b=>b.disabled=true);
+  let ok=0;const keepNote=S.noteId,keepView=S.view;
+  for(let i=0;i<pick.length;i++){const f=pick[i];if(st)st.innerHTML=`<b>Rangement ${i+1} / ${pick.length}</b> : ${esc(f.name)}…`;
     try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')continue;const file=b64File(rr.info,f.name);
       const n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(x)n.subId=x.id;notes.push(n);save(n);
-      S.noteId=n.id;const added=await addFiles([file]);ok++;
-      const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path;save(n)}if(fr.status==='ok'){inFolder++;if(fr.info==='moved')moved++;for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
+      S.noteId=n.id;const added=await addFiles([file]);ok++;f.done=true;
+      const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path;save(n)}if(fr.status==='ok'){for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
   S.noteId=keepNote;S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;render();
-  modal(`<h3>C'est rangé ✓</h3><p><b>${ok} document${ok>1?'s':''}</b> ajouté${ok>1?'s':''} dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ».</p><p class="meta">${inFolder?`${inFolder} copié${inFolder>1?'s':''} dans votre dossier « ${esc(AND.folderName())} »${mv?`, ${moved} original${moved>1?'aux':''} retiré${moved>1?'s':''} de son ancien emplacement`:''}.`:'Choisissez un dossier dans ⋮ › Téléchargements pour y avoir aussi une copie rangée.'}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
+  scanResults(t,x,found,total,q);toast(ok?`${ok} document${ok>1?'s':''} rangé${ok>1?'s':''} dans « ${x?x.name:t.name} »`:'Rien n\'a pu être rangé')}
 
 /* ---------- Glisser pour retirer de « Modifiées récemment » ---------- */
 (()=>{let sw=null,x0=0,y0=0,dx=0,moved=false,lastSwipe=0;
