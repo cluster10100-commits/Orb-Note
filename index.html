@@ -304,11 +304,17 @@ select.btn{padding-right:10px;max-width:100%}
 .vtitle small{font-size:11px;color:#ff8a6b;font-weight:700}
 .vtitle b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vpage{font-size:12px;color:#bbb;white-space:nowrap}
-.vfoot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#000d}
+.vfoot{display:flex;flex-direction:column;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:#000d}
+.vrow{display:flex;gap:6px}.vrow .vbig{flex:1;min-height:52px;padding:0}.vrow .vbig span{display:none}
+.vfoot .pathb{background:#ffffff14;border-color:#fff3;color:#fff}.vfoot .pathb[hidden]{display:none}
+.pathb{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px;margin:10px 0 8px}
+.pathb svg{width:20px;height:20px;flex:none}.pathb span{flex:1;min-width:0;overflow-wrap:anywhere}.pathb em{opacity:.6;display:flex}.pathb.ok>svg:first-child{color:#1f9d55}
+.icorow{display:flex;gap:8px;margin:4px 0}.ibx{flex:1;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:grid;place-items:center}
+.ibx svg{width:22px;height:22px}.ibx.on{background:var(--ink);color:var(--paper)}.ibx.dan{color:#d33}
 .vbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;border-radius:14px;border:1px solid #fff3;background:#ffffff14;color:#fff;font-weight:700;font-size:14px}
 .vbig svg{width:24px;height:24px}
 .vbig.pri{background:var(--accent);border-color:var(--accent);font-size:16px}
-.vbig.ok{color:#7be3a0}
+.vbig.ok{color:#7be3a0}.vbig.on{background:#fff;color:#111}.vbig.dan{color:#ff7b7b}
 .vbig[hidden]{display:none}
 .vnote{background:#fff;color:#111;text-align:left;padding:28px 24px;font:15px/1.6 Manrope,system-ui,sans-serif;white-space:pre-wrap;box-shadow:0 4px 18px #0008}
 .vnote h2{margin:0 0 10px;font-size:20px;color:#111}
@@ -335,7 +341,7 @@ select.btn{padding-right:10px;max-width:100%}
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
 <div id="printArea" aria-hidden="true"></div>
-<div class="viewer" id="viewer" hidden role="dialog" aria-label="Lecteur Orb Note"><div class="vbar"><button class="ib" id="vclose" aria-label="Fermer le lecteur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="vtitle"><small>Orb Note · Lecteur</small><b id="vname"></b></span><span id="vpage" class="vpage"></span><button class="ib" id="vminus" aria-label="Réduire">−</button><button class="ib" id="vplus" aria-label="Agrandir">+</button><a class="ib" id="vopen" aria-label="Ouvrir dans une autre appli" target="_blank" rel="noopener" hidden></a></div><div class="vbody" id="vbody"><div class="vpages" id="vpages"></div></div><div class="vfoot"><button id="vprint" class="vbig pri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><span>Imprimer</span></button><button id="vdl" class="vbig"></button><button id="vedit" class="vbig"></button></div></div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="Lecteur Orb Note"><div class="vbar"><button class="ib" id="vclose" aria-label="Fermer le lecteur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="vtitle"><small>Orb Note · Lecteur</small><b id="vname"></b></span><span id="vpage" class="vpage"></span><button class="ib" id="vminus" aria-label="Réduire">−</button><button class="ib" id="vplus" aria-label="Agrandir">+</button><a class="ib" id="vopen" aria-label="Ouvrir dans une autre appli" target="_blank" rel="noopener" hidden></a></div><div class="vbody" id="vbody"><div class="vpages" id="vpages"></div></div><div class="vfoot"><button id="vpath" class="pathb" hidden></button><div class="vrow"><button id="vprint" class="vbig pri" aria-label="Imprimer" title="Imprimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg><span>Imprimer</span></button><button id="vdl" class="vbig"></button><button id="vedit" class="vbig"></button><button id="vshare" class="vbig" aria-label="Partager" title="Partager"></button><button id="vmove" class="vbig" aria-label="Déplacer" title="Déplacer"></button><button id="vpin" class="vbig" aria-label="Épingler" title="Épingler"></button><button id="vdel" class="vbig dan" aria-label="Supprimer" title="Supprimer"></button></div></div></div>
 <button class="bub" id="bub" hidden aria-label="Bulle de recherche"></button>
 <div class="bpanel" id="bpanel" hidden></div>
 <button class="selbtn" id="selbtn" hidden></button>
@@ -513,6 +519,14 @@ function renderSearch(app,q){const {f,res}=search(q);
   <div class="list">${res.length?res.map(n=>cardHTML(n,f.terms,true)).join(''):'<div class="empty">Rien trouvé. Essayez un autre mot, ou moins de mots.</div>'}</div>
   <p class="hint">Astuce : choisissez un classeur ci-dessus, ou tapez son nom avec le mot cherché (« travail site »). La recherche tolère les fautes et les accents, et comprend « photos », « pdf », « épinglé », « ce mois », « 2025 », « mars » ou une étiquette « #travaux ».</p>`}
 
+const MOVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>';
+function notePlace(n){const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),sb=subOf(n);return [b&&b.name,t&&t.name,sb?sb.name:(t&&subsOf(t).length?mainName(t):'')].filter(Boolean).join(' › ')}
+function pathBtn(n,act){const fs=n.files||[];const ok=fs.length&&fs.every(f=>f.saved);return `<button class="pathb ${ok?'ok':''}" data-act="${act}" aria-label="Emplacement : ${esc(notePlace(n))}. Toucher pour déplacer">${ok?I.dlok:I.folder}<span>${esc(notePlace(n))}</span><em>${MOVEI}</em></button>`}
+function moveNoteBox(n,after){if(!n)return;const fill=m=>{const t=byId(tabs,m.querySelector('#mvt').value),ss=subsOf(t);m.querySelector('#mvsw').innerHTML=ss.length?`<label for="mvs">Sous-dossier</label><select class="btn" id="mvs" style="width:100%"><option value="">${esc(mainName(t))}</option>${ss.map(x=>`<option value="${esc(x.id)}" ${x.id===n.subId&&t.id===n.tabId?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''};
+  modal(`<h3>Déplacer « ${esc(n.title||((n.files||[])[0]||{}).name||'la fiche')} »</h3><p class="meta">Actuellement : ${esc(notePlace(n))}</p><label for="mvt">Classeur › onglet</label><select class="btn" id="mvt" style="width:100%">${placeOptions(n.tabId)}</select><div id="mvsw"></div><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Déplacer</button></div>`,m=>{
+    fill(m);m.querySelector('#mvt').onchange=()=>fill(m);m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=ok]').onclick=()=>{const tab=m.querySelector('#mvt').value,sub=(m.querySelector('#mvs')||{}).value||'';closeModal();if(tab===n.tabId&&(sub||'')===(n.subId||''))return;
+      const before=snapPaths([n]);n.tabId=tab;if(sub)n.subId=sub;else delete n.subId;n.updated=Date.now();save(n);index.delete(n.id);toast('Rangé dans « '+notePlace(n)+' »');refile([n],before);if(after)after();else render()}})}
 function placeOptions(cur){return binders.map(b=>`<optgroup label="${esc(b.name)}">${tabsOf(b.id).map(t=>`<option value="${esc(t.id)}" ${t.id===cur?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}
 function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';return render()}const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›${b?`<button data-binder="${esc(b.id)}" data-gotab="${esc(t.id)}">${esc(b.name)} › ${esc(t.name)}</button>`:''}</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><span id="saved" class="meta" style="flex:1">Enregistré ✓ (automatiquement)</span><button class="btn pri" data-act="doneNote" style="white-space:nowrap">✓ Enregistrer et fermer</button></div>
@@ -523,15 +537,12 @@ function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';retur
     ${(n.files||[]).length?`<div class="fsize" role="group" aria-label="Taille des aperçus"><span class="meta">Aperçu :</span>${[['s','Petit'],['m','Moyen'],['l','Grand']].map(([k,l])=>`<button class="chip ${LS.get('fsize','l')===k?'on':''}" data-fsize="${k}">${l}</button>`).join('')}</div>`:''}<div class="files fs-${LS.get('fsize','l')}">${(n.files||[]).map(f=>`<div class="file"><button class="fview" data-view="${esc(f.id)}" aria-label="Voir ${esc(f.name)}">${f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:f.type==='application/pdf'?`<span class="pdf"><img alt="" data-pdf="${esc(f.id)}"><em>PDF</em></span>`:'<span class="pdf"><em>Fichier</em></span>'}<span class="fn">${esc(f.name)}</span></button><button class="x" data-rmfile="${esc(f.id)}" aria-label="Retirer">${I.x}</button><button class="dlb ${f.saved?'ok':''}" data-dl="${esc(f.id)}" aria-label="${f.saved?'Déjà enregistré sur le téléphone':'Télécharger sur le téléphone'}">${f.saved?I.dlok+'<span>Enregistré</span>':I.dl+'<span>Télécharger</span>'}</button></div>`).join('')}</div>
   </div>
   <div class="dock" role="toolbar" aria-label="Ajouter"><button data-act="file">${I.clip}<span>Document</span></button><button data-act="photo">${I.cam}<span>Photo</span></button><button data-act="write">${I.kbd}<span>Écrire</span></button></div>
-  <div class="bar"><button class="btn ${n.pinned?'on':''}" data-act="pin">${I.pin}${n.pinned?'Épinglée':'Épingler'}</button><button class="btn" data-act="shareNote">${I.share}Partager</button><button class="btn" data-act="printNote">${I.print}Imprimer</button></div>
-  <div class="bar"><label class="meta" for="place">Ranger dans</label><select class="btn" id="place">${placeOptions(n.tabId)}</select></div>
-  ${subsOf(t).length?`<div class="bar"><label class="meta" for="subpl">Sous-dossier</label><select class="btn" id="subpl"><option value="">${esc(mainName(t))}</option>${subsOf(t).map(x=>`<option value="${esc(x.id)}" ${n.subId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}
-  <div class="bar"><span class="meta" style="flex:1">Créée ${fmtDate(n.created)} · modifiée ${fmtDate(n.updated)}</span><button class="btn dan" data-act="delNote">${I.trash}Supprimer</button></div>`;
+  ${pathBtn(n,'moveNote')}
+  <div class="icorow" role="toolbar" aria-label="Actions"><button class="ibx ${n.pinned?'on':''}" data-act="pin" aria-label="${n.pinned?'Désépingler':'Épingler'}" title="${n.pinned?'Épinglée':'Épingler'}">${I.pin}</button><button class="ibx" data-act="shareNote" aria-label="Partager" title="Partager">${I.share}</button><button class="ibx" data-act="printNote" aria-label="Imprimer" title="Imprimer">${I.print}</button><button class="ibx" data-act="moveNote" aria-label="Déplacer" title="Déplacer">${MOVEI}</button><button class="ibx dan" data-act="delNote" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div>
+  <p class="meta" style="margin:4px 2px 0">Créée ${fmtDate(n.created)} · modifiée ${fmtDate(n.updated)}</p>`;
   let tm;const sv=()=>{const sd=$('#saved');if(sd)sd.textContent='Modification…';clearTimeout(tm);tm=setTimeout(()=>{if($('#saved'))$('#saved').textContent='Enregistré ✓ (automatiquement)';n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)},400)};
   const flush=()=>{if(!$('#nt'))return;clearTimeout(tm);if(n.title!==$('#nt').value||n.body!==$('#nb').value){n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)}};onFlush=flush;
   $('#nt').addEventListener('input',sv);$('#nb').addEventListener('input',sv);$('#nb').addEventListener('blur',()=>{clearTimeout(tm);n.title=$('#nt').value;n.body=$('#nb').value;save(n)});
-  $('#subpl')&&$('#subpl').addEventListener('change',e=>{const before=snapPaths([n]);if(e.target.value)n.subId=e.target.value;else delete n.subId;n.updated=Date.now();save(n);index.delete(n.id);toast('Fiche déplacée');refile([n],before)});
-  $('#place').addEventListener('change',e=>{const before=snapPaths([n]);setTimeout(()=>refile([n],before),300);n.tabId=e.target.value;delete n.subId;n.updated=Date.now();save(n);toast('Fiche déplacée');render()});
   }
 
 let onFlush=null;document.addEventListener('visibilitychange',()=>{if(document.hidden&&onFlush)onFlush()});addEventListener('pagehide',()=>onFlush&&onFlush());
@@ -867,6 +878,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
   else if(a==='bubble')openBubble(S.binderId,'',true);
   else if(a==='photo')$('#pickPhoto').click();
   else if(a==='file'){if(canScan()){const n=byId(notes,S.noteId);const t=n&&byId(tabs,n.tabId);if(t){browseBox(t,subOf(n),n);return}}$('#pickFile').click()}
+  else if(a==='moveNote'){onFlush&&onFlush();moveNoteBox(byId(notes,S.noteId))}
   else if(a==='pin'){const n=byId(notes,S.noteId);n.pinned=!n.pinned;save(n);render()}
   else if(a==='delNote'){deleteAsk(byId(notes,S.noteId),back)}});
 $('#q').addEventListener('focus',()=>{if(!S.q)S.scope=(S.view==='binder'||S.view==='note')?S.binderId:null});
@@ -1033,7 +1045,7 @@ function notePath(n){if(!n)return '';const t=byId(tabs,n.tabId),b=t&&byId(binder
 const noteOfFile=fid=>notes.find(x=>(x.files||[]).some(f=>f.id===fid));
 async function vBlob(){if(V.blob)return V.blob;const r=await getOne('blobs',V.id);return r?r.blob:null}
 async function showViewer(){V.zoom=1;$('#vname').textContent=V.file.name;$('#viewer').hidden=false;try{history.pushState({v:1},'')}catch(e){}
-  $('#vedit').innerHTML=(V.temp?I.book:I.edit)+`<span>${V.temp?'Ranger':'Modifier'}</span>`;V.savedTemp=V.temp?V.savedTemp:0;drawDl();$('#vedit').setAttribute('aria-label',V.temp?'Ranger dans un classeur':'Modifier la fiche');
+  $('#vedit').innerHTML=(V.temp?I.book:I.edit)+`<span>${V.temp?'Ranger':'Modifier'}</span>`;V.savedTemp=V.temp?V.savedTemp:0;drawDl();$('#vedit').setAttribute('aria-label',V.temp?'Ranger dans un classeur':'Modifier la fiche');$('#vedit').title=V.temp?'Ranger':'Modifier';drawVfoot();
   const o=$('#vopen');o.hidden=true;if(!inFrame){const b=await vBlob();if(b){if(o._u)URL.revokeObjectURL(o._u);o._u=URL.createObjectURL(b);o.href=o._u}}await drawViewer()}
 async function openViewer(fid,onClose){V.onClose=onClose||null;V.mode='file';V.note=null;const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(!f)return;V.id=fid;V.file=f;V.blob=null;V.temp=false;await showViewer()}
 async function openTemp(file){V.mode='file';V.note=null;V.savedTemp=0;const type=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':'');V.id='tmp'+uid();V.file={id:V.id,name:file.name||'document',type};V.blob=file;V.temp=true;await showViewer()}
@@ -1060,6 +1072,19 @@ function closeViewer(){V.onClose=null;if($('#viewer').hidden)return;$('#viewer')
 const viewerOnly=()=>!!(AND&&AND.isViewer&&AND.isViewer()&&V.temp);
 function userCloseViewer(){const back=viewerOnly();const after=V.onClose;V.onClose=null;closeViewer();if(back){try{AND.closeApp()}catch(e){}}else if(after)setTimeout(after,0)}
 $('#vclose').onclick=()=>{userCloseViewer()};
+function vNote(){return V.mode==='note'?V.note:(V.temp?null:noteOfFile(V.id))}
+function drawVfoot(){const n=vNote();const p=$('#vpath');p.hidden=!n;
+  if(n){const tmp=document.createElement('div');tmp.innerHTML=pathBtn(n,'');const nb=tmp.firstChild;p.className=nb.className;p.innerHTML=nb.innerHTML;p.setAttribute('aria-label',nb.getAttribute('aria-label'))}
+  $('#vshare').innerHTML=I.share;$('#vmove').innerHTML=MOVEI;$('#vpin').innerHTML=I.pin;$('#vdel').innerHTML=I.trash;
+  for(const id of ['vmove','vpin','vdel'])$('#'+id).hidden=!n;
+  $('#vpin').classList.toggle('on',!!(n&&n.pinned));$('#vpin').setAttribute('aria-label',n&&n.pinned?'Désépingler':'Épingler')}
+const vMove=()=>{const n=vNote();if(n)moveNoteBox(n,()=>{drawVfoot();render()})};
+$('#vpath').onclick=vMove;$('#vmove').onclick=vMove;
+$('#vpin').onclick=()=>{const n=vNote();if(!n)return;n.pinned=!n.pinned;save(n);drawVfoot();render();toast(n.pinned?'Épinglée en haut de l\'accueil':'Désépinglée')};
+$('#vshare').onclick=async()=>{const n=vNote();if(n){shareNoteBox(n);return}const b=await vBlob();if(b)shareOut({title:V.file.name,files:[new File([b],V.file.name,{type:b.type||V.file.type})]})};
+$('#vdel').onclick=()=>{const n=vNote();if(!n)return;
+  if(V.mode==='file'&&(n.files||[]).length>1){const f=n.files.find(x=>x.id===V.id);confirmBox(`Retirer « ${f.name} » de la fiche ?`,()=>{removeFile(n,f);userCloseViewer();render()});return}
+  deleteAsk(n,()=>{userCloseViewer();render()})};
 $('#vedit').onclick=()=>{if(V.temp){rangerTemp();return}const n=V.mode==='note'?V.note:noteOfFile(V.id);closeViewer();if(!n)return;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId})};
 function rangerTemp(){const file=V.blob;if(!tabs.length){toast("Créez d'abord un classeur");return}
   modal(`<h3>Ranger « ${esc(V.file.name)} »</h3><label for="rplace">Dans</label><select class="btn" id="rplace" style="width:100%">${placeOptions(S.lastTab&&byId(tabs,S.lastTab)?S.lastTab:tabs[0].id)}</select><div id="rsubw"></div><label for="rtitle">Titre (facultatif)</label><input type="text" id="rtitle" value=""><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger</button></div>`,m=>{
