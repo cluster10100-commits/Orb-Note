@@ -578,6 +578,21 @@ function manageBinder(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);
   m.querySelectorAll('[data-et]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.et);nameBox('Onglet',t.name,t.color,(v,c)=>{t.name=v;t.color=c;save(t);index.clear();render()})});
   m.querySelectorAll('[data-dt]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.dt);const k=notesOf(t.id).length;confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);render()})});
   m.querySelector('[data-m=del]').onclick=()=>{const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})}})}
+function deleteAsk(n,after){if(!n)return;const fs=n.files||[];const label=n.title||(fs.length?(fs[0].name||'ce document'):'cette fiche');
+  const phone=AND&&AND.canDeleteCopies&&fs.length;
+  if(!phone){confirmBox(`Supprimer « ${label} » ?${fs.length?' Le document sera effacé de l\'appli.':''}`,()=>{removeNote(n);toast('Fiche supprimée');after&&after()});return}
+  const orig=fs.some(f=>f.origPath);
+  modal(`<h3>Supprimer « ${esc(label)} » ?</h3>
+    <p><b>De l'appli seulement</b> : la fiche disparaît d'Orb Note. Les fichiers restent sur votre téléphone.</p>
+    <p><b>De l'appli et du téléphone</b> : efface aussi ${fs.length>1?'ses copies':'sa copie'} dans votre dossier « ${esc(AND.folderName()||'Orb Note')} »${orig?', et le fichier d\'origine sur le téléphone':''}.</p>
+    <p class="meta">Attention : ce qui est effacé du téléphone ne peut pas être récupéré.</p>
+    <div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="app">Supprimer de l'appli seulement</button><button class="btn dan" data-m="all">${I.trash}Supprimer de l'appli et du téléphone</button><button class="btn" data-m="no">Annuler</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=app]').onclick=()=>{closeModal();removeNote(n);toast('Supprimée de l\'appli (les fichiers restent sur le téléphone)');after&&after()};
+    m.querySelector('[data-m=all]').onclick=async()=>{closeModal();const path=notePath(n);let gone=0;
+      for(const f of fs){const name=APPNAME+' - '+(f.name||'document').replace(/^(Orbahia|Orb) Note - /,'');
+        const r=await andCall('deleteCopies',path,name,f.origPath||'');if(r.status==='ok')gone+=+r.info||0}
+      removeNote(n);toast(gone?`Supprimée de l'appli et du téléphone (${gone} fichier${gone>1?'s':''} effacé${gone>1?'s':''})`:'Supprimée de l\'appli. Aucun fichier trouvé sur le téléphone');after&&after()}})}
 function removeNote(n){(n.files||[]).forEach(f=>del('blobs',f.id));notes=notes.filter(x=>x!==n);del('items',n.id)}
 function removeTab(t){notesOf(t.id).forEach(removeNote);tabs=tabs.filter(x=>x!==t);del('items',t.id)}
 
@@ -703,7 +718,7 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
   if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
-    confirmBox(`Supprimer « ${n.title||(nf?(n.files[0].name||'ce document'):'cette fiche')} » ?${nf?' Le document sera effacé de l\'appli.':''}`,()=>{removeNote(n);toast('Fiche supprimée');render()});return}
+    deleteAsk(n,render);return}
   if(el.dataset.dl){const n=noteOfFile(el.dataset.dl);const f=n&&n.files.find(x=>x.id===el.dataset.dl);if(f)downloadFile(f.id,null,f.name);return}
   if(el.dataset.fsize){LS.set('fsize',el.dataset.fsize);render();return}
   if(el.dataset.view){openViewer(el.dataset.view);return}
@@ -742,7 +757,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[dat
   else if(a==='photo')$('#pickPhoto').click();
   else if(a==='file')$('#pickFile').click();
   else if(a==='pin'){const n=byId(notes,S.noteId);n.pinned=!n.pinned;save(n);render()}
-  else if(a==='delNote'){const n=byId(notes,S.noteId);confirmBox('Supprimer cette fiche ?',()=>{removeNote(n);toast('Fiche supprimée');back()})}});
+  else if(a==='delNote'){deleteAsk(byId(notes,S.noteId),back)}});
 $('#q').addEventListener('focus',()=>{if(!S.q)S.scope=(S.view==='binder'||S.view==='note')?S.binderId:null});
 let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},120)});
 $('#qclear').onclick=()=>{setQ('');$('#q').focus()};
@@ -1040,7 +1055,7 @@ async function fileScanned(t,x,pick,mv){modal(`<h3>Rangement…</h3><p id="scp">
     try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')continue;const file=b64File(rr.info,f.name);
       const n={id:uid(),kind:'note',tabId:t.id,subId:x.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};notes.push(n);save(n);
       S.noteId=n.id;const added=await addFiles([file]);ok++;
-      const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(fr.status==='ok'){inFolder++;if(fr.info==='moved')moved++;for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
+      const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path;save(n)}if(fr.status==='ok'){inFolder++;if(fr.info==='moved')moved++;for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
   S.noteId=keepNote;S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x.id;render();
   modal(`<h3>C'est rangé ✓</h3><p><b>${ok} document${ok>1?'s':''}</b> ajouté${ok>1?'s':''} dans « ${esc(t.name)} › ${esc(x.name)} ».</p><p class="meta">${inFolder?`${inFolder} copié${inFolder>1?'s':''} dans votre dossier « ${esc(AND.folderName())} »${mv?`, ${moved} original${moved>1?'aux':''} retiré${moved>1?'s':''} de son ancien emplacement`:''}.`:'Choisissez un dossier dans ⋮ › Téléchargements pour y avoir aussi une copie rangée.'}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
 

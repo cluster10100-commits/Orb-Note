@@ -548,6 +548,37 @@ public class MainActivity extends Activity {
         public boolean canScan() { return true; }
 
         @JavascriptInterface
+        public boolean canDeleteCopies() { return true; }
+
+        @JavascriptInterface
+        public void deleteCopies(String id, String path, String name, String origPath) {
+            new Thread(() -> {
+                int n = 0;
+                try {
+                    Uri tree = savedFolder();
+                    if (tree != null) {
+                        String fname = safe(name);
+                        DocumentFile root = DocumentFile.fromTreeUri(MainActivity.this, tree);
+                        DocumentFile dir = root;
+                        if (path != null) for (String seg : path.split("/")) {
+                            seg = safe(seg).trim();
+                            if (seg.isEmpty() || seg.equals("fichier") || dir == null) continue;
+                            DocumentFile next = dir.findFile(seg);
+                            dir = next != null && next.isDirectory() ? next : null;
+                        }
+                        if (dir != null) { DocumentFile f = dir.findFile(fname); if (f != null && f.delete()) n++; }
+                        if (dir != root && root != null) { DocumentFile f = root.findFile(fname); if (f != null && f.isFile() && f.delete()) n++; }
+                    }
+                    if (origPath != null && !origPath.isEmpty() && allFiles()) {
+                        File o = new File(origPath);
+                        if (o.isFile() && o.delete()) n++;
+                    }
+                    cb(id, "ok", String.valueOf(n));
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
+        }
+
+        @JavascriptInterface
         public boolean hasAllFiles() { return allFiles(); }
 
         @JavascriptInterface
