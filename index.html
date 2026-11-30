@@ -617,6 +617,17 @@ function manageBinder(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);
   m.querySelectorAll('[data-et]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.et);nameBox('Onglet',t.name,t.color,async(v,c)=>{const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);t.name=v;t.color=c;save(t);index.clear();render();await refile(list,before)})});
   m.querySelectorAll('[data-dt]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.dt);const k=notesOf(t.id).length;confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);render()})});
   m.querySelector('[data-m=del]').onclick=()=>{const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})}})}
+function manageTab(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);const t=byId(tabs,S.tabId)||ts[0];
+  if(!t){toast("Ce classeur n'a pas encore d'onglet : touchez « + Onglet »");return}const i=ts.indexOf(t);const k=notesOf(t.id).length;
+  modal(`<h3>Onglet « ${esc(t.name)} »</h3><p class="meta">${k} fiche${k>1?'s':''}${subsOf(t).length?` · ${subsOf(t).length} sous-dossier${subsOf(t).length>1?'s':''}`:''}. Le nom, la couleur et l'icône du classeur se changent avec le crayon ✏ sur l'accueil.</p>
+  <div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Nom et couleur de l'onglet</button><button class="btn" data-m="mv">⇄ Déplacer vers un autre classeur</button></div>
+  <label>Position de l'onglet</label><div class="bar" style="margin:0"><button class="btn" data-pos="-1" ${i>0?'':'disabled'}>← Avant</button><button class="btn" data-pos="1" ${i<ts.length-1?'':'disabled'}>Après →</button></div>
+  <div class="mrow"><button class="btn dan" data-m="del">${I.trash}Supprimer l'onglet</button><button class="btn pri" data-m="no">Fermer</button></div>`,m=>{
+  m.querySelector('[data-m=no]').onclick=closeModal;
+  m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);
+  m.querySelectorAll('[data-pos]').forEach(x=>x.onclick=()=>{const j=i+ +x.dataset.pos;[ts[i],ts[j]]=[ts[j],ts[i]];ts.forEach((z,o)=>{z.order=o;save(z)});render();manageTab()});
+  m.querySelector('[data-m=ren]').onclick=()=>nameBox('Onglet',t.name,t.color,async(v,c)=>{const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);t.name=v;t.color=c;save(t);index.clear();render();await refile(list,before)});
+  m.querySelector('[data-m=del]').onclick=()=>confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);S.tabId=null;render()})})}
 function snapPaths(list){const m=new Map();for(const n of list)m.set(n.id,notePath(n));return m}
 async function refile(list,before){if(!(AND&&AND.deleteCopyAt&&AND.folderName()))return;let k=0;
   for(const n of list){const old=before.get(n.id),now=notePath(n);if(old===now)continue;
@@ -823,7 +834,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
       m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,async v=>{const list=notes.filter(n=>n.tabId===t.id&&n.subId===x.id);const before=snapPaths(list);x.name=v;save(t);index.clear();render();await refile(list,before)});
       m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents restent dans l\'onglet.',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();S.sub=null;render();toast('Sous-dossier supprimé')})})}
   else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.tabId=t.id;render()});
-  else if(a==='editBinder')manageBinder();
+  else if(a==='editBinder')manageTab();
   else if(a==='backup')exportAll();
   else if(a==='readPdf')$('#pickRead').click();
   else if(a==='printNote'){const n=byId(notes,S.noteId);onFlush&&onFlush();if(n)openNoteReader(n)}
