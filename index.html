@@ -102,7 +102,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .dupp{overflow-wrap:anywhere;font-size:11.5px}
 .dupa{display:flex;gap:6px;margin-top:auto}.dupa .btn{min-height:38px;padding:6px 10px}.dupa .btn:first-child{flex:1}
 .dupr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}.dupr>span{flex:1;min-width:0}.dupr .btn{min-height:38px;padding:6px 12px}
-.chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
+.chips.subs{margin:10px -4px 8px;padding:0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.subs>.chip{flex:none;white-space:nowrap}.chips.subs>[data-act=editSub]{position:sticky;left:0;z-index:2;background:var(--bg);box-shadow:-6px 0 0 var(--bg),6px 0 8px -6px #0005}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
 .subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
 .subh small{color:var(--soft);font-weight:600}.subh span{margin-left:auto;color:var(--soft)}.subempty{padding:8px 14px}
 .fab{position:fixed;left:max(18px,calc(50vw - 362px));bottom:22px;width:60px;height:60px;padding:0;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -8px #ff5a36aa;z-index:6}
@@ -208,7 +208,7 @@ select.btn{padding-right:10px;max-width:100%}
 @media (prefers-reduced-motion:reduce){.binders.reorder .bwrap{animation:none;outline:2px dashed var(--soft);outline-offset:3px;border-radius:16px}}
 #refresh:active svg{transform:rotate(180deg);transition:transform .3s}
 
-.tab.tedit{background:transparent;color:var(--ink);border:2px solid var(--line);border-bottom:0;display:grid;place-items:center;min-width:52px;padding:0 14px}.tab.tedit svg{width:20px;height:20px}
+.tab.tedit{border-top-left-radius:0;position:sticky;left:0;z-index:2;box-shadow:-6px 0 0 var(--bg),6px 0 8px -6px #0005;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-bottom:0;display:grid;place-items:center;min-width:52px;padding:0 14px}.tab.tedit svg{width:20px;height:20px}
 .adddoc{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:10px 12px;min-height:56px;border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:14px;background:transparent;color:var(--soft);font-size:15px}
 .adddoc svg{width:26px;height:26px}
 .adddoc:hover,.adddoc:focus-visible{color:var(--ink);border-color:var(--c)}
@@ -495,14 +495,14 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
 
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche" style="flex:none">${I.bub}Bulle</button></div>
-  <div class="tabs" role="tablist">${ts.map(x=>`<button class="tab ${x.id===S.tabId?'on':''}" role="tab" aria-selected="${x.id===S.tabId}" data-tab="${esc(x.id)}" style="--c:${esc(x.color)}">${esc(x.name)} <small style="opacity:.7">${notesOf(x.id).length}</small></button>`).join('')}<button class="tab add" data-act="newTab">+ Onglet</button>${t?`<button class="tab tedit" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${I.edit}</button>`:''}</div>
+  <div class="tabs" role="tablist">${t?`<button class="tab tedit" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${I.edit}</button>`:''}${ts.map(x=>`<button class="tab ${x.id===S.tabId?'on':''}" role="tab" aria-selected="${x.id===S.tabId}" data-tab="${esc(x.id)}" style="--c:${esc(x.color)}">${esc(x.name)} <small style="opacity:.7">${notesOf(x.id).length}</small></button>`).join('')}<button class="tab add" data-act="newTab">+ Onglet</button></div>
   ${t?subBar(t,ns):''}
   <div class="sheet" style="--c:${esc(t?t.color:'')}">${!t?'<div class="empty">Ajoutez un premier onglet pour ranger vos fiches.</div>':sheetNotes(t,ns)}</div>`}
 function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
 const mainName=t=>t.mainName||'Général';
 function looseOf(t,ns){const known=new Set(subsOf(t).map(x=>x.id));return ns.filter(n=>!known.has(n.subId))}
 function subBar(t,ns){const ss=subsOf(t),cur=curSub(t);
-  return `<div class="chips subs"><button class="chip ${!cur?'on':''}" data-sub="">${I.folder||''}${esc(mainName(t))} <b>${looseOf(t,ns).length}</b></button>${ss.map(x=>`<button class="chip ${cur===x.id?'on':''}" data-sub="${esc(x.id)}">${I.folder||''}${esc(x.name)} <b>${ns.filter(n=>n.subId===x.id).length}</b></button>`).join('')}<button class="chip" data-act="editSub" aria-label="Renommer ce sous-dossier">${I.edit}</button><button class="chip add" data-act="newSub">+ Sous-dossier</button></div>`}
+  return `<div class="chips subs"><button class="chip" data-act="editSub" aria-label="Renommer ce sous-dossier" title="Modifier le sous-dossier">${I.edit}</button><button class="chip ${!cur?'on':''}" data-sub="">${I.folder||''}${esc(mainName(t))} <b>${looseOf(t,ns).length}</b></button>${ss.map(x=>`<button class="chip ${cur===x.id?'on':''}" data-sub="${esc(x.id)}">${I.folder||''}${esc(x.name)} <b>${ns.filter(n=>n.subId===x.id).length}</b></button>`).join('')}<button class="chip add" data-act="newSub">+ Sous-dossier</button></div>`}
 function sheetNotes(t,ns){const ss=subsOf(t),cur=curSub(t);
   if(cur){const list=ns.filter(n=>n.subId===cur);return list.length?list.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}
   const loose=looseOf(t,ns);return loose.length?loose.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}
@@ -734,7 +734,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='28';
+const WEBV='29';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
