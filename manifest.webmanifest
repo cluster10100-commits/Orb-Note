@@ -1,0 +1,62 @@
+{
+ "name": "Orb Note",
+ "short_name": "Orb Note",
+ "description": "Classeur personnel : notes, photos et PDF rangés par onglets, avec recherche intelligente.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#2b1d3a",
+ "theme_color": "#2b1d3a",
+ "lang": "fr",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "share_target": {
+  "action": "./share",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "title": "title",
+   "files": [
+    {
+     "name": "file",
+     "accept": [
+      "application/pdf",
+      ".pdf",
+      "image/*"
+     ]
+    }
+   ]
+  }
+ },
+ "file_handlers": [
+  {
+   "action": "./",
+   "accept": {
+    "application/pdf": [
+     ".pdf"
+    ]
+   }
+  }
+ ]
+}
