@@ -80,6 +80,9 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
+.subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
+.subh small{color:var(--soft);font-weight:600}.subh span{margin-left:auto;color:var(--soft)}.subempty{padding:8px 14px}
 .fab{position:fixed;left:max(18px,calc(50vw - 362px));bottom:22px;width:60px;height:60px;padding:0;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -8px #ff5a36aa;z-index:6}
 .fab svg{width:28px;height:28px}
 .crumb{display:flex;align-items:center;gap:4px;color:var(--soft);font-size:14px;margin:0 0 4px}
@@ -332,6 +335,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const byId=(arr,id)=>arr.find(x=>x.id===id);
+const subsOf=t=>(t&&Array.isArray(t.subs))?t.subs:[];
+const subOf=n=>{const t=byId(tabs,n.tabId);return subsOf(t).find(x=>x.id===n.subId)||null};
 const tabsOf=b=>tabs.filter(t=>t.binderId===b).sort((a,c)=>a.order-c.order);
 const notesOf=t=>notes.filter(n=>n.tabId===t).sort((a,c)=>(c.pinned-a.pinned)||(c.updated-a.updated));
 const save=o=>{put('items',o);index.delete(o.id)};
@@ -360,7 +365,7 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''
 const words=s=>norm(s).split(/[^a-z0-9#]+/).filter(Boolean);
 const index=new Map();
 function idx(n){let e=index.get(n.id);if(e)return e;const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);
-  e={title:words(n.title),tags:tagsOf(n).map(norm),place:words((t?t.name:'')+' '+(b?b.name:'')),body:words(n.body),files:words((n.files||[]).map(f=>f.name+' '+(f.text||'')).join(' '))};index.set(n.id,e);return e}
+  e={title:words(n.title),tags:tagsOf(n).map(norm),place:words((t?t.name:'')+' '+(b?b.name:'')+' '+((subOf(n)||{}).name||'')),body:words(n.body),files:words((n.files||[]).map(f=>f.name+' '+(f.text||'')).join(' '))};index.set(n.id,e);return e}
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];let m=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));m=Math.min(m,c[j])}if(m>max)return max+1;p=c}return p[b.length]}
 const stem=w=>w.length>4?w.replace(/(es|s|x)$/,''):w;
 function wordScore(q,list){let best=0;const qs=stem(q);if(/^\d/.test(q)){for(const w of list){if(w===q)return 1;if(w.startsWith(q))best=Math.max(best,.8)}return best}for(const w of list){if(w===q){return 1}const ws=stem(w);if(ws===qs){best=Math.max(best,.95);continue}if(w.startsWith(q)&&q.length>=2){best=Math.max(best,.8);continue}if(q.length>=4&&w.includes(q)){best=Math.max(best,.55);continue}if(q.length>=4&&w.length>=4){const d=lev(qs,ws,q.length>=7?2:1);if(d<=(q.length>=7?2:1))best=Math.max(best,.45)}}return best}
@@ -413,7 +418,7 @@ function snippet(n,terms){const body=(n.body||'')+((n.files||[]).some(f=>f.text)
 const I={pin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 3l7 7-3 1-4 4 1 5-2 1-4-5-5 5-1-1 5-5-5-4 1-2 5 1 4-4z"/></svg>',
 cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
 clip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11l-8.5 8.5a5 5 0 01-7-7L13 4a3.3 3.3 0 014.7 4.7L9.4 17a1.7 1.7 0 01-2.4-2.4L14.5 7"/></svg>',
-trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> ',trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
 x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 bub:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5A8.5 8.5 0 1 1 9 20l-5 1.5z"/><circle cx="12" cy="11" r="3"/><path d="M14.2 13.2L16 15"/></svg>',
 share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
@@ -451,7 +456,19 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche">${I.bub}Bulle</button><button class="btn" data-act="editBinder">${I.edit}Gérer</button></div>
   <div class="tabs" role="tablist">${ts.map(x=>`<button class="tab ${x.id===S.tabId?'on':''}" role="tab" aria-selected="${x.id===S.tabId}" data-tab="${esc(x.id)}" style="--c:${esc(x.color)}">${esc(x.name)} <small style="opacity:.7">${notesOf(x.id).length}</small></button>`).join('')}<button class="tab add" data-act="newTab">+ Onglet</button></div>
-  <div class="sheet" style="--c:${esc(t?t.color:'')}">${!t?'<div class="empty">Ajoutez un premier onglet pour ranger vos fiches.</div>':ns.length?ns.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}</div>`}
+  ${t?subBar(t,ns):''}
+  <div class="sheet" style="--c:${esc(t?t.color:'')}">${!t?'<div class="empty">Ajoutez un premier onglet pour ranger vos fiches.</div>':sheetNotes(t,ns)}</div>`}
+function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
+function subBar(t,ns){const ss=subsOf(t),cur=curSub(t);
+  return `<div class="chips subs"><button class="chip ${!cur?'on':''}" data-sub="">Tout <b>${ns.length}</b></button>${ss.map(x=>`<button class="chip ${cur===x.id?'on':''}" data-sub="${esc(x.id)}">${I.folder||''}${esc(x.name)} <b>${ns.filter(n=>n.subId===x.id).length}</b></button>`).join('')}${cur?`<button class="chip" data-act="editSub" aria-label="Renommer ou supprimer ce sous-dossier">${I.edit}</button>`:''}<button class="chip add" data-act="newSub">+ Sous-dossier</button></div>`}
+function sheetNotes(t,ns){const ss=subsOf(t),cur=curSub(t);
+  if(cur){const list=ns.filter(n=>n.subId===cur);return list.length?list.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}
+  if(!ss.length)return ns.length?ns.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true);
+  const known=new Set(ss.map(x=>x.id));const loose=ns.filter(n=>!known.has(n.subId));let h='';
+  if(loose.length)h+=loose.map(n=>cardHTML(n)).join('');
+  for(const x of ss){const list=ns.filter(n=>n.subId===x.id);h+=`<button class="subh" data-sub="${esc(x.id)}">${esc(x.name)} <small>${list.length}</small><span>›</span></button>`+(list.length?list.map(n=>cardHTML(n)).join(''):'<div class="meta subempty">Vide</div>')}
+  return h+addDoc(!ns.length)}
+function subNameBox(title,val,ok){modal(`<h3>${esc(title)}</h3><form><label for="snm">Nom</label><div style="display:flex;gap:8px"><input type="text" id="snm" value="${esc(val||'')}" required maxlength="40" enterkeyhint="done" placeholder="ex. MAIF" style="flex:1"><button class="btn pri" style="min-height:48px">OK</button></div><div class="mrow"><button type="button" class="btn" data-m="no">Annuler</button><button class="btn pri">Enregistrer</button></div></form>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('form').onsubmit=e=>{e.preventDefault();const v=m.querySelector('#snm').value.trim();if(!v)return;closeModal();ok(v)}})}
 const addDoc=big=>`<button class="adddoc ${big?'big':''}" data-act="newNote" aria-label="Ajouter un document"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg><span>${big?'Onglet vide : touchez pour ajouter un document<br><small>note, photo ou PDF</small>':'Ajouter un document'}</span></button>`;
 
 function renderSearch(app,q){const {f,res}=search(q);
@@ -477,11 +494,13 @@ function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';retur
   <div class="dock" role="toolbar" aria-label="Ajouter"><button data-act="file">${I.clip}<span>Document</span></button><button data-act="photo">${I.cam}<span>Photo</span></button><button data-act="write">${I.kbd}<span>Écrire</span></button></div>
   <div class="bar"><button class="btn ${n.pinned?'on':''}" data-act="pin">${I.pin}${n.pinned?'Épinglée':'Épingler'}</button><button class="btn" data-act="shareNote">${I.share}Partager</button><button class="btn" data-act="shortNote">${I.phone}Raccourci</button><button class="btn" data-act="printNote">${I.print}Imprimer</button></div>
   <div class="bar"><label class="meta" for="place">Ranger dans</label><select class="btn" id="place">${placeOptions(n.tabId)}</select></div>
+  ${subsOf(t).length?`<div class="bar"><label class="meta" for="subpl">Sous-dossier</label><select class="btn" id="subpl"><option value="">(aucun)</option>${subsOf(t).map(x=>`<option value="${esc(x.id)}" ${n.subId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}
   <div class="bar"><span class="meta" style="flex:1">Créée ${fmtDate(n.created)} · modifiée ${fmtDate(n.updated)}</span><button class="btn dan" data-act="delNote">${I.trash}Supprimer</button></div>`;
   let tm;const sv=()=>{const sd=$('#saved');if(sd)sd.textContent='Modification…';clearTimeout(tm);tm=setTimeout(()=>{if($('#saved'))$('#saved').textContent='Enregistré ✓ (automatiquement)';n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)},400)};
   const flush=()=>{if(!$('#nt'))return;clearTimeout(tm);if(n.title!==$('#nt').value||n.body!==$('#nb').value){n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)}};onFlush=flush;
   $('#nt').addEventListener('input',sv);$('#nb').addEventListener('input',sv);$('#nb').addEventListener('blur',()=>{clearTimeout(tm);n.title=$('#nt').value;n.body=$('#nb').value;save(n)});
-  $('#place').addEventListener('change',e=>{n.tabId=e.target.value;n.updated=Date.now();save(n);toast('Fiche déplacée');render()});
+  $('#subpl')&&$('#subpl').addEventListener('change',e=>{if(e.target.value)n.subId=e.target.value;else delete n.subId;n.updated=Date.now();save(n);toast('Fiche déplacée')});
+  $('#place').addEventListener('change',e=>{n.tabId=e.target.value;delete n.subId;n.updated=Date.now();save(n);toast('Fiche déplacée');render()});
   }
 
 let onFlush=null;document.addEventListener('visibilitychange',()=>{if(document.hidden&&onFlush)onFlush()});addEventListener('pagehide',()=>onFlush&&onFlush());
@@ -526,7 +545,7 @@ function cleanupEmpty(){const e=notes.filter(n=>n.id!==S.noteId&&!n.title&&!n.bo
 /* ---------- Actions ---------- */
 function newNote(){let tab=S.view==='binder'&&S.tabId?S.tabId:(S.lastTab&&byId(tabs,S.lastTab)?S.lastTab:tabs[0]?.id);
   if(!tab){toast('Créez d\'abord un classeur et un onglet');return}
-  const n={id:uid(),kind:'note',tabId:tab,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};notes.push(n);save(n);S.lastTab=tab;setQ('',true);go('note',{noteId:n.id})}
+  const n={id:uid(),kind:'note',tabId:tab,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(S.view==='binder'&&S.sub&&S.subTab===tab)n.subId=S.sub;notes.push(n);save(n);S.lastTab=tab;setQ('',true);go('note',{noteId:n.id})}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
 function setQ(v,silent){S.q=v;$('#q').value=v;if(!silent)render()}
 
@@ -579,7 +598,7 @@ async function addFiles(list){const n=byId(notes,S.noteId);if(!n)return [];const
 $('#pickRead').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)openTemp(f)});
 $('#pickPhoto').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
 $('#pickFile').addEventListener('change',async e=>{const fl=[...e.target.files];e.target.value='';const added=await addFiles(fl);
-  if(AND&&added.length&&LS.get('moveOrig',false)&&AND.canMove&&AND.canMove()){const r=await andCall('moveOriginals');
+  if(AND&&added.length&&LS.get('moveOrig',false)&&AND.canMove&&AND.canMove()){const r=AND.saveFileIn?await andCall('moveOriginalsIn',notePath(byId(notes,S.noteId))):await andCall('moveOriginals');
     if(r.status==='ok'){const [moved,total]=r.info.split('/').map(Number);const n=byId(notes,S.noteId);
       if(moved&&n){for(const m of added)m.saved=Date.now();save(n);render()}
       toast(moved===total?(moved>1?moved+' documents déplacés':'Document déplacé')+' dans « '+AND.folderName()+' »':moved+' sur '+total+' déplacés : les autres sont restés à leur place (le téléphone ne permet pas de les retirer)')}
@@ -598,7 +617,7 @@ async function exportAll(){toast('Préparation de la sauvegarde…');let out;try
   const json=JSON.stringify(out);
   try{JSON.parse(json)}catch(e){toast('Sauvegarde invalide, réessayez');return}
   const file=new Blob([json],{type:'application/json'});const name=backupName();
-  if(AND){if(await saveFile(name,file)){backupDone();toast('Sauvegarde enregistrée dans « '+lastFolder+' »')}return}
+  if(AND){if(await saveFile(name,file,'Sauvegardes')){backupDone();toast('Sauvegarde enregistrée dans « '+lastFolder+' »')}return}
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
   if(dl){try{const r=await dl.save({filename:name,data:file});if(r.status==='saved')backupDone();return}catch(e){if(e&&e.code==='declined'){toast('Sauvegarde annulée');return}if(e&&e.code==='host_unavailable'){toast('Cette appli ne peut pas enregistrer de fichier : ouvrez la page dans un navigateur');return}}}
   if(window.top===window.self){
@@ -657,7 +676,8 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <label class="meta" for="theme">Thème</label>
   <select class="btn" id="theme">${[['auto','Automatique (comme le téléphone)'],['light','Clair'],['dark','Foncé']].map(([v,l])=>`<option value="${v}" ${LS.get('theme','auto')===v?'selected':''}>${l}</option>`).join('')}</select>
   <h3 style="margin-top:18px">Téléchargements</h3>
-  ${AND?`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Dossier :</b> <span id="andFolder">${esc(AND.folderName()||'pas encore choisi')}</span></div><div class="meta">Les documents et les sauvegardes y vont directement. Le dossier est retenu pour les fois suivantes.</div></div><div class="bar"><button class="btn" data-m="folder">Changer de dossier</button></div>
+  ${AND?`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Dossier :</b> <span id="andFolder">${esc(AND.folderName()||'pas encore choisi')}</span></div><div class="meta">Les documents et les sauvegardes y vont directement. Le dossier est retenu pour les fois suivantes.</div></div><div class="bar"><button class="btn" data-m="folder">Changer de dossier</button>${AND.saveFileIn?'<button class="btn" data-m="sync">Tout ranger dans le dossier</button>':''}</div>
+  <p class="meta">Les documents sont rangés comme dans l'appli : <b>Classeur › Onglet › Sous-dossier</b>. « Tout ranger » y copie tous vos documents d'un coup.</p>
   <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="moveOrig" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer au lieu de copier</b><br><span class="meta">Quand j'ajoute un document du téléphone (bouton Document), il est rangé dans ce dossier et retiré de son ancien emplacement : pas de doublon.</span></span></label>`:`
   <label class="meta" for="dlmode">Où enregistrer les documents téléchargés</label>
   <select class="btn" id="dlmode"><option value="auto" ${LS.get('dlmode','auto')==='auto'?'selected':''}>Dans Téléchargements (automatique)</option><option value="ask" ${LS.get('dlmode','auto')==='ask'?'selected':''}>Choisir à chaque fois</option></select>
@@ -666,11 +686,12 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   const help=()=>{const v=m.querySelector('#dlmode').value;m.querySelector('#dlhelp').innerHTML=v==='auto'?'Les fichiers vont dans le dossier Téléchargements du téléphone, avec un nom qui commence par « Orb Note - ».':window.showSaveFilePicker?'À chaque téléchargement, une fenêtre s\'ouvre pour choisir le dossier (par exemple votre dossier « Orb Note »).':'À chaque téléchargement, le menu Partager du téléphone s\'ouvre : choisissez où l\'enregistrer (Mes fichiers, Drive…). Si votre téléphone ne propose pas le dossier voulu, gardez « Téléchargements » et déplacez le fichier avec Mes fichiers.'};
   m.querySelector('#theme').onchange=e=>{const v=e.target.value;LS.set('theme',v);if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v};
   if(AND){m.querySelector('#moveOrig').onchange=e=>{LS.set('moveOrig',e.target.checked);toast(e.target.checked?'Les documents ajoutés seront déplacés dans votre dossier':'Les documents ajoutés restent aussi à leur place')}}
+  if(AND&&m.querySelector('[data-m=sync]'))m.querySelector('[data-m=sync]').onclick=()=>{closeModal();syncAll()};
   if(AND){m.querySelector('[data-m=folder]').onclick=async()=>{const r=await andCall('chooseFolder');if(r.status==='ok'){m.querySelector('#andFolder').textContent=r.info;toast('Dossier choisi : « '+r.info+' »')}}}
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
   if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
     confirmBox(`Supprimer « ${n.title||(nf?(n.files[0].name||'ce document'):'cette fiche')} » ?${nf?' Le document sera effacé de l\'appli.':''}`,()=>{removeNote(n);toast('Fiche supprimée');render()});return}
   if(el.dataset.dl){const n=noteOfFile(el.dataset.dl);const f=n&&n.files.find(x=>x.id===el.dataset.dl);if(f)downloadFile(f.id,null,f.name);return}
@@ -679,6 +700,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-del],[dat
   if(el.dataset.bedit){binderLook(byId(binders,el.dataset.bedit));return}
   if(el.dataset.open){const n=byId(notes,el.dataset.open);S.lastTab=n.tabId;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId});return}
   if(el.dataset.binder){go('binder',{binderId:el.dataset.binder,tabId:el.dataset.gotab||null});return}
+  if(el.dataset.sub!==undefined){S.sub=el.dataset.sub||null;render();return}
   if(el.dataset.tab){S.tabId=el.dataset.tab;S.lastTab=S.tabId;render();return}
   if(el.dataset.scope!==undefined){S.scope=el.dataset.scope||null;render();return}
   if(el.dataset.chip){const k=el.dataset.chip;const has=norm(S.q).includes(norm(k));setQ(has?S.q.replace(new RegExp(k,'i'),'').replace(/\s+/g,' ').trim()||'':(S.q+' '+k).trim());return}
@@ -687,6 +709,12 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-del],[dat
   const a=el.dataset.act;
   if(a==='home'){onFlush&&onFlush();onFlush=null;stack.length=0;S.view='home';S.reorder=false;S.q='';$('#q').value='';cleanupEmpty();render();window.scrollTo(0,0)}
   else if(a==='newBinder')nameBox('Nouveau classeur','',COLORS[binders.length%COLORS.length],(v,c)=>{const b={id:uid(),kind:'binder',name:v,color:c,order:binders.length,created:Date.now()};binders.push(b);save(b);const t={id:uid(),kind:'tab',binderId:b.id,name:'Général',color:COLORS[(binders.length+3)%COLORS.length],order:0};tabs.push(t);save(t);go('binder',{binderId:b.id,tabId:t.id})});
+  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();S.subTab=t.id;S.sub=x.id;render();toast('Sous-dossier « '+v+' » créé')})}
+  else if(a==='editSub'){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===S.sub);if(!x)return;
+    modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button><button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils restent dans l'onglet « ${esc(t.name)} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+      m.querySelector('[data-m=no]').onclick=closeModal;
+      m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,v=>{x.name=v;save(t);index.clear();render()});
+      m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents restent dans l\'onglet.',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();S.sub=null;render();toast('Sous-dossier supprimé')})})}
   else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.tabId=t.id;render()});
   else if(a==='editBinder')manageBinder();
   else if(a==='backup')exportAll();
@@ -799,9 +827,9 @@ async function saveAsk(name,blob){
   try{const f=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});lastDest='share';return true}}
   catch(e){if(e&&e.name==='AbortError'){toast('Enregistrement annulé');return false}}
   return null}
-async function saveFile(name,blob){
-  if(AND){const r=await andCall('saveFile',name,blob.type||'application/octet-stream',await blobB64(blob));
-    if(r.status==='ok'){lastDest='folder';lastFolder=r.info;return true}
+async function saveFile(name,blob,path){
+  if(AND){const data=await blobB64(blob),mime=blob.type||'application/octet-stream';const r=AND.saveFileIn?await andCall('saveFileIn',path||'',name,mime,data):await andCall('saveFile',name,mime,data);
+    if(r.status==='ok'){lastDest='folder';lastFolder=r.info+(path&&AND.saveFileIn?' › '+path.replace(/\//g,' › '):'');return true}
     if(r.status==='cancel'){toast('Enregistrement annulé');return false}
     toast('Enregistrement impossible'+(r.info?' : '+r.info:''));return false}
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
@@ -862,6 +890,8 @@ function shortcutBox(kind,id){const it=kind==='c'?byId(binders,id):byId(notes,id
 
 /* ---------- Aperçu plein écran ---------- */
 const V={zoom:1,id:null,token:0,file:null,blob:null,temp:false};
+const pathPart=x=>String(x||'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,50);
+function notePath(n){if(!n)return '';const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),sb=subOf(n);return [b&&b.name,t&&t.name,sb&&sb.name].map(pathPart).filter(Boolean).join('/')}
 const noteOfFile=fid=>notes.find(x=>(x.files||[]).some(f=>f.id===fid));
 async function vBlob(){if(V.blob)return V.blob;const r=await getOne('blobs',V.id);return r?r.blob:null}
 async function showViewer(){V.zoom=1;$('#vname').textContent=V.file.name;$('#viewer').hidden=false;try{history.pushState({v:1},'')}catch(e){}
@@ -937,8 +967,13 @@ $('#vprint').onclick=()=>{if(V.mode==='note')printNote(V.note);else printViewer(
 /* ---------- Téléchargement sur le téléphone ---------- */
 function savedOf(fid){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);return f&&f.saved}
 function drawDl(){const b=$('#vdl');if(!b||!V.file)return;const ok=V.temp?V.savedTemp:savedOf(V.id);b.hidden=V.mode==='note';b.innerHTML=(ok?I.dlok:I.dl)+`<span>${ok?'Enregistré':'Télécharger'}</span>`;b.classList.toggle('ok',!!ok);b.title=ok?'Déjà enregistré sur le téléphone (toucher pour le refaire)':'Télécharger sur le téléphone';b.setAttribute('aria-label',b.title)}
+async function syncAll(){const list=[];for(const n of notes)for(const f of n.files||[])list.push([n,f]);
+  if(!list.length){toast('Aucun document à ranger');return}let ok=0;
+  for(let i=0;i<list.length;i++){const [n,f]=list[i];toast('Rangement '+(i+1)+' / '+list.length+'…');const r=await getOne('blobs',f.id);if(!r)continue;
+    const fname=APPNAME+' - '+(f.name||'document').replace(/^(Orbahia|Orb) Note - /,'');if(await saveFile(fname,r.blob,notePath(n))){ok++;f.saved=Date.now();save(n)}else break}
+  render();modal(`<h3>Dossier rangé</h3><p>${ok} document${ok>1?'s':''} sur ${list.length} rangé${ok>1?'s':''} dans « ${esc(AND.folderName())} », classés par classeur, onglet et sous-dossier.</p><p class="meta">Les anciennes copies déjà présentes ailleurs dans le dossier ne sont pas effacées.</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
 async function downloadFile(fid,blob,name){const b=blob||(await getOne('blobs',fid)||{}).blob;if(!b){toast('Fichier introuvable');return false}
-  let fname=APPNAME+' - '+(name||'document').replace(/^(Orbahia|Orb) Note - /,'');const ok=await saveFile(fname,b);
+  let fname=APPNAME+' - '+(name||'document').replace(/^(Orbahia|Orb) Note - /,'');const ok=await saveFile(fname,b,notePath(noteOfFile(fid)));
   if(ok){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(f){f.saved=Date.now();save(n)}toast(lastDest==='folder'?'Enregistré dans « '+lastFolder+' » : « '+fname+' »':lastDest==='pick'?'Enregistré dans le dossier choisi : « '+fname+' »':lastDest==='share'?'Envoyé : « '+fname+' »':'Enregistré dans Téléchargements : « '+fname+' »');render()}return ok}
 $('#vdl').onclick=async()=>{const ok=await downloadFile(V.id,await vBlob(),V.file.name);if(ok&&V.temp)V.savedTemp=Date.now();drawDl()};
 /* ---------- Démarrage ---------- */

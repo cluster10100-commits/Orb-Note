@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
     Uri cameraUri;
 
     // Enregistrement en attente du choix du dossier
-    String pendId, pendName, pendMime;
+    String pendId, pendName, pendMime, pendPath = "", pendMovePath = "";
     byte[] pendData;
     String folderReqId;
 
@@ -266,7 +266,7 @@ public class MainActivity extends Activity {
                 prefs.edit().putString("folder", tree.toString()).putString("folderName", name).apply();
                 if (folderReqId != null) { cb(folderReqId, "ok", name); folderReqId = null; }
                 if (pendId != null) doPendingSave();
-                if (pendMoveId != null) { final String mid = pendMoveId; pendMoveId = null; new Thread(() -> moveNow(mid)).start(); }
+                if (pendMoveId != null) { final String mid = pendMoveId, mp = pendMovePath; pendMoveId = null; new Thread(() -> moveNow(mid, mp)).start(); }
             } else {
                 if (folderReqId != null) { cb(folderReqId, "cancel", ""); folderReqId = null; }
                 if (pendId != null) { cb(pendId, "cancel", ""); clearPending(); }
@@ -311,16 +311,32 @@ public class MainActivity extends Activity {
         final String id = pendId, name = pendName, mime = pendMime;
         final byte[] data = pendData;
         clearPending();
-        new Thread(() -> writeToFolder(id, name, mime, data)).start();
+        final String path = pendPath;
+        new Thread(() -> writeToFolder(id, path, name, mime, data)).start();
     }
 
-    void clearPending() { pendId = null; pendName = null; pendMime = null; pendData = null; }
+    void clearPending() { pendId = null; pendName = null; pendMime = null; pendData = null; pendPath = ""; }
 
-    void writeToFolder(String id, String name, String mime, byte[] data) {
+    /** Ouvre (ou crée) Classeur/Onglet/Sous-dossier dans le dossier choisi. */
+    DocumentFile subDir(Uri tree, String path) {
+        DocumentFile dir = DocumentFile.fromTreeUri(this, tree);
+        if (path == null) return dir;
+        for (String seg : path.split("/")) {
+            seg = safe(seg).trim();
+            if (seg.isEmpty() || seg.equals("fichier")) continue;
+            DocumentFile next = dir.findFile(seg);
+            if (next == null || !next.isDirectory()) next = dir.createDirectory(seg);
+            if (next == null) return dir;
+            dir = next;
+        }
+        return dir;
+    }
+
+    void writeToFolder(String id, String path, String name, String mime, byte[] data) {
         Uri tree = savedFolder();
         if (tree == null) { cb(id, "error", "dossier inaccessible"); return; }
         try {
-            DocumentFile dir = DocumentFile.fromTreeUri(this, tree);
+            DocumentFile dir = subDir(tree, path);
             DocumentFile f = dir.findFile(name);
             if (f == null) f = dir.createFile(mime == null || mime.isEmpty() ? "application/octet-stream" : mime, name);
             if (f == null) { cb(id, "error", "création du fichier impossible"); return; }
@@ -335,13 +351,13 @@ public class MainActivity extends Activity {
 
     /* ---------- Déplacer les originaux dans le dossier Orb Note ---------- */
 
-    void moveNow(String id) {
+    void moveNow(String id, String path) {
         Uri tree = savedFolder();
         if (tree == null) { cb(id, "error", "dossier inaccessible"); return; }
         ArrayList<Uri> list = new ArrayList<>(lastPicked);
         lastPicked.clear();
         int moved = 0;
-        DocumentFile dir = DocumentFile.fromTreeUri(this, tree);
+        DocumentFile dir = subDir(tree, path);
         for (Uri u : list) {
             try {
                 String name = displayName(u);
@@ -416,17 +432,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void saveFile(String id, String name, String mime, String b64) {
+        public void saveFile(String id, String name, String mime, String b64) { saveFileIn(id, "", name, mime, b64); }
+
+        @JavascriptInterface
+        public void saveFileIn(String id, String path, String name, String mime, String b64) {
             byte[] data;
             try { data = Base64.decode(b64, Base64.DEFAULT); }
             catch (Exception e) { cb(id, "error", "fichier illisible"); return; }
             if (savedFolder() != null) {
-                writeToFolder(id, safe(name), mime, data);
+                writeToFolder(id, path, safe(name), mime, data);
                 return;
             }
             runOnUiThread(() -> {
                 if (pendId != null) cb(pendId, "cancel", "");
-                pendId = id; pendName = safe(name); pendMime = mime; pendData = data;
+                pendId = id; pendName = safe(name); pendMime = mime; pendData = data; pendPath = path == null ? "" : path;
                 openFolderPicker();
             });
         }
@@ -435,10 +454,13 @@ public class MainActivity extends Activity {
         public boolean canMove() { return true; }
 
         @JavascriptInterface
-        public void moveOriginals(String id) {
+        public void moveOriginals(String id) { moveOriginalsIn(id, ""); }
+
+        @JavascriptInterface
+        public void moveOriginalsIn(String id, String path) {
             if (lastPicked.isEmpty()) { cb(id, "ok", "0/0"); return; }
-            if (savedFolder() != null) { moveNow(id); return; }
-            runOnUiThread(() -> { pendMoveId = id; openFolderPicker(); });
+            if (savedFolder() != null) { moveNow(id, path); return; }
+            runOnUiThread(() -> { pendMoveId = id; pendMovePath = path == null ? "" : path; openFolderPicker(); });
         }
 
         @JavascriptInterface
