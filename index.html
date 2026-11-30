@@ -576,7 +576,7 @@ function dupBox(bid){const b=byId(binders,bid);const gs=dupGroups().filter(g=>g.
 function binderLook(b){const st={name:b.name,color:b.color,icon:b.icon||'aucun',style:b.style||'plein'};const sorted=[...binders].sort((x,y)=>x.order-y.order);const pos=sorted.indexOf(b);
   const draw=()=>{const m=$('#mbox');m.querySelector('#bprev').innerHTML=binderCard({...b,...st,name:st.name||'…'},'bprev');
     m.querySelectorAll('.sw').forEach(z=>z.classList.toggle('on',z.dataset.c===st.color));m.querySelectorAll('[data-ic]').forEach(z=>z.classList.toggle('on',z.dataset.ic===st.icon));m.querySelectorAll('[data-st]').forEach(z=>z.classList.toggle('on',z.dataset.st===st.style))};
-  modal(`<h3>Apparence du classeur</h3><div id="bprev"></div><form><label for="nm">Nom</label><input type="text" id="nm" value="${esc(b.name)}" maxlength="60" required>
+  modal(`<h3>Apparence du classeur</h3><div id="bprev"></div><form><label for="nm">Nom</label><input type="text" id="nm" value="${esc(b.name)}" maxlength="60" required data-nofocus>
   <label>Couleur</label><div class="swatches">${COLORS.map(x=>`<button type="button" class="sw" style="--c:${x}" data-c="${x}" aria-label="Couleur ${x}"></button>`).join('')}</div>
   <label>Icône</label><div class="icons">${Object.keys(ICONS).map(k=>`<button type="button" data-ic="${k}" aria-label="${k}">${k==='aucun'?'—':icoSvg(k)}</button>`).join('')}</div>
   <label>Motif</label><div class="styles">${STYLES.map(([k,l])=>`<button type="button" class="binder s-${k}" style="--c:${esc(st.color)};min-height:0;padding:0;border-radius:10px;display:grid;place-items:center" data-st="${k}">${l}</button>`).join('')}</div>
@@ -611,7 +611,7 @@ function newNote(){let tab=S.view==='binder'&&S.tabId?S.tabId:(S.lastTab&&byId(t
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
 function setQ(v,silent){S.q=v;$('#q').value=v;if(!silent)render()}
 
-function modal(html,bind){if(!$('#modal').classList.contains('open')){try{history.pushState({ov:1},'')}catch(e){}}$('#mbox').innerHTML=html;$('#mbox').scrollTop=0;$('#modal').classList.add('open');bind&&bind($('#mbox'));const f=$('#mbox input[type=text]');f&&setTimeout(()=>f.focus(),50)}
+function modal(html,bind){if(!$('#modal').classList.contains('open')){try{history.pushState({ov:1},'')}catch(e){}}$('#mbox').innerHTML=html;$('#mbox').scrollTop=0;$('#modal').classList.add('open');bind&&bind($('#mbox'));const f=$('#mbox input[type=text]:not([data-nofocus])');f&&setTimeout(()=>f.focus(),50)}
 function closeModal(){$('#modal').classList.remove('open')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 function confirmBox(msg,ok){modal(`<h3>${esc(msg)}</h3><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Confirmer</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>{closeModal();ok()}})}
@@ -634,7 +634,7 @@ function manageBinder(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);
 function manageTab(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);const t=byId(tabs,S.tabId)||ts[0];
   if(!t){toast("Ce classeur n'a pas encore d'onglet : touchez « + Onglet »");return}const i=ts.indexOf(t);const k=notesOf(t.id).length;let c=t.color;
   modal(`<h3>Onglet « ${esc(t.name)} »</h3><p class="meta">${k} fiche${k>1?'s':''}${subsOf(t).length?` · ${subsOf(t).length} sous-dossier${subsOf(t).length>1?'s':''}`:''}. Le nom, la couleur et l'icône du classeur se changent avec le crayon ✏ sur l'accueil.</p>
-  <form id="tf"><label for="nm">Nom de l'onglet</label><input type="text" id="nm" value="${esc(t.name)}" required maxlength="60" enterkeyhint="done">
+  <form id="tf"><label for="nm">Nom de l'onglet</label><input type="text" id="nm" value="${esc(t.name)}" required maxlength="60" enterkeyhint="done" data-nofocus>
   <label>Couleur de l'onglet</label><div class="swatches">${COLORS.map(x=>`<button type="button" class="sw ${x===c?'on':''}" style="--c:${x}" data-c="${x}" aria-label="Couleur ${x}"></button>`).join('')}</div></form>
   <label>Position de l'onglet</label><div class="bar" style="margin:0"><button class="btn" data-pos="-1" ${i>0?'':'disabled'}>← Avant</button><button class="btn" data-pos="1" ${i<ts.length-1?'':'disabled'}>Après →</button></div>
   <label>Déplacer</label><button class="btn" data-m="mv" style="width:100%;justify-content:flex-start">⇄ Déplacer l'onglet et ses fiches vers un autre classeur</button>
@@ -726,7 +726,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='23';
+const WEBV='24';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
