@@ -464,7 +464,7 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
   app.innerHTML=`${backupBanner()}<button class="reader" data-act="readPdf">${I.book}<span><b>Lecteur PDF : ouvrir un document</b><small>Sans publicité, sans le ranger. Vous pourrez l'imprimer ou le ranger ensuite.</small></span></button><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bedit" data-bedit="${esc(b.id)}" aria-label="Modifier l'apparence de ${esc(b.name)}">${I.edit}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
   ${pinned.length?`<h2>Épinglées</h2><div class="list">${pinned.map(n=>cardHTML(n,[],true)).join('')}</div>`:''}
   <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>`<div class="swipe" data-swipe="${esc(n.id)}">${cardHTML(n,[],true)}</div>`).join(''):`<div class="empty">${notes.length?'Rien à afficher ici.':'Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.'}</div>`}</div>
-  <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}${hiddenN?` <button class="linkbtn" data-act="unhideRecent">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button>`:''}</p>`}
+  <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}${hiddenN?` <button class="linkbtn" data-act="unhideRecent">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button>`:''}</p><p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>`}
 
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche">${I.bub}Bulle</button><button class="btn" data-act="editBinder">${I.edit}Gérer</button></div>
@@ -659,7 +659,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const APPNAME='Orb Note';
+const WEBV='16';const APPNAME='Orb Note';
 const backupName=()=>APPNAME+' - sauvegarde '+new Date().toISOString().slice(0,16).replace('T','-').replace(':','h')+'.json';
 function backupDone(){LS.set('lastBackup',Date.now());LS.set('changes',0);toast('Sauvegarde enregistrée');render()}
 async function exportAll(){toast('Préparation de la sauvegarde…');let out;try{out=await buildBackup()}catch(e){toast('Impossible de lire les données : '+(e.message||e));return}
@@ -721,6 +721,7 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <label for="every" class="meta">Me rappeler de sauvegarder</label><select class="btn" id="every">${[[1,'chaque jour'],[3,'tous les 3 jours'],[7,'chaque semaine'],[30,'chaque mois'],[0,'jamais']].map(([v,l])=>`<option value="${v}" ${v===every?'selected':''}>${l}</option>`).join('')}</select>
   <p class="meta">La sauvegarde est un seul fichier .json qui contient tout : classeurs, fiches, photos et PDF. Gardez-le hors du téléphone (Drive, mail, ordinateur).</p>
   <p class="meta">${binders.length} classeurs · ${tabs.length} onglets · ${notes.length} fiches</p>
+  <p class="meta" id="vers"><b>Version</b> : page ${WEBV}${AND?' · appli Android '+esc((AND.appVersion&&AND.appVersion())||'ancienne (avant 1.0.13)'):''}</p>
   <h3 style="margin-top:18px">Apparence</h3>
   <label class="meta" for="theme">Thème</label>
   <select class="btn" id="theme">${[['auto','Automatique (comme le téléphone)'],['light','Clair'],['dark','Foncé']].map(([v,l])=>`<option value="${v}" ${LS.get('theme','auto')===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -792,8 +793,8 @@ let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{
 $('#qclear').onclick=()=>{setQ('');$('#q').focus()};
 $('#back').onclick=()=>{if(stack.length&&!S.q){try{history.back();return}catch(e){}}back()};
 $('#refresh').onclick=async()=>{onFlush&&onFlush();toast('Mise à jour…');
-  try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.update();const wk=r.waiting||r.installing;if(wk)wk.postMessage('skip')}}catch(e){}
-  setTimeout(()=>{try{location.reload()}catch(e){toast('Rechargez la page pour voir la dernière version')}},350)};
+  let wait=350;try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.update();const wk=r.waiting||r.installing;if(wk){wk.postMessage('skip');wait=4000;navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})}}}catch(e){}
+  setTimeout(()=>{try{location.reload()}catch(e){toast('Rechargez la page pour voir la dernière version')}},wait)};
 $('#fab').onclick=()=>{if(S.view==='binder')document.querySelector('[data-act=newTab]').click();else document.querySelector('[data-act=newBinder]').click()};$('#menu').onclick=settings;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))closeModal()});
 

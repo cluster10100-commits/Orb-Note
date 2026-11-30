@@ -524,6 +524,12 @@ public class MainActivity extends Activity {
         public boolean isViewer() { return viewerMode(); }
 
         @JavascriptInterface
+        public String appVersion() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (Exception e) { return "?"; }
+        }
+
+        @JavascriptInterface
         public void closeApp() { runOnUiThread(() -> { if (viewerMode()) finish(); }); }
 
         @JavascriptInterface
