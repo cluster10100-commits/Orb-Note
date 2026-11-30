@@ -548,7 +548,8 @@ function binderCard(b,extra){const ts=tabsOf(b.id);const c=notes.filter(n=>ts.so
 async function fileHash(blob){try{const d=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(d)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
 function dupGroups(){const m=new Map();for(const n of notes)for(const f of n.files||[])if(f.hash){if(!m.has(f.hash))m.set(f.hash,[]);m.get(f.hash).push({n,f})}return [...m.values()].filter(g=>g.length>1)}
 const inB=(n,bid)=>{const t=byId(tabs,n.tabId);return !!t&&t.binderId===bid};
-function dupCount(bid){let k=0;for(const g of dupGroups())k+=g.filter(({n})=>inB(n,bid)).length;return k}
+function dupsIn(bid){return dupGroups().map(g=>g.filter(({n})=>inB(n,bid))).filter(g=>g.length>1)}
+function dupCount(bid){return dupsIn(bid).reduce((k,g)=>k+g.length,0)}
 let hashing=false;
 async function hashAll(){if(hashing||!(window.crypto&&crypto.subtle))return;hashing=true;let changed=false;
   try{for(const n of [...notes])for(const f of n.files||[]){if(f.hash)continue;const r=await getOne('blobs',f.id);if(!r)continue;const h=await fileHash(r.blob);if(h){f.hash=h;quiet=true;try{await put0('items',n)}finally{quiet=false}changed=true}}}finally{hashing=false}
@@ -558,11 +559,11 @@ function removeFile(n,f){n.files=(n.files||[]).filter(x=>x!==f);del('blobs',f.id
 function phoneWhere(n,f){if(!AND)return '';const root=(AND.folderName&&AND.folderName())||'';let h='';
   if(f.saved&&root)h+=`<small class="dupp">📁 Téléphone : ${esc(root+'/'+notePath(n))}</small>`;else h+=`<small class="dupp">📁 Téléphone : pas de copie, seulement dans l'appli</small>`;
   if(f.origPath)h+=`<small class="dupp">📄 Original : ${esc(f.origPath.replace(/^\/storage\/emulated\/0\//,''))}</small>`;return h}
-function dupBox(bid){const b=byId(binders,bid);const gs=dupGroups().filter(g=>g.some(({n})=>inB(n,bid))).map(g=>{const ins=g.filter(({n})=>inB(n,bid)),out=g.filter(({n})=>!inB(n,bid));const r=(ins.length<2&&out.length)?[...ins,out[0]]:ins;r.more=ins.length<2?out.slice(1):out;r.total=g.length;return r});
+function dupBox(bid){const b=byId(binders,bid);const gs=dupsIn(bid);
   if(!gs.length){closeModal();toast('Plus aucun doublon dans « '+(b?b.name:'')+' »');render();return}
   const sz=f=>f.size?(f.size>1048576?(f.size/1048576).toFixed(1)+' Mo':Math.max(1,Math.round(f.size/1024))+' Ko'):'';
-  modal(`<h3>⧉ Doublons dans « ${esc(b?b.name:'')} »</h3><p class="meta">Seuls les exemplaires rangés dans « ${esc(b?b.name:'')} » sont listés. Si un document n'a qu'un seul exemplaire ici, sa copie identique d'un autre classeur est montrée à côté pour comparer ; sinon les autres classeurs sont seulement cités.</p>
-    ${gs.map((g,gi)=>`<div class="dupg"><b>${esc(g[0].f.name||'Document')}</b>${(()=>{const k=g.filter(({n})=>inB(n,bid)).length,o=g.total-k;return `<small> · ${k} exemplaire${k>1?'s':''} dans ce classeur${o?` · ${o} dans un autre classeur`:''}</small>`})()}<div class="dupc">${g.map(({n,f},i)=>`<div class="dupx"><div class="dupt" data-th="${esc(f.id)}" data-ty="${esc(f.type||'')}"></div><div class="dupi"><b>${esc(placeOf(n))}</b>${inB(n,bid)?'':'<span class="dupo">autre classeur</span>'}<small>${n.title?esc(n.title)+'<br>':''}${fmtDate(n.updated)}${sz(f)?' · '+sz(f):''}</small>${phoneWhere(n,f)}</div><div class="dupa"><button class="btn" data-dv="${gi}:${i}">Voir</button><button class="btn dan" data-dd="${gi}:${i}" aria-label="Supprimer cet exemplaire">${I.trash}</button></div></div>`).join('')}</div>${g.more.length?`<p class="meta" style="margin:6px 0 0">${g.length>g.filter(({n})=>inB(n,bid)).length?'Aussi identique':'Le même document est aussi dans un autre classeur'} : ${g.more.map(({n})=>esc(placeOf(n))).join(' · ')}</p>`:''}</div>`).join('')}
+  modal(`<h3>⧉ Doublons dans « ${esc(b?b.name:'')} »</h3><p class="meta">Documents identiques rangés plusieurs fois dans « ${esc(b?b.name:'')} ». Les autres classeurs ne sont pas pris en compte. Comparez, puis supprimez les exemplaires en trop.</p>
+    ${gs.map((g,gi)=>`<div class="dupg"><b>${esc(g[0].f.name||'Document')}</b><small> · ${g.length} exemplaires identiques dans ce classeur</small><div class="dupc">${g.map(({n,f},i)=>`<div class="dupx"><div class="dupt" data-th="${esc(f.id)}" data-ty="${esc(f.type||'')}"></div><div class="dupi"><b>${esc(placeOf(n))}</b><small>${n.title?esc(n.title)+'<br>':''}${fmtDate(n.updated)}${sz(f)?' · '+sz(f):''}</small>${phoneWhere(n,f)}</div><div class="dupa"><button class="btn" data-dv="${gi}:${i}">Voir</button><button class="btn dan" data-dd="${gi}:${i}" aria-label="Supprimer cet exemplaire">${I.trash}</button></div></div>`).join('')}</div></div>`).join('')}
     <div class="mrow"><button class="btn pri" data-m="no">Fermer</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=closeModal;
     const at=v=>{const [a,c]=v.split(':').map(Number);return gs[a][c]};
@@ -707,7 +708,7 @@ async function addFiles(list){const n=byId(notes,S.noteId);if(!n)return [];const
     
     
     await put('blobs',{id,blob,thumb});n.files=[...(n.files||[]),meta];added.push(meta);
-    try{const h=await fileHash(blob);if(h){meta.hash=h;const twin=notes.find(o=>(o.files||[]).some(x=>x!==meta&&x.hash===h));if(twin){const pl=placeOf(twin);setTimeout(()=>toast('⧉ Doublon : ce document est déjà dans « '+pl+' »'),2400)}}}catch(e){}n.updated=Date.now();save(n);render();
+    try{const h=await fileHash(blob);if(h){meta.hash=h;const nb=(byId(tabs,n.tabId)||{}).binderId;const twin=notes.find(o=>inB(o,nb)&&(o.files||[]).some(x=>x!==meta&&x.hash===h));if(twin){const pl=placeOf(twin);setTimeout(()=>toast('⧉ Doublon : ce document est déjà dans « '+pl+' »'),2400)}}}catch(e){}n.updated=Date.now();save(n);render();
     if(type==='application/pdf'){toast('Lecture du PDF pour la recherche…');ensurePdfThumb(id).then(()=>render());pdfText(blob,id).then(t=>{if(t){meta.text=t;save(n);toast('PDF indexé : son texte est cherchable')}})}
     if(type==='text/plain'){meta.text=(await file.text()).slice(0,20000);save(n)}}
   return added}
@@ -726,7 +727,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='26';
+const WEBV='27';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
