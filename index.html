@@ -91,6 +91,9 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
 .scr.done{opacity:.6}.scok{width:22px;flex:none;text-align:center;color:#2ea86b;font-weight:800}.scr .btn{min-height:38px;padding:6px 12px}
 .scv{flex-basis:100%}.scv img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.dupb{position:absolute;right:58px;top:20px;background:#0006;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;line-height:1.6}
+.dupg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.dupg small{color:var(--soft)}
+.dupr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}.dupr>span{flex:1;min-width:0}.dupr .btn{min-height:38px;padding:6px 12px}
 .chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
 .subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
 .subh small{color:var(--soft);font-weight:600}.subh span{margin-left:auto;color:var(--soft)}.subempty{padding:8px 14px}
@@ -522,8 +525,29 @@ let onFlush=null;document.addEventListener('visibilitychange',()=>{if(document.h
 const ICONS={aucun:'',maison:'<path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/>',sante:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',travail:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5h8v2M3 13h18"/>',argent:'<circle cx="12" cy="12" r="9"/><path d="M15 9a3 3 0 100 6M8 11h5M8 13h5"/>',voiture:'<path d="M4 16v-4l2-5h12l2 5v4z"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>',papiers:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',etoile:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>',livre:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/>',voyage:'<path d="M2 16l20-8-6 12-3-5z"/><path d="M13 15l9-7"/>',famille:'<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M13 20c0-2.5 2-4 4-4s4 1.5 4 4"/>',ecole:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',idee:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/>',musique:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',animal:'<circle cx="7" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="10" cy="5" r="1.8"/><circle cx="14" cy="5" r="1.8"/><path d="M12 12c-3 0-5 3-5 5.5 0 2 2 2.5 5 2.5s5-.5 5-2.5C17 15 15 12 12 12z"/>',cuisine:'<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 3 3 3v9"/>'};
 const icoSvg=(k,cls)=>ICONS[k]?`<svg class="${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`:'';
 const STYLES=[['plein','Uni'],['soft','Dégradé'],['stripes','Rayé'],['dots','Pois']];
-function binderCard(b,extra){const ts=tabsOf(b.id);const c=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
-  return `<button class="binder s-${esc(b.style||'plein')} ${extra||''}" data-binder="${esc(b.id)}" style="--c:${esc(b.color)}"><span>${icoSvg(b.icon,'bico')}<b style="display:block">${esc(b.name)}</b></span><small>${ts.length} onglet${ts.length>1?'s':''} · ${c} fiche${c>1?'s':''}</small></button>`}
+function binderCard(b,extra){const ts=tabsOf(b.id);const c=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;const dn=dupCount(b.id);
+  return `<button class="binder s-${esc(b.style||'plein')} ${extra||''}" data-binder="${esc(b.id)}" style="--c:${esc(b.color)}"><span>${icoSvg(b.icon,'bico')}<b style="display:block">${esc(b.name)}</b></span><small>${ts.length} onglet${ts.length>1?'s':''} · ${c} fiche${c>1?'s':''}</small>${dn?`<span class="dupb" data-dups="${esc(b.id)}" title="Doublons" aria-label="${dn} doublon${dn>1?'s':''}">⧉ ${dn}</span>`:''}</button>`}
+/* ---------- Doublons : même contenu exact (empreinte du fichier) ---------- */
+async function fileHash(blob){try{const d=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(d)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
+function dupGroups(){const m=new Map();for(const n of notes)for(const f of n.files||[])if(f.hash){if(!m.has(f.hash))m.set(f.hash,[]);m.get(f.hash).push({n,f})}return [...m.values()].filter(g=>g.length>1)}
+function dupCount(bid){let k=0;for(const g of dupGroups())for(const {n} of g){const t=byId(tabs,n.tabId);if(t&&t.binderId===bid)k++}return k}
+let hashing=false;
+async function hashAll(){if(hashing||!(window.crypto&&crypto.subtle))return;hashing=true;let changed=false;
+  try{for(const n of [...notes])for(const f of n.files||[]){if(f.hash)continue;const r=await getOne('blobs',f.id);if(!r)continue;const h=await fileHash(r.blob);if(h){f.hash=h;quiet=true;try{await put0('items',n)}finally{quiet=false}changed=true}}}finally{hashing=false}
+  if(changed&&S.view==='home'&&!S.q)render()}
+function placeOf(n){const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),sb=subOf(n);return [b&&b.name,t&&t.name,sb&&sb.name].filter(Boolean).join(' › ')}
+function removeFile(n,f){n.files=(n.files||[]).filter(x=>x!==f);del('blobs',f.id);n.updated=Date.now();save(n)}
+function dupBox(bid){const b=byId(binders,bid);const gs=dupGroups().filter(g=>g.some(({n})=>{const t=byId(tabs,n.tabId);return t&&t.binderId===bid}));
+  if(!gs.length){closeModal();toast('Plus aucun doublon dans « '+(b?b.name:'')+' »');render();return}
+  modal(`<h3>⧉ Doublons dans « ${esc(b?b.name:'')} »</h3><p class="meta">Ces documents sont identiques (même contenu exact). Gardez-en un et supprimez les autres.</p>
+    ${gs.map((g,gi)=>`<div class="dupg"><b>${esc(g[0].f.name||'Document')}</b><small> · ${g.length} exemplaires</small>${g.map(({n,f},i)=>`<div class="dupr"><span><span class="meta">${esc(placeOf(n))}</span><br><small>${n.title?esc(n.title)+' · ':''}${fmtDate(n.updated)}</small></span><button class="btn" data-dv="${gi}:${i}">Voir</button><button class="btn dan" data-dd="${gi}:${i}">${I.trash}</button></div>`).join('')}</div>`).join('')}
+    <div class="mrow"><button class="btn pri" data-m="no">Fermer</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;
+    const at=v=>{const [a,c]=v.split(':').map(Number);return gs[a][c]};
+    m.querySelectorAll('[data-dv]').forEach(x=>x.onclick=()=>{const {f}=at(x.dataset.dv);closeModal();openViewer(f.id)});
+    m.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const {n,f}=at(x.dataset.dd);
+      if((n.files||[]).length>1){confirmBox(`Retirer ce document de la fiche « ${n.title||'Sans titre'} » ?`,()=>{removeFile(n,f);dupBox(bid)})}
+      else deleteAsk(n,()=>dupBox(bid))})})}
 function binderLook(b){const st={name:b.name,color:b.color,icon:b.icon||'aucun',style:b.style||'plein'};const sorted=[...binders].sort((x,y)=>x.order-y.order);const pos=sorted.indexOf(b);
   const draw=()=>{const m=$('#mbox');m.querySelector('#bprev').innerHTML=binderCard({...b,...st,name:st.name||'…'},'bprev');
     m.querySelectorAll('.sw').forEach(z=>z.classList.toggle('on',z.dataset.c===st.color));m.querySelectorAll('[data-ic]').forEach(z=>z.classList.toggle('on',z.dataset.ic===st.icon));m.querySelectorAll('[data-st]').forEach(z=>z.classList.toggle('on',z.dataset.st===st.style))};
@@ -640,7 +664,8 @@ async function addFiles(list){const n=byId(notes,S.noteId);if(!n)return [];const
     const meta={id,name:file.name||('photo-'+new Date().toLocaleDateString('fr-FR')),type,size:blob.size};
     
     
-    await put('blobs',{id,blob,thumb});n.files=[...(n.files||[]),meta];added.push(meta);n.updated=Date.now();save(n);render();
+    await put('blobs',{id,blob,thumb});n.files=[...(n.files||[]),meta];added.push(meta);
+    try{const h=await fileHash(blob);if(h){meta.hash=h;const twin=notes.find(o=>(o.files||[]).some(x=>x!==meta&&x.hash===h));if(twin){const pl=placeOf(twin);setTimeout(()=>toast('⧉ Doublon : ce document est déjà dans « '+pl+' »'),2400)}}}catch(e){}n.updated=Date.now();save(n);render();
     if(type==='application/pdf'){toast('Lecture du PDF pour la recherche…');ensurePdfThumb(id).then(()=>render());pdfText(blob,id).then(t=>{if(t){meta.text=t;save(n);toast('PDF indexé : son texte est cherchable')}})}
     if(type==='text/plain'){meta.text=(await file.text()).slice(0,20000);save(n)}}
   return added}
@@ -659,7 +684,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='19';
+const WEBV='20';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -753,7 +778,7 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
   if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
     deleteAsk(n,render);return}
   if(el.dataset.dl){const n=noteOfFile(el.dataset.dl);const f=n&&n.files.find(x=>x.id===el.dataset.dl);if(f)downloadFile(f.id,null,f.name);return}
@@ -762,6 +787,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[dat
   if(el.dataset.bedit){binderLook(byId(binders,el.dataset.bedit));return}
   if(el.dataset.open){const n=byId(notes,el.dataset.open);S.lastTab=n.tabId;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId});return}
   if(el.dataset.binder){go('binder',{binderId:el.dataset.binder,tabId:el.dataset.gotab||null});return}
+  if(el.dataset.dups){dupBox(el.dataset.dups);return}
   if(el.dataset.sub!==undefined){S.sub=el.dataset.sub||null;render();return}
   if(el.dataset.tab){S.tabId=el.dataset.tab;S.lastTab=S.tabId;render();return}
   if(el.dataset.scope!==undefined){S.scope=el.dataset.scope||null;render();return}
@@ -1170,7 +1196,7 @@ async function loadAll(){const all=await getAll('items');
   let seeded=false;try{seeded=localStorage.getItem('classeur-seeded')==='1'}catch(e){}
   if(!binders.length&&!seeded){quiet=true;await seed();quiet=false;try{localStorage.setItem('classeur-seeded','1')}catch(e){}}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  render();drawBub();route();checkApk();
+  render();drawBub();route();checkApk();setTimeout(hashAll,1500);
   try{if(/[?&]shared=1/.test(location.search)&&'caches' in window){const c=await caches.open('classeur-share');const r=await c.match('shared-file');if(r){const blob=await r.blob();const name=decodeURIComponent(r.headers.get('x-name')||'document');await c.delete('shared-file');openTemp(new File([blob],name,{type:blob.type}))}history.replaceState(null,'',location.pathname)}}catch(e){}
   try{if('serviceWorker' in navigator&&window.top===window.self&&location.protocol==='https:')navigator.serviceWorker.register('sw.js')}catch(e){}})();
 }
