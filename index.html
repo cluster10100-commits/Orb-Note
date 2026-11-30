@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#2b1d3a">
+<script>try{var t=JSON.parse(localStorage.getItem('classeur-theme')||'"auto"');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Orb Note</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -642,6 +643,9 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <label for="every" class="meta">Me rappeler de sauvegarder</label><select class="btn" id="every">${[[1,'chaque jour'],[3,'tous les 3 jours'],[7,'chaque semaine'],[30,'chaque mois'],[0,'jamais']].map(([v,l])=>`<option value="${v}" ${v===every?'selected':''}>${l}</option>`).join('')}</select>
   <p class="meta">La sauvegarde est un seul fichier .json qui contient tout : classeurs, fiches, photos et PDF. Gardez-le hors du téléphone (Drive, mail, ordinateur).</p>
   <p class="meta">${binders.length} classeurs · ${tabs.length} onglets · ${notes.length} fiches</p>
+  <h3 style="margin-top:18px">Apparence</h3>
+  <label class="meta" for="theme">Thème</label>
+  <select class="btn" id="theme">${[['auto','Automatique (comme le téléphone)'],['light','Clair'],['dark','Foncé']].map(([v,l])=>`<option value="${v}" ${LS.get('theme','auto')===v?'selected':''}>${l}</option>`).join('')}</select>
   <h3 style="margin-top:18px">Téléchargements</h3>
   ${AND?`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Dossier :</b> <span id="andFolder">${esc(AND.folderName()||'pas encore choisi')}</span></div><div class="meta">Les documents et les sauvegardes y vont directement. Le dossier est retenu pour les fois suivantes.</div></div><div class="bar"><button class="btn" data-m="folder">Changer de dossier</button></div>`:`
   <label class="meta" for="dlmode">Où enregistrer les documents téléchargés</label>
@@ -649,6 +653,7 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <p class="meta" id="dlhelp"></p>`}
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   const help=()=>{const v=m.querySelector('#dlmode').value;m.querySelector('#dlhelp').innerHTML=v==='auto'?'Les fichiers vont dans le dossier Téléchargements du téléphone, avec un nom qui commence par « Orb Note - ».':window.showSaveFilePicker?'À chaque téléchargement, une fenêtre s\'ouvre pour choisir le dossier (par exemple votre dossier « Orb Note »).':'À chaque téléchargement, le menu Partager du téléphone s\'ouvre : choisissez où l\'enregistrer (Mes fichiers, Drive…). Si votre téléphone ne propose pas le dossier voulu, gardez « Téléchargements » et déplacez le fichier avec Mes fichiers.'};
+  m.querySelector('#theme').onchange=e=>{const v=e.target.value;LS.set('theme',v);if(v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v};
   if(AND){m.querySelector('[data-m=folder]').onclick=async()=>{const r=await andCall('chooseFolder');if(r.status==='ok'){m.querySelector('#andFolder').textContent=r.info;toast('Dossier choisi : « '+r.info+' »')}}}
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 10 et plus : l'appli suit le mode clair ou foncé du téléphone,
+         ce qui permet aussi à la page de savoir quel thème afficher en « Automatique ». -->
+    <style name="OrbTheme" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@color/orb_dark</item>
+        <item name="android:navigationBarColor">@color/orb_dark</item>
+        <item name="android:windowBackground">@color/orb_dark</item>
+    </style>
+</resources>
