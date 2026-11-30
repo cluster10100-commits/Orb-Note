@@ -236,6 +236,10 @@ select.btn{padding-right:10px;max-width:100%}
 .vinfo{flex:1;display:flex;flex-direction:column;gap:2px;border:0;background:none;text-align:left;padding:0;color:inherit}
 .vedit{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--soft);display:grid;place-items:center}
 .vedit svg{width:19px;height:19px}
+.card.trow{padding:0;align-items:center;gap:0}
+.tinfo{display:flex;gap:12px;align-items:flex-start;flex:1;border:0;background:transparent;text-align:left;padding:12px 6px 12px 14px;color:inherit}
+.vdel{margin-left:6px}.card.trow .vdel{margin:0 10px 0 4px;align-self:center}
+.vdel:active{color:#d33;border-color:#d33}
 
 #printArea{display:none}
 @media print{
@@ -431,8 +435,8 @@ function cardHTML(n,terms=[],showPlace=false){const t=byId(tabs,n.tabId),b=t&&by
   if(img||pdf){const big=img?`<img alt="" data-blob="${esc(img.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(pdf.id)}"><em>PDF</em>`;
     const sn=n.body||(terms.length?snippet(n,terms):'');
     const first=img||pdf;
-    return `<div class="card vcard" style="--c:${esc(t?t.color:'#999')}"><button class="vprev ${img?'':'isPdf'}" data-view="${esc(first.id)}" aria-label="Ouvrir le document">${big}${f.length>1?`<small class="vcount">${f.length}</small>`:''}${n.pinned?`<span class="vpin">${I.pin}</span>`:''}${first.saved?`<span class="vsaved" title="Enregistré sur le téléphone">${I.dlok}</span>`:''}</button><div class="vrow"><button class="vinfo" data-open="${esc(n.id)}">${n.title?`<span class="ct">${highlight(n.title,terms)}</span>`:''}${sn?`<span class="cs">${highlight(sn.slice(0,160),terms)}</span>`:''}<span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}</span></button><button class="vedit" data-open="${esc(n.id)}" aria-label="Modifier la fiche">${I.edit}</button></div></div>`}
-  return `<button class="card" data-open=""${esc(n.id)}" style="--c:${esc(t?t.color:'#999')}"><span class="dot"></span><span class="cbody"><span class="ct">${n.pinned?I.pin:''}<span>${highlight(n.title||'Sans titre',terms)}</span></span><span class="cs">${highlight(snippet(n,terms),terms)}</span><span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}${f.length?' · '+f.length+' pièce'+(f.length>1?'s':''):''}</span></span>${vis}</button>`}
+    return `<div class="card vcard" style="--c:${esc(t?t.color:'#999')}"><button class="vprev ${img?'':'isPdf'}" data-view="${esc(first.id)}" aria-label="Ouvrir le document">${big}${f.length>1?`<small class="vcount">${f.length}</small>`:''}${n.pinned?`<span class="vpin">${I.pin}</span>`:''}${first.saved?`<span class="vsaved" title="Enregistré sur le téléphone">${I.dlok}</span>`:''}</button><div class="vrow"><button class="vinfo" data-open="${esc(n.id)}">${n.title?`<span class="ct">${highlight(n.title,terms)}</span>`:''}${sn?`<span class="cs">${highlight(sn.slice(0,160),terms)}</span>`:''}<span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}</span></button><button class="vedit" data-open="${esc(n.id)}" aria-label="Modifier la fiche">${I.edit}</button><button class="vedit vdel" data-del="${esc(n.id)}" aria-label="Supprimer la fiche">${I.trash}</button></div></div>`}
+  return `<div class="card trow" style="--c:${esc(t?t.color:'#999')}"><button class="tinfo" data-open="${esc(n.id)}"><span class="dot"></span><span class="cbody"><span class="ct">${n.pinned?I.pin:''}<span>${highlight(n.title||'Sans titre',terms)}</span></span><span class="cs">${highlight(snippet(n,terms),terms)}</span><span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}${f.length?' · '+f.length+' pièce'+(f.length>1?'s':''):''}</span></span>${vis}</button><button class="vedit vdel" data-del="${esc(n.id)}" aria-label="Supprimer la fiche">${I.trash}</button></div>`}
 
 function render(){const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.noteId),bb=S.view==='binder'&&byId(binders,S.binderId);document.title=n?(n.title||'Fiche'):bb?bb.name:'Orb Note'}catch(e){}const q=S.q.trim();$('#back').hidden=S.view==='home'&&!q;$('#homeBtn').hidden=S.view==='home'&&!q;$('#qclear').hidden=!S.q;$('#fab').hidden=!!q||S.view==='note';$('#fabl').textContent=S.view==='binder'?'Onglet':'Classeur';$('#fab').setAttribute('aria-label',S.view==='binder'?'Nouvel onglet':'Nouveau classeur');
   if(q){renderSearch(app,q)}else if(S.view==='binder')renderBinder(app);else if(S.view==='note')renderNote(app);else renderHome(app);hydrate(app)}
@@ -658,7 +662,9 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
+  if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
+    confirmBox(`Supprimer « ${n.title||(nf?(n.files[0].name||'ce document'):'cette fiche')} » ?${nf?' Le document sera effacé de l\'appli.':''}`,()=>{removeNote(n);toast('Fiche supprimée');render()});return}
   if(el.dataset.dl){const n=noteOfFile(el.dataset.dl);const f=n&&n.files.find(x=>x.id===el.dataset.dl);if(f)downloadFile(f.id,null,f.name);return}
   if(el.dataset.fsize){LS.set('fsize',el.dataset.fsize);render();return}
   if(el.dataset.view){openViewer(el.dataset.view);return}
