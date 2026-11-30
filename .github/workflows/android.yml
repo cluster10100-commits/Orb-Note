@@ -1,0 +1,33 @@
+name: Appli Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Construire l'APK
+        run: gradle -p android assembleRelease --no-daemon -PvCode=${{ github.run_number }}
+      - name: Publier l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk OrbNote.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android OrbNote.apk --title "Orb Note pour Android" --latest \
+            --notes "Appli Android Orb Note (version 1.0.${{ github.run_number }}). Sur le téléphone : touchez OrbNote.apk pour la télécharger, puis ouvrez-la pour l'installer."

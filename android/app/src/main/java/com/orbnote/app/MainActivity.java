@@ -1,0 +1,475 @@
+package com.orbnote.app;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.UriPermission;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.os.Parcelable;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
+import android.provider.DocumentsContract;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+import androidx.documentfile.provider.DocumentFile;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+
+/**
+ * Orb Note pour Android : ouvre l'appli web (mise à jour en ligne) et lui donne
+ * les fonctions du téléphone : dossier d'enregistrement retenu, impression,
+ * partage, ouverture des PDF reçus.
+ */
+public class MainActivity extends Activity {
+    static final String URL = "https://cluster10100-commits.github.io/Orb-Note/";
+    static final String HOST = "cluster10100-commits.github.io";
+    static final int REQ_FILE = 1, REQ_FOLDER = 2, REQ_CAMERA = 3;
+
+    WebView web;
+    SharedPreferences prefs;
+    ValueCallback<Uri[]> fileCb;
+    Uri cameraUri;
+
+    // Enregistrement en attente du choix du dossier
+    String pendId, pendName, pendMime;
+    byte[] pendData;
+    String folderReqId;
+
+    Uri incoming;
+    boolean pageReady;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        prefs = getSharedPreferences("orb", MODE_PRIVATE);
+        web = new WebView(this);
+        setContentView(web);
+
+        WebSettings st = web.getSettings();
+        st.setJavaScriptEnabled(true);
+        st.setDomStorageEnabled(true);
+        st.setDatabaseEnabled(true);
+        st.setAllowFileAccess(false);
+        st.setTextZoom(100);
+        st.setMediaPlaybackRequiresUserGesture(false);
+
+        web.addJavascriptInterface(new Bridge(), "OrbAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageReady = true;
+                deliverIncoming();
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                return openChooser(cb, p);
+            }
+        });
+
+        handleIntent(getIntent());
+        if (saved != null) web.restoreState(saved);
+        else web.loadUrl(URL);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIntent(intent);
+        deliverIncoming();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    /* ---------- PDF et photos reçus d'une autre appli ---------- */
+
+    void handleIntent(Intent i) {
+        if (i == null) return;
+        String a = i.getAction();
+        if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) incoming = i.getData();
+        else if (Intent.ACTION_SEND.equals(a)) {
+            Parcelable p = i.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (p instanceof Uri) incoming = (Uri) p;
+        }
+    }
+
+    void deliverIncoming() {
+        if (!pageReady || incoming == null) return;
+        final Uri u = incoming;
+        incoming = null;
+        new Thread(() -> {
+            try {
+                String name = displayName(u);
+                String mime = getContentResolver().getType(u);
+                if (mime == null) mime = name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "";
+                byte[] data = readAll(u);
+                final String js = "window.orbIncoming&&window.orbIncoming(" + JSONObject.quote(name) + ","
+                        + JSONObject.quote(mime) + ",'" + Base64.encodeToString(data, Base64.NO_WRAP) + "')";
+                runOnUiThread(() -> web.evaluateJavascript(js, null));
+            } catch (Exception e) {
+                toast("Impossible d'ouvrir ce fichier");
+            }
+        }).start();
+    }
+
+    String displayName(Uri u) {
+        String name = null;
+        try (Cursor c = getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) name = c.getString(0);
+        } catch (Exception e) { }
+        if (name == null) name = u.getLastPathSegment();
+        return name == null ? "document" : name;
+    }
+
+    byte[] readAll(Uri u) throws Exception {
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toByteArray();
+        }
+    }
+
+    /* ---------- Choix de fichiers et appareil photo ---------- */
+
+    boolean openChooser(ValueCallback<Uri[]> cb, WebChromeClient.FileChooserParams p) {
+        if (fileCb != null) fileCb.onReceiveValue(null);
+        fileCb = cb;
+        ArrayList<String> types = new ArrayList<>();
+        boolean allImages = true;
+        for (String t : p.getAcceptTypes()) {
+            for (String s : t.split(",")) {
+                s = s.trim();
+                if (s.isEmpty()) continue;
+                if (s.startsWith(".")) {
+                    if (s.equals(".pdf")) s = "application/pdf";
+                    else if (s.equals(".txt")) s = "text/plain";
+                    else if (s.equals(".json")) s = "application/json";
+                    else continue;
+                }
+                if (!types.contains(s)) types.add(s);
+                if (!s.startsWith("image/")) allImages = false;
+            }
+        }
+        try {
+            if (p.isCaptureEnabled() && allImages && !types.isEmpty()) {
+                File dir = new File(getCacheDir(), "camera");
+                dir.mkdirs();
+                File f = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
+                cameraUri = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+                Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                i.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(i, REQ_CAMERA);
+                return true;
+            }
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            if (types.size() == 1) i.setType(types.get(0));
+            else {
+                i.setType("*/*");
+                if (!types.isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0]));
+            }
+            if (p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE)
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            startActivityForResult(i, REQ_FILE);
+            return true;
+        } catch (ActivityNotFoundException e) {
+            fileCb = null;
+            toast("Aucune appli ne peut ouvrir ce choix");
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_FILE) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                ClipData cd = data.getClipData();
+                if (cd != null && cd.getItemCount() > 0) {
+                    out = new Uri[cd.getItemCount()];
+                    for (int k = 0; k < out.length; k++) out[k] = cd.getItemAt(k).getUri();
+                } else if (data.getData() != null) out = new Uri[]{data.getData()};
+            }
+            if (fileCb != null) fileCb.onReceiveValue(out);
+            fileCb = null;
+        } else if (req == REQ_CAMERA) {
+            if (fileCb != null) fileCb.onReceiveValue(res == RESULT_OK && cameraUri != null ? new Uri[]{cameraUri} : null);
+            fileCb = null;
+        } else if (req == REQ_FOLDER) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (Exception e) { }
+                DocumentFile d = DocumentFile.fromTreeUri(this, tree);
+                String name = d != null && d.getName() != null ? d.getName() : "dossier choisi";
+                prefs.edit().putString("folder", tree.toString()).putString("folderName", name).apply();
+                if (folderReqId != null) { cb(folderReqId, "ok", name); folderReqId = null; }
+                if (pendId != null) doPendingSave();
+            } else {
+                if (folderReqId != null) { cb(folderReqId, "cancel", ""); folderReqId = null; }
+                if (pendId != null) { cb(pendId, "cancel", ""); clearPending(); }
+            }
+        }
+    }
+
+    /* ---------- Dossier d'enregistrement retenu ---------- */
+
+    Uri savedFolder() {
+        String s = prefs.getString("folder", null);
+        if (s == null) return null;
+        Uri u = Uri.parse(s);
+        for (UriPermission p : getContentResolver().getPersistedUriPermissions())
+            if (p.getUri().equals(u) && p.isWritePermission()) return u;
+        return null;
+    }
+
+    void openFolderPicker() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        String last = prefs.getString("folder", null);
+        if (last != null && Build.VERSION.SDK_INT >= 26) {
+            try {
+                Uri tree = Uri.parse(last);
+                Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+                i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, doc);
+            } catch (Exception e) { }
+        }
+        try {
+            toast("Choisissez le dossier où ranger les fichiers d'Orb Note");
+            startActivityForResult(i, REQ_FOLDER);
+        } catch (ActivityNotFoundException e) {
+            if (folderReqId != null) { cb(folderReqId, "error", "choix de dossier indisponible"); folderReqId = null; }
+            if (pendId != null) { cb(pendId, "error", "choix de dossier indisponible"); clearPending(); }
+        }
+    }
+
+    void doPendingSave() {
+        final String id = pendId, name = pendName, mime = pendMime;
+        final byte[] data = pendData;
+        clearPending();
+        new Thread(() -> writeToFolder(id, name, mime, data)).start();
+    }
+
+    void clearPending() { pendId = null; pendName = null; pendMime = null; pendData = null; }
+
+    void writeToFolder(String id, String name, String mime, byte[] data) {
+        Uri tree = savedFolder();
+        if (tree == null) { cb(id, "error", "dossier inaccessible"); return; }
+        try {
+            DocumentFile dir = DocumentFile.fromTreeUri(this, tree);
+            DocumentFile f = dir.findFile(name);
+            if (f == null) f = dir.createFile(mime == null || mime.isEmpty() ? "application/octet-stream" : mime, name);
+            if (f == null) { cb(id, "error", "création du fichier impossible"); return; }
+            try (OutputStream out = getContentResolver().openOutputStream(f.getUri(), "wt")) {
+                out.write(data);
+            }
+            cb(id, "ok", prefs.getString("folderName", "dossier choisi"));
+        } catch (Exception e) {
+            cb(id, "error", String.valueOf(e.getMessage()));
+        }
+    }
+
+    /* ---------- Impression ---------- */
+
+    void printPdfFile(String name, File f) {
+        PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+        PrintDocumentAdapter a = new PrintDocumentAdapter() {
+            @Override
+            public void onLayout(PrintAttributes o, PrintAttributes n, CancellationSignal c, LayoutResultCallback cb, Bundle extras) {
+                if (c.isCanceled()) { cb.onLayoutCancelled(); return; }
+                cb.onLayoutFinished(new PrintDocumentInfo.Builder(name)
+                        .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).build(), true);
+            }
+
+            @Override
+            public void onWrite(PageRange[] pages, ParcelFileDescriptor dest, CancellationSignal c, WriteResultCallback cb) {
+                try (InputStream in = new FileInputStream(f);
+                     OutputStream out = new FileOutputStream(dest.getFileDescriptor())) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    cb.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+                } catch (Exception e) {
+                    cb.onWriteFailed(e.getMessage());
+                }
+            }
+        };
+        pm.print(name, a, new PrintAttributes.Builder().build());
+    }
+
+    /* ---------- Outils ---------- */
+
+    void cb(String id, String status, String info) {
+        final String js = "window.__orbCb&&window.__orbCb(" + JSONObject.quote(id) + "," + JSONObject.quote(status)
+                + "," + JSONObject.quote(info == null ? "" : info) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
+
+    static String safe(String n) {
+        String s = n == null ? "fichier" : n.replaceAll("[\\\\/:*?\"<>|]+", " ").trim();
+        return s.isEmpty() ? "fichier" : s;
+    }
+
+    /* ---------- Pont appelé par la page ---------- */
+
+    class Bridge {
+        @JavascriptInterface
+        public boolean isApp() { return true; }
+
+        @JavascriptInterface
+        public String folderName() {
+            return savedFolder() != null ? prefs.getString("folderName", "") : "";
+        }
+
+        @JavascriptInterface
+        public void saveFile(String id, String name, String mime, String b64) {
+            byte[] data;
+            try { data = Base64.decode(b64, Base64.DEFAULT); }
+            catch (Exception e) { cb(id, "error", "fichier illisible"); return; }
+            if (savedFolder() != null) {
+                writeToFolder(id, safe(name), mime, data);
+                return;
+            }
+            runOnUiThread(() -> {
+                if (pendId != null) cb(pendId, "cancel", "");
+                pendId = id; pendName = safe(name); pendMime = mime; pendData = data;
+                openFolderPicker();
+            });
+        }
+
+        @JavascriptInterface
+        public void chooseFolder(String id) {
+            runOnUiThread(() -> { folderReqId = id; openFolderPicker(); });
+        }
+
+        @JavascriptInterface
+        public void share(String id, String title, String text, String filesJson) {
+            try {
+                ArrayList<Uri> uris = new ArrayList<>();
+                String type = null;
+                JSONArray arr = new JSONArray(filesJson == null || filesJson.isEmpty() ? "[]" : filesJson);
+                File dir = new File(getCacheDir(), "share");
+                dir.mkdirs();
+                for (int k = 0; k < arr.length(); k++) {
+                    JSONObject o = arr.getJSONObject(k);
+                    File f = new File(dir, safe(o.optString("name", "fichier")));
+                    try (OutputStream out = new FileOutputStream(f)) {
+                        out.write(Base64.decode(o.getString("data"), Base64.DEFAULT));
+                    }
+                    uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f));
+                    String t = o.optString("type", "application/octet-stream");
+                    type = type == null ? t : (type.equals(t) ? type : "*/*");
+                }
+                Intent i;
+                if (uris.isEmpty()) {
+                    i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                } else if (uris.size() == 1) {
+                    i = new Intent(Intent.ACTION_SEND);
+                    i.setType(type);
+                    i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                    i.setClipData(ClipData.newRawUri("", uris.get(0)));
+                } else {
+                    i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                    i.setType(type);
+                    i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                    ClipData cd = ClipData.newRawUri("", uris.get(0));
+                    for (int k = 1; k < uris.size(); k++) cd.addItem(new ClipData.Item(uris.get(k)));
+                    i.setClipData(cd);
+                }
+                if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                if (title != null && !title.isEmpty()) i.putExtra(Intent.EXTRA_SUBJECT, title);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent ch = Intent.createChooser(i, "Partager");
+                runOnUiThread(() -> startActivity(ch));
+                cb(id, "ok", "");
+            } catch (Exception e) {
+                cb(id, "error", String.valueOf(e.getMessage()));
+            }
+        }
+
+        @JavascriptInterface
+        public void printPage(String name) {
+            runOnUiThread(() -> {
+                PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                String n = name == null || name.isEmpty() ? "Orb Note" : name;
+                pm.print(n, web.createPrintDocumentAdapter(n), new PrintAttributes.Builder().build());
+            });
+        }
+
+        @JavascriptInterface
+        public void printPdf(String name, String b64) {
+            try {
+                File dir = new File(getCacheDir(), "print");
+                dir.mkdirs();
+                File f = new File(dir, "impression.pdf");
+                try (OutputStream out = new FileOutputStream(f)) {
+                    out.write(Base64.decode(b64, Base64.DEFAULT));
+                }
+                String n = name == null || name.isEmpty() ? "Orb Note" : name;
+                runOnUiThread(() -> printPdfFile(n, f));
+            } catch (Exception e) {
+                toast("Impression impossible");
+            }
+        }
+    }
+}

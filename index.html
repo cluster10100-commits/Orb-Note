@@ -587,6 +587,7 @@ async function exportAll(){toast('Préparation de la sauvegarde…');let out;try
   const json=JSON.stringify(out);
   try{JSON.parse(json)}catch(e){toast('Sauvegarde invalide, réessayez');return}
   const file=new Blob([json],{type:'application/json'});const name=backupName();
+  if(AND){if(await saveFile(name,file)){backupDone();toast('Sauvegarde enregistrée dans « '+lastFolder+' »')}return}
   let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
   if(dl){try{const r=await dl.save({filename:name,data:file});if(r.status==='saved')backupDone();return}catch(e){if(e&&e.code==='declined'){toast('Sauvegarde annulée');return}if(e&&e.code==='host_unavailable'){toast('Cette appli ne peut pas enregistrer de fichier : ouvrez la page dans un navigateur');return}}}
   if(window.top===window.self){
@@ -642,12 +643,14 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <p class="meta">La sauvegarde est un seul fichier .json qui contient tout : classeurs, fiches, photos et PDF. Gardez-le hors du téléphone (Drive, mail, ordinateur).</p>
   <p class="meta">${binders.length} classeurs · ${tabs.length} onglets · ${notes.length} fiches</p>
   <h3 style="margin-top:18px">Téléchargements</h3>
+  ${AND?`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Dossier :</b> <span id="andFolder">${esc(AND.folderName()||'pas encore choisi')}</span></div><div class="meta">Les documents et les sauvegardes y vont directement. Le dossier est retenu pour les fois suivantes.</div></div><div class="bar"><button class="btn" data-m="folder">Changer de dossier</button></div>`:`
   <label class="meta" for="dlmode">Où enregistrer les documents téléchargés</label>
   <select class="btn" id="dlmode"><option value="auto" ${LS.get('dlmode','auto')==='auto'?'selected':''}>Dans Téléchargements (automatique)</option><option value="ask" ${LS.get('dlmode','auto')==='ask'?'selected':''}>Choisir à chaque fois</option></select>
-  <p class="meta" id="dlhelp"></p>
+  <p class="meta" id="dlhelp"></p>`}
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   const help=()=>{const v=m.querySelector('#dlmode').value;m.querySelector('#dlhelp').innerHTML=v==='auto'?'Les fichiers vont dans le dossier Téléchargements du téléphone, avec un nom qui commence par « Orb Note - ».':window.showSaveFilePicker?'À chaque téléchargement, une fenêtre s\'ouvre pour choisir le dossier (par exemple votre dossier « Orb Note »).':'À chaque téléchargement, le menu Partager du téléphone s\'ouvre : choisissez où l\'enregistrer (Mes fichiers, Drive…). Si votre téléphone ne propose pas le dossier voulu, gardez « Téléchargements » et déplacez le fichier avec Mes fichiers.'};
-  help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
+  if(AND){m.querySelector('[data-m=folder]').onclick=async()=>{const r=await andCall('chooseFolder');if(r.status==='ok'){m.querySelector('#andFolder').textContent=r.info;toast('Dossier choisi : « '+r.info+' »')}}}
+  else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
 document.addEventListener('click',e=>{const el=e.target.closest('[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
@@ -761,7 +764,14 @@ function saveOrder(){const ids=[...document.querySelectorAll('#binders .bwrap')]
 
 /* ---------- Partage ---------- */
 const inFrame=window.top!==window.self;
-let lastDest='dl';
+let lastDest='dl',lastFolder='';
+/* ---------- Appli Android : pont vers le téléphone ---------- */
+const AND=window.OrbAndroid||null;
+const orbCb={};let orbSeq=0;
+window.__orbCb=(id,status,info)=>{const f=orbCb[id];delete orbCb[id];f&&f({status,info:info||''})};
+function andCall(fn,...args){return new Promise(r=>{const id='r'+(++orbSeq);orbCb[id]=r;try{AND[fn](id,...args)}catch(e){delete orbCb[id];r({status:'error',info:String(e)})}})}
+const blobB64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(blob)});
+window.orbIncoming=(name,mime,b64)=>{try{const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);openTemp(new File([u],name||'document',{type:mime||''}))}catch(e){toast('Impossible d\'ouvrir ce fichier')}};
 /* Choisir le dossier : sélecteur de fichiers si le navigateur le permet, sinon menu Partager d'Android. null = pas possible, on retombe sur Téléchargements. */
 async function saveAsk(name,blob){
   if(window.showSaveFilePicker){try{const ext=(name.match(/\.\w+$/)||[''])[0];const opts={suggestedName:name,id:'orbnote-dl'};if(ext&&blob.type)opts.types=[{description:'Document',accept:{[blob.type]:[ext]}}];
@@ -770,7 +780,12 @@ async function saveAsk(name,blob){
   try{const f=new File([blob],name,{type:blob.type||'application/octet-stream'});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});lastDest='share';return true}}
   catch(e){if(e&&e.name==='AbortError'){toast('Enregistrement annulé');return false}}
   return null}
-async function saveFile(name,blob){let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+async function saveFile(name,blob){
+  if(AND){const r=await andCall('saveFile',name,blob.type||'application/octet-stream',await blobB64(blob));
+    if(r.status==='ok'){lastDest='folder';lastFolder=r.info;return true}
+    if(r.status==='cancel'){toast('Enregistrement annulé');return false}
+    toast('Enregistrement impossible'+(r.info?' : '+r.info:''));return false}
+  let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
   if(dl){try{await dl.save({filename:name,data:blob});return true}catch(e){if(e&&e.code!=='declined')toast("Enregistrement impossible ici");return false}}
   if(inFrame){toast("L'enregistrement de fichier n'est pas disponible ici");return false}
   if(LS.get('dlmode','auto')==='ask'){const r=await saveAsk(name,blob);if(r!==null)return r}
@@ -778,6 +793,7 @@ async function saveFile(name,blob){let dl=null;try{dl=window.claude&&window.clau
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Texte copié : collez-le dans un message ou un mail');return true}catch(e){toast('Copie impossible ici');return false}}
 async function shareOut({title,text,files}){files=files||[];
+  if(AND){try{const arr=[];for(const f of files)arr.push({name:f.name,type:f.type||'application/octet-stream',data:await blobB64(f)});await andCall('share',title||'',text||'',JSON.stringify(arr))}catch(e){toast('Partage impossible')}return}
   if(!inFrame&&navigator.share){try{const data={title,text};if(files.length&&navigator.canShare&&navigator.canShare({files}))data.files=files;await navigator.share(data);if(files.length&&!data.files){for(const f of files)await saveFile(f.name,f)}return}catch(e){if(e.name==='AbortError')return}}
   if(text)await copyText(text);for(const f of files)await saveFile(f.name,f)}
 const safeName=s=>(s||'fiche').replace(/[\\/:*?"<>|#]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)||'fiche';
@@ -885,9 +901,11 @@ async function doPrint(html,fallbackFile){
     <div class="mrow">${ff?`<button class="btn" data-m="save">${saved?'Le télécharger à nouveau':'Enregistrer le document'}</button>`:''}<button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;const sv=m.querySelector('[data-m=save]');sv&&(sv.onclick=async()=>{closeModal();const ok=await downloadFile(ff.id,ff.blob||null,ff.name);if(ok&&V.temp)V.savedTemp=Date.now();drawDl()})});return}
   const pa=$('#printArea');pa.innerHTML=html;
   await Promise.all([...pa.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+  if(AND){await new Promise(r=>setTimeout(r,300));try{AND.printPage(APPNAME)}catch(e){toast("L'impression n'est pas disponible")}return}
   try{window.print()}catch(e){toast("L'impression n'est pas disponible ici")}
   setTimeout(()=>{pa.innerHTML=''},1000)}
 async function printViewer(){const f=V.file;if(!f)return;
+  if(AND&&f.type==='application/pdf'){try{toast('Préparation de l\'impression…');AND.printPdf(f.name||'document.pdf',await blobB64(await vBlob()));return}catch(e){}}
   if(inFrame)return doPrint('',V.temp?{id:V.id,name:f.name,blob:V.blob,saved:V.savedTemp}:f);toast('Préparation de l\'impression…');
   try{const pages=await filePages(f,await vBlob());if(!pages.length){toast('Ce fichier ne peut pas être imprimé ici');return}doPrint(pages.map(u=>`<div class="pp"><img src="${u}"></div>`).join(''))}catch(e){toast('Impossible de préparer ce document')}}
 async function printNote(n){if(!n)return;const files=(n.files||[]).filter(f=>f.type.startsWith('image/')||f.type==='application/pdf');
@@ -902,7 +920,7 @@ function savedOf(fid){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===
 function drawDl(){const b=$('#vdl');if(!b||!V.file)return;const ok=V.temp?V.savedTemp:savedOf(V.id);b.hidden=V.mode==='note';b.innerHTML=(ok?I.dlok:I.dl)+`<span>${ok?'Enregistré':'Télécharger'}</span>`;b.classList.toggle('ok',!!ok);b.title=ok?'Déjà enregistré sur le téléphone (toucher pour le refaire)':'Télécharger sur le téléphone';b.setAttribute('aria-label',b.title)}
 async function downloadFile(fid,blob,name){const b=blob||(await getOne('blobs',fid)||{}).blob;if(!b){toast('Fichier introuvable');return false}
   let fname=APPNAME+' - '+(name||'document').replace(/^(Orbahia|Orb) Note - /,'');const ok=await saveFile(fname,b);
-  if(ok){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(f){f.saved=Date.now();save(n)}toast(lastDest==='pick'?'Enregistré dans le dossier choisi : « '+fname+' »':lastDest==='share'?'Envoyé : « '+fname+' »':'Enregistré dans Téléchargements : « '+fname+' »');render()}return ok}
+  if(ok){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(f){f.saved=Date.now();save(n)}toast(lastDest==='folder'?'Enregistré dans « '+lastFolder+' » : « '+fname+' »':lastDest==='pick'?'Enregistré dans le dossier choisi : « '+fname+' »':lastDest==='share'?'Envoyé : « '+fname+' »':'Enregistré dans Téléchargements : « '+fname+' »');render()}return ok}
 $('#vdl').onclick=async()=>{const ok=await downloadFile(V.id,await vBlob(),V.file.name);if(ok&&V.temp)V.savedTemp=Date.now();drawDl()};
 /* ---------- Démarrage ---------- */
 async function loadAll(){const all=await getAll('items');
