@@ -632,15 +632,20 @@ function manageBinder(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);
   m.querySelectorAll('[data-dt]').forEach(x=>x.onclick=()=>{const t=byId(tabs,x.dataset.dt);const k=notesOf(t.id).length;confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);render()})});
   m.querySelector('[data-m=del]').onclick=()=>{const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})}})}
 function manageTab(){const b=byId(binders,S.binderId);const ts=tabsOf(b.id);const t=byId(tabs,S.tabId)||ts[0];
-  if(!t){toast("Ce classeur n'a pas encore d'onglet : touchez « + Onglet »");return}const i=ts.indexOf(t);const k=notesOf(t.id).length;
+  if(!t){toast("Ce classeur n'a pas encore d'onglet : touchez « + Onglet »");return}const i=ts.indexOf(t);const k=notesOf(t.id).length;let c=t.color;
   modal(`<h3>Onglet « ${esc(t.name)} »</h3><p class="meta">${k} fiche${k>1?'s':''}${subsOf(t).length?` · ${subsOf(t).length} sous-dossier${subsOf(t).length>1?'s':''}`:''}. Le nom, la couleur et l'icône du classeur se changent avec le crayon ✏ sur l'accueil.</p>
-  <div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Nom et couleur de l'onglet</button><button class="btn" data-m="mv">⇄ Déplacer vers un autre classeur</button></div>
-  <label>Position de l'onglet</label><div class="bar" style="margin:0"><button class="btn" data-pos="-1" ${i>0?'':'disabled'}>← Avant</button><button class="btn" data-pos="1" ${i<ts.length-1?'':'disabled'}>Après →</button></div>
-  <div class="mrow"><button class="btn dan" data-m="del">${I.trash}Supprimer l'onglet</button><button class="btn pri" data-m="no">Fermer</button></div>`,m=>{
+  <form id="tf"><label for="nm">Nom de l'onglet</label><input type="text" id="nm" value="${esc(t.name)}" required maxlength="60" enterkeyhint="done">
+  <label>Couleur de l'onglet</label><div class="swatches">${COLORS.map(x=>`<button type="button" class="sw ${x===c?'on':''}" style="--c:${x}" data-c="${x}" aria-label="Couleur ${x}"></button>`).join('')}</div></form>
+  <label>Position de l'onglet</label><div class="bar" style="margin:0"><button class="btn" data-pos="-1" ${i>0?'':'disabled'}>← Avant</button><button class="btn" data-pos="1" ${i<ts.length-1?'':'disabled'}>Après →</button><button class="btn" data-m="mv">⇄ Autre classeur</button></div>
+  <div class="mrow"><button class="btn dan" data-m="del">${I.trash}Supprimer l'onglet</button><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Enregistrer</button></div>`,m=>{
+  const saveIt=async()=>{const v=m.querySelector('#nm').value.trim();if(!v){m.querySelector('#nm').focus();return false}
+    if(v!==t.name||c!==t.color){const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);t.name=v;t.color=c;save(t);index.clear();render();refile(list,before)}return true};
+  m.querySelectorAll('.sw').forEach(z=>z.onclick=()=>{c=z.dataset.c;m.querySelectorAll('.sw').forEach(y=>y.classList.toggle('on',y===z))});
+  m.querySelector('#tf').onsubmit=async e=>{e.preventDefault();if(await saveIt())closeModal()};
+  m.querySelector('[data-m=ok]').onclick=async()=>{if(await saveIt())closeModal()};
   m.querySelector('[data-m=no]').onclick=closeModal;
-  m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);
-  m.querySelectorAll('[data-pos]').forEach(x=>x.onclick=()=>{const j=i+ +x.dataset.pos;[ts[i],ts[j]]=[ts[j],ts[i]];ts.forEach((z,o)=>{z.order=o;save(z)});render();manageTab()});
-  m.querySelector('[data-m=ren]').onclick=()=>nameBox('Onglet',t.name,t.color,async(v,c)=>{const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);t.name=v;t.color=c;save(t);index.clear();render();await refile(list,before)});
+  m.querySelector('[data-m=mv]').onclick=async()=>{await saveIt();moveTabBox(t)};
+  m.querySelectorAll('[data-pos]').forEach(x=>x.onclick=async()=>{await saveIt();const j=i+ +x.dataset.pos;[ts[i],ts[j]]=[ts[j],ts[i]];ts.forEach((z,o)=>{z.order=o;save(z)});render();manageTab()});
   m.querySelector('[data-m=del]').onclick=()=>confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);S.tabId=null;render()})})}
 function snapPaths(list){const m=new Map();for(const n of list)m.set(n.id,notePath(n));return m}
 async function refile(list,before){if(!(AND&&AND.deleteCopyAt&&AND.folderName()))return;let k=0;
