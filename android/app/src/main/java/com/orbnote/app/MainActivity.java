@@ -11,6 +11,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Environment;
+import android.provider.Settings;
+import android.content.pm.PackageManager;
+import java.text.Normalizer;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
 import android.print.PageRange;
@@ -111,6 +115,12 @@ public class MainActivity extends Activity {
         handleIntent(getIntent());
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(URL);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.orbResume&&window.orbResume()", null);
     }
 
     @Override
@@ -377,6 +387,87 @@ public class MainActivity extends Activity {
         cb(id, "ok", moved + "/" + list.size());
     }
 
+    /* ---------- Fouille du téléphone ---------- */
+
+    static String normName(String s) {
+        String n = Normalizer.normalize(s == null ? "" : s, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return n.toLowerCase().replaceAll("[^a-z0-9]", "");
+    }
+
+    boolean allFiles() {
+        if (Build.VERSION.SDK_INT >= 30) return Environment.isExternalStorageManager();
+        return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    String orbFolderPath() {
+        try {
+            Uri tree = savedFolder();
+            if (tree == null) return null;
+            String docId = DocumentsContract.getTreeDocumentId(tree);
+            if (docId.startsWith("primary:"))
+                return new File(Environment.getExternalStorageDirectory(), docId.substring(8)).getAbsolutePath();
+        } catch (Exception e) { }
+        return null;
+    }
+
+    static boolean wanted(String name) {
+        String n = name.toLowerCase();
+        return n.endsWith(".pdf") || n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp");
+    }
+
+    void walk(File dir, int depth, String skip, ArrayList<File> out) {
+        if (depth > 9 || out.size() > 20000) return;
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        for (File f : list) {
+            String n = f.getName();
+            if (n.startsWith(".")) continue;
+            if (f.isDirectory()) {
+                if (depth == 0 && n.equals("Android")) continue;
+                if (skip != null && f.getAbsolutePath().equals(skip)) continue;
+                walk(f, depth + 1, skip, out);
+            } else if (wanted(n)) out.add(f);
+        }
+    }
+
+    JSONObject fileJson(File f, File root) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("path", f.getAbsolutePath());
+        o.put("name", f.getName());
+        String dir = f.getParentFile() == null ? "" : f.getParentFile().getAbsolutePath();
+        String r = root.getAbsolutePath();
+        o.put("dir", dir.startsWith(r) ? dir.substring(r.length()).replaceFirst("^/", "") : dir);
+        o.put("size", f.length());
+        o.put("mtime", f.lastModified());
+        return o;
+    }
+
+    void scanNow(String id, String query) {
+        try {
+            File root = Environment.getExternalStorageDirectory();
+            ArrayList<File> all = new ArrayList<>();
+            walk(root, 0, orbFolderPath(), all);
+            all.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            ArrayList<String> terms = new ArrayList<>();
+            for (String t : query.split("\\s*[,;]\\s*")) { String n = normName(t); if (n.length() >= 2) terms.add(n); }
+            JSONArray matches = new JSONArray(), others = new JSONArray();
+            for (File f : all) {
+                String n = normName(f.getName());
+                boolean hit = false;
+                for (String t : terms) if (n.contains(t)) { hit = true; break; }
+                if (hit) { if (matches.length() < 300) matches.put(fileJson(f, root)); }
+                else if (f.getName().toLowerCase().endsWith(".pdf") && others.length() < 300) others.put(fileJson(f, root));
+            }
+            JSONObject res = new JSONObject();
+            res.put("matches", matches);
+            res.put("pdfs", others);
+            res.put("total", all.size());
+            cb(id, "ok", res.toString());
+        } catch (Exception e) {
+            cb(id, "error", String.valueOf(e.getMessage()));
+        }
+    }
+
     /* ---------- Impression ---------- */
 
     void printPdfFile(String name, File f) {
@@ -452,6 +543,74 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean canMove() { return true; }
+
+        @JavascriptInterface
+        public boolean canScan() { return true; }
+
+        @JavascriptInterface
+        public boolean hasAllFiles() { return allFiles(); }
+
+        @JavascriptInterface
+        public void askAllFiles() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + getPackageName())));
+                        } catch (Exception e) {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+                        }
+                    } else {
+                        requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                                android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 9);
+                    }
+                } catch (Exception e) { toast("Ouvrez Paramètres › Applis › Orb Note › Autorisations"); }
+            });
+        }
+
+        @JavascriptInterface
+        public void scan(String id, String query) {
+            if (!allFiles()) { cb(id, "noperm", ""); return; }
+            new Thread(() -> scanNow(id, query == null ? "" : query)).start();
+        }
+
+        @JavascriptInterface
+        public void readPath(String id, String path) {
+            new Thread(() -> {
+                try {
+                    File f = new File(path);
+                    if (!f.isFile() || f.length() > 40L * 1024 * 1024) { cb(id, "error", "fichier trop gros ou introuvable"); return; }
+                    byte[] data = readAll(Uri.fromFile(f));
+                    cb(id, "ok", Base64.encodeToString(data, Base64.NO_WRAP));
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void fileToFolder(String id, String path, String destPath, boolean removeOriginal) {
+            new Thread(() -> {
+                try {
+                    Uri tree = savedFolder();
+                    if (tree == null) { cb(id, "nofolder", ""); return; }
+                    File src = new File(path);
+                    String name = src.getName();
+                    if (!name.startsWith("Orb Note - ")) name = "Orb Note - " + name;
+                    name = safe(name);
+                    DocumentFile dir = subDir(tree, destPath);
+                    DocumentFile f = dir.findFile(name);
+                    String mime = name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "image/*";
+                    if (f == null) f = dir.createFile(mime.equals("image/*") ? "application/octet-stream" : mime, name);
+                    if (f == null) { cb(id, "error", "création impossible"); return; }
+                    try (InputStream in = new FileInputStream(src); OutputStream out = getContentResolver().openOutputStream(f.getUri(), "wt")) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                    boolean gone = removeOriginal && src.delete();
+                    cb(id, "ok", gone ? "moved" : "copied");
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
+        }
 
         @JavascriptInterface
         public void moveOriginals(String id) { moveOriginalsIn(id, ""); }

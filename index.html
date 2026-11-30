@@ -84,6 +84,11 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .swipe::before{content:'Retirer de l\'aperçu';position:absolute;inset:0;display:flex;align-items:center;padding-left:18px;font-weight:700;font-size:14px;color:#fff;background:var(--soft)}
 .swipe.drag>*{transition:none}.swipe>.card{position:relative}
 .linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;font-size:inherit}
+.scl{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.scr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.scr:last-child{border-bottom:0}
+.scr label{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}.scr input{width:22px;height:22px;flex:none;margin-top:2px}
+.scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
+.scv{flex-basis:100%}.scv img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
 .chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
 .subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
 .subh small{color:var(--soft);font-weight:600}.subh span{margin-left:auto;color:var(--soft)}.subempty{padding:8px 14px}
@@ -715,10 +720,11 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[dat
   if(a==='home'){onFlush&&onFlush();onFlush=null;stack.length=0;S.view='home';S.reorder=false;S.q='';$('#q').value='';cleanupEmpty();render();window.scrollTo(0,0)}
   else if(a==='newBinder')nameBox('Nouveau classeur','',COLORS[binders.length%COLORS.length],(v,c)=>{const b={id:uid(),kind:'binder',name:v,color:c,order:binders.length,created:Date.now()};binders.push(b);save(b);const t={id:uid(),kind:'tab',binderId:b.id,name:'Général',color:COLORS[(binders.length+3)%COLORS.length],order:0};tabs.push(t);save(t);go('binder',{binderId:b.id,tabId:t.id})});
   else if(a==='unhideRecent'){for(const n of notes)if(n.noRecent){delete n.noRecent;save(n)}render();toast('Toutes les fiches sont de nouveau visibles')}
-  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();S.subTab=t.id;S.sub=x.id;render();toast('Sous-dossier « '+v+' » créé')})}
+  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();S.subTab=t.id;S.sub=x.id;render();toast('Sous-dossier « '+v+' » créé');if(canScan())setTimeout(()=>scanOffer(t,x),350)})}
   else if(a==='editSub'){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===S.sub);if(!x)return;
-    modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button><button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils restent dans l'onglet « ${esc(t.name)} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+    modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button>${canScan()?`<button class="btn" data-m="scan">${I.search||''}Chercher ses documents sur le téléphone</button>`:''}<button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils restent dans l'onglet « ${esc(t.name)} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
       m.querySelector('[data-m=no]').onclick=closeModal;
+      const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,x));
       m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,v=>{x.name=v;save(t);index.clear();render()});
       m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents restent dans l\'onglet.',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();S.sub=null;render();toast('Sous-dossier supprimé')})})}
   else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.tabId=t.id;render()});
@@ -985,6 +991,59 @@ async function downloadFile(fid,blob,name){const b=blob||(await getOne('blobs',f
   let fname=APPNAME+' - '+(name||'document').replace(/^(Orbahia|Orb) Note - /,'');const ok=await saveFile(fname,b,notePath(noteOfFile(fid)));
   if(ok){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(f){f.saved=Date.now();save(n)}toast(lastDest==='folder'?'Enregistré dans « '+lastFolder+' » : « '+fname+' »':lastDest==='pick'?'Enregistré dans le dossier choisi : « '+fname+' »':lastDest==='share'?'Envoyé : « '+fname+' »':'Enregistré dans Téléchargements : « '+fname+' »');render()}return ok}
 $('#vdl').onclick=async()=>{const ok=await downloadFile(V.id,await vBlob(),V.file.name);if(ok&&V.temp)V.savedTemp=Date.now();drawDl()};
+/* ---------- Chercher les documents d'un sous-dossier sur le téléphone (appli Android) ---------- */
+const canScan=()=>!!(AND&&AND.canScan&&AND.canScan());
+const compact=x=>norm(x).replace(/[^a-z0-9]/g,'');
+const kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,Math.round(n/1024))+' Ko';
+function b64File(b64,name){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const low=name.toLowerCase();
+  const type=low.endsWith('.pdf')?'application/pdf':low.endsWith('.png')?'image/png':low.endsWith('.webp')?'image/webp':'image/jpeg';return new File([u],name,{type})}
+function scanOffer(t,x){modal(`<h3>Chercher les documents « ${esc(x.name)} » ?</h3><p>Orb Note peut fouiller votre téléphone (Téléchargements, Documents, WhatsApp…) et vous proposer les documents qui parlent de « ${esc(x.name)} ». Vous choisissez ensuite lesquels ranger ici.</p><div class="mrow"><button class="btn" data-m="no">Plus tard</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>scanBox(t,x)})}
+function scanBox(t,x){
+  if(!AND.hasAllFiles()){
+    window.orbResume=()=>{if(AND.hasAllFiles()){window.orbResume=null;scanBox(t,x)}};
+    modal(`<h3>Une autorisation, une seule fois</h3><p>Pour chercher vos documents, Android demande d'autoriser Orb Note à <b>accéder à tous les fichiers</b>.</p><p class="meta">Touchez « Autoriser », activez <b>Orb Note</b> dans la page qui s'ouvre, puis revenez avec la flèche retour. Orb Note ne lit vos fichiers que quand vous lancez une recherche, et rien ne quitte votre téléphone.</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Autoriser</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=()=>{window.orbResume=null;closeModal()};m.querySelector('[data-m=ok]').onclick=()=>AND.askAllFiles()});return}
+  modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(x.name)}"><p class="meta">Plusieurs façons de l'écrire ? Séparez-les par une virgule : « Swiss Life, SwissLife ».</p>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="scc" style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Chercher aussi à l'intérieur des PDF</b><br><span class="meta">Plus complet mais plus long (jusqu'à une ou deux minutes).</span></span></label>
+    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=ok]').onclick=()=>{const q=m.querySelector('#scq').value.trim();if(!q)return;runScan(t,x,q,m.querySelector('#scc').checked)}})}
+async function runScan(t,x,q,inside){let stop=false;
+  modal(`<h3>Recherche en cours…</h3><p id="scp">Je parcours les dossiers du téléphone…</p><div class="mrow"><button class="btn" data-m="no">Arrêter</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=()=>{stop=true}});
+  const r=await andCall('scan',q);
+  if(r.status==='noperm')return scanBox(t,x);
+  if(r.status!=='ok'){modal(`<h3>Recherche impossible</h3><p class="meta">${esc(r.info)}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal});return}
+  const d=JSON.parse(r.info);const found=d.matches.map(f=>({...f,why:'nom'}));
+  if(inside&&d.pdfs.length&&!stop){const terms=q.split(/\s*[,;]\s*/).map(compact).filter(w=>w.length>=2);let lib=null;try{lib=await loadPdfJs()}catch(e){}
+    const list=d.pdfs.slice(0,150);
+    for(let i=0;i<list.length&&lib&&!stop;i++){const f=list[i];const pe=$('#scp');if(pe)pe.textContent=`Lecture des PDF : ${i+1} / ${list.length}… (${found.length} trouvé${found.length>1?'s':''})`;
+      try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')continue;const bin=atob(rr.info);const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+        const doc=await lib.getDocument({data:u,isEvalSupported:false}).promise;let txt='';for(let pn=1;pn<=Math.min(doc.numPages,3);pn++){const pg=await doc.getPage(pn);const c=await pg.getTextContent();txt+=c.items.map(z=>z.str).join(' ')+' '}doc.destroy();
+        const ct=compact(txt);if(terms.some(w=>ct.includes(w)))found.push({...f,why:'contenu'})}catch(e){}}}
+  if(!$('#modal').classList.contains('open'))return;
+  scanResults(t,x,found,d.total)}
+function scanResults(t,x,found,total){
+  if(!found.length){modal(`<h3>Rien trouvé</h3><p>Aucun document ne correspond, parmi ${total} PDF et photos du téléphone.</p><p class="meta">Essayez un autre mot, ou cochez « Chercher aussi à l'intérieur des PDF ».</p><div class="mrow"><button class="btn" data-m="again">Chercher autre chose</button><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=again]').onclick=()=>scanBox(t,x)});return}
+  modal(`<h3>${found.length} document${found.length>1?'s':''} trouvé${found.length>1?'s':''}</h3><p class="meta">Décochez ceux à laisser de côté. Touchez « Voir » pour un aperçu.</p>
+    <div class="scl">${found.map((f,i)=>`<div class="scr"><label><input type="checkbox" data-i="${i}" checked><span><b>${esc(f.name)}</b><small>${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}</small></span></label><button class="btn" data-v="${i}">Voir</button><div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement. Sinon, ils y restent aussi.</span></span></label>
+    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger dans « ${esc(x.name)} »</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;
+    const upd=()=>{const k=m.querySelectorAll('.scr input:checked').length;m.querySelector('[data-m=ok]').textContent=k?`Ranger ${k} document${k>1?'s':''} dans « ${x.name} »`:'Rien de coché';m.querySelector('[data-m=ok]').disabled=!k};
+    m.querySelectorAll('.scr input').forEach(c=>c.onchange=upd);upd();
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.v,box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;return}box.hidden=false;box.textContent='Chargement…';
+      try{const f=found[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
+        if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
+        box.innerHTML=`<img src="${url}" alt="">`}catch(e){box.textContent='Aperçu impossible'}});
+    m.querySelector('[data-m=ok]').onclick=()=>{const pick=[...m.querySelectorAll('.scr input:checked')].map(c=>found[+c.dataset.i]);const mv=m.querySelector('#scmv').checked;fileScanned(t,x,pick,mv)}})}
+async function fileScanned(t,x,pick,mv){modal(`<h3>Rangement…</h3><p id="scp">0 / ${pick.length}</p>`,()=>{});
+  let ok=0,moved=0,inFolder=0;const keepNote=S.noteId;
+  for(let i=0;i<pick.length;i++){const f=pick[i];const pe=$('#scp');if(pe)pe.textContent=`${i+1} / ${pick.length} : ${f.name}`;
+    try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')continue;const file=b64File(rr.info,f.name);
+      const n={id:uid(),kind:'note',tabId:t.id,subId:x.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};notes.push(n);save(n);
+      S.noteId=n.id;const added=await addFiles([file]);ok++;
+      const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(fr.status==='ok'){inFolder++;if(fr.info==='moved')moved++;for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
+  S.noteId=keepNote;S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x.id;render();
+  modal(`<h3>C'est rangé ✓</h3><p><b>${ok} document${ok>1?'s':''}</b> ajouté${ok>1?'s':''} dans « ${esc(t.name)} › ${esc(x.name)} ».</p><p class="meta">${inFolder?`${inFolder} copié${inFolder>1?'s':''} dans votre dossier « ${esc(AND.folderName())} »${mv?`, ${moved} original${moved>1?'aux':''} retiré${moved>1?'s':''} de son ancien emplacement`:''}.`:'Choisissez un dossier dans ⋮ › Téléchargements pour y avoir aussi une copie rangée.'}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
+
 /* ---------- Glisser pour retirer de « Modifiées récemment » ---------- */
 (()=>{let sw=null,x0=0,y0=0,dx=0,moved=false,lastSwipe=0;
   document.addEventListener('pointerdown',e=>{const el=e.target.closest('.swipe');if(!el||S.view!=='home')return;sw=el;x0=e.clientX;y0=e.clientY;dx=0;moved=false},{passive:true});
