@@ -210,6 +210,15 @@ select.btn{padding-right:10px;max-width:100%}
 
 .rowfix{display:flex;align-items:center;gap:2px}.rowfix>.tabs,.rowfix>.chips{flex:1;min-width:0}.rowfix.sub{margin:10px 0 8px}.rowfix.sub>.chips{margin:0 -4px 0 0}
 .pen{flex:none;width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;margin-left:-6px}.pen svg{width:28px;height:28px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0 16px}
+.tiles.few{grid-template-columns:repeat(auto-fill,minmax(110px,150px))}
+.tile{display:flex;flex-direction:column;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--paper);color:var(--ink);text-align:left;box-shadow:0 1px 0 var(--line),0 6px 16px -10px #0006;border-top:6px solid var(--c,var(--accent))}
+.tpv{display:grid;place-items:center;aspect-ratio:4/3;background:color-mix(in srgb,var(--c,#888) 14%,var(--paper));overflow:hidden}
+.tpv img{width:100%;height:100%;object-fit:cover;object-position:top}.tico{color:var(--c,var(--soft));font-size:40px;font-weight:300;line-height:1}.tico svg{width:44px;height:44px}
+.tnm{display:flex;flex-direction:column;padding:8px 12px 10px;min-width:0}.tnm b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tnm small{color:var(--soft);font-size:12px}
+.tile.add{border:2px dashed var(--line);box-shadow:none;background:transparent;--c:var(--soft)}.tile.add .tpv{background:transparent}
+.tabhead{display:flex;align-items:center;gap:6px;margin:6px 0 4px;border-bottom:4px solid var(--c);padding-bottom:6px}.tabhead h1{flex:1;min-width:0;margin:0;font-size:26px;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tabhead .up{border:0;background:none;color:var(--soft);font:inherit;font-size:20px;padding:0}.tabhead h1>span{color:var(--soft);font-size:20px}
 .adddoc{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:10px 12px;min-height:56px;border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:14px;background:transparent;color:var(--soft);font-size:15px}
 .adddoc svg{width:26px;height:26px}
 .adddoc:hover,.adddoc:focus-visible{color:var(--ink);border-color:var(--c)}
@@ -483,8 +492,8 @@ function cardHTML(n,terms=[],showPlace=false){const t=byId(tabs,n.tabId),b=t&&by
     return `<div class="card vcard" style="--c:${esc(t?t.color:'#999')}"><button class="vprev ${img?'':'isPdf'}" data-view="${esc(first.id)}" aria-label="Ouvrir le document">${big}${f.length>1?`<small class="vcount">${f.length}</small>`:''}${n.pinned?`<span class="vpin">${I.pin}</span>`:''}${first.saved?`<span class="vsaved" title="Enregistré sur le téléphone">${I.dlok}</span>`:''}</button><div class="vrow"><button class="vinfo" data-open="${esc(n.id)}">${n.title?`<span class="ct">${highlight(n.title,terms)}</span>`:''}${sn?`<span class="cs">${highlight(sn.slice(0,160),terms)}</span>`:''}<span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}</span></button><button class="vedit" data-open="${esc(n.id)}" aria-label="Modifier la fiche">${I.edit}</button><button class="vedit vdel" data-del="${esc(n.id)}" aria-label="Supprimer la fiche">${I.trash}</button></div></div>`}
   return `<div class="card trow" style="--c:${esc(t?t.color:'#999')}"><button class="tinfo" data-open="${esc(n.id)}"><span class="dot"></span><span class="cbody"><span class="ct">${n.pinned?I.pin:''}<span>${highlight(n.title||'Sans titre',terms)}</span></span><span class="cs">${highlight(snippet(n,terms),terms)}</span><span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}${f.length?' · '+f.length+' pièce'+(f.length>1?'s':''):''}</span></span>${vis}</button><button class="vedit vdel" data-del="${esc(n.id)}" aria-label="Supprimer la fiche">${I.trash}</button></div>`}
 
-function render(){const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.noteId),bb=S.view==='binder'&&byId(binders,S.binderId);document.title=n?(n.title||'Fiche'):bb?bb.name:'Orb Note'}catch(e){}const q=S.q.trim();$('#back').hidden=S.view==='home'&&!q;$('#homeBtn').hidden=S.view==='home'&&!q;$('#qclear').hidden=!S.q;$('#fab').hidden=!!q||S.view==='note';$('#fabl').textContent=S.view==='binder'?'Onglet':'Classeur';$('#fab').setAttribute('aria-label',S.view==='binder'?'Nouvel onglet':'Nouveau classeur');
-  if(q){renderSearch(app,q)}else if(S.view==='binder')renderBinder(app);else if(S.view==='note')renderNote(app);else renderHome(app);hydrate(app)}
+function render(){const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.noteId),bb=S.view==='binder'&&byId(binders,S.binderId),tt=S.view==='tab'&&byId(tabs,S.tabId);document.title=n?(n.title||'Fiche'):tt?tt.name:bb?bb.name:'Orb Note'}catch(e){}const q=S.q.trim();$('#back').hidden=S.view==='home'&&!q;$('#homeBtn').hidden=S.view==='home'&&!q;$('#qclear').hidden=!S.q;$('#fab').hidden=!!q||S.view==='note';$('#fabl').textContent=S.view==='binder'?'Onglet':S.view==='tab'?'Document':'Classeur';$('#fab').setAttribute('aria-label',S.view==='binder'?'Nouvel onglet':S.view==='tab'?'Ajouter un document':'Nouveau classeur');
+  if(q){renderSearch(app,q)}else if(S.view==='binder')renderBinder(app);else if(S.view==='tab')renderTab(app);else if(S.view==='note')renderNote(app);else renderHome(app);hydrate(app)}
 
 function backupBanner(){const every=LS.get('every',7),last=LS.get('lastBackup',0),ch=LS.get('changes',0);if(!every||!ch||!notes.length)return '';if(last&&Date.now()-last<every*864e5)return '';
   return `<div class="list" style="padding:12px 14px;margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--accent)"><span style="flex:1;min-width:12em"><b>Pensez à sauvegarder</b><br><span class="meta">Dernière sauvegarde : ${ago(last)} · ${ch} modification${ch>1?'s':''} depuis</span></span><button class="btn pri" data-act="backup">Sauvegarder</button></div>`}
@@ -494,11 +503,21 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
   <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>`<div class="swipe" data-swipe="${esc(n.id)}">${cardHTML(n,[],true)}</div>`).join(''):`<div class="empty">${notes.length?'Rien à afficher ici.':'Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.'}</div>`}</div>
   <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}</p>${hiddenN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" data-act="unhideRecent" style="color:var(--accent);font-size:14px">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button></p>`:''}<p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}<div style="height:90px"></div>`}
 
-function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
+function firstFile(list){for(const n of list.slice().sort((a,b)=>b.updated-a.updated))for(const f of n.files||[])if(/^image\/|pdf/.test(f.type||''))return f;return null}
+function tileHTML(attrs,name,count,color,list,icon){const f=firstFile(list);const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(f.id)}">`):`<span class="tico">${icon||I.folder}</span>`;
+  return `<button class="tile" ${attrs} style="--c:${esc(color)}"><span class="tpv">${pv}</span><span class="tnm"><b>${esc(name)}</b><small>${count} document${count>1?'s':''}</small></span></button>`}
+function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche" style="flex:none">${I.bub}Bulle</button></div>
-  <div class="rowfix">${t?`<button class="pen" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${penSvg(esc(t.color))}</button>`:''}<div class="tabs" role="tablist">${ts.map(x=>`<button class="tab ${x.id===S.tabId?'on':''}" role="tab" aria-selected="${x.id===S.tabId}" data-tab="${esc(x.id)}" style="--c:${esc(x.color)}">${esc(x.name)} <small style="opacity:.7">${notesOf(x.id).length}</small></button>`).join('')}<button class="tab add" data-act="newTab">+ Onglet</button></div></div>
-  ${t?subBar(t,ns):''}
-  <div class="sheet" style="--c:${esc(t?t.color:'')}">${!t?'<div class="empty">Ajoutez un premier onglet pour ranger vos fiches.</div>':sheetNotes(t,ns)}</div>`}
+  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id))).join('')}<button class="tile add" data-act="newTab"><span class="tpv"><span class="tico">+</span></span><span class="tnm"><b>Nouvel onglet</b></span></button></div>
+  ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}`}
+function renderTab(app){const t=byId(tabs,S.tabId);if(!t){S.view=S.binderId?'binder':'home';return render()}const ns=notesOf(t.id),ss=subsOf(t),cur=curSub(t),x=cur&&ss.find(y=>y.id===cur);
+  if(x){const list=ns.filter(n=>n.subId===x.id);
+    app.innerHTML=`<div class="tabhead" style="--c:${esc(t.color)}"><button class="pen" data-act="editSub" aria-label="Modifier le sous-dossier « ${esc(x.name)} »" title="Modifier le sous-dossier">${penSvg(esc(t.color))}</button><h1><button class="up" data-sub="">${esc(t.name)}</button><span>›</span>${esc(x.name)}</h1><button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div>
+    <div class="sheet" style="--c:${esc(t.color)}">${list.length?list.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}</div>`;return}
+  const loose=looseOf(t,ns);
+  app.innerHTML=`<div class="tabhead" style="--c:${esc(t.color)}"><button class="pen" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${penSvg(esc(t.color))}</button><h1>${esc(t.name)}</h1><button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div>
+  <div class="tiles ${ss.length?'':'few'}">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,t.color,l)}).join('')}<button class="tile add" data-act="newSub"><span class="tpv"><span class="tico">+</span></span><span class="tnm"><b>Sous-dossier</b></span></button></div>
+  <div class="sheet" style="--c:${esc(t.color)}">${loose.length?loose.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(!ss.length)}</div>`}
 function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
 const mainName=t=>t.mainName||'Général';
 function looseOf(t,ns){const known=new Set(subsOf(t).map(x=>x.id));return ns.filter(n=>!known.has(n.subId))}
@@ -605,7 +624,7 @@ function binderLook(b){const st={name:b.name,color:b.color,icon:b.icon||'aucun',
     draw()})}
 /* ---------- Navigation (bouton retour Android) ---------- */
 const stack=[];
-function go(view,patch={}){S.reorder=false;stack.push({view:S.view,binderId:S.binderId,tabId:S.tabId,noteId:S.noteId});Object.assign(S,{view},patch);try{history.pushState({d:stack.length},'')}catch(e){}render();window.scrollTo(0,0)}
+function go(view,patch={}){S.reorder=false;stack.push({view:S.view,binderId:S.binderId,tabId:S.tabId,noteId:S.noteId,sub:S.sub,subTab:S.subTab});Object.assign(S,{view},patch);try{history.pushState({d:stack.length},'')}catch(e){}render();window.scrollTo(0,0)}
 function back(){if(S.q){setQ('');return}const p=stack.pop();if(p)Object.assign(S,p);else S.view='home';cleanupEmpty();render()}
 window.addEventListener('popstate',()=>{
   if($('#modal').classList.contains('open')){closeModal();return}
@@ -615,9 +634,9 @@ window.addEventListener('popstate',()=>{
 function cleanupEmpty(){const e=notes.filter(n=>n.id!==S.noteId&&!n.title&&!n.body&&!(n.files||[]).length);e.forEach(n=>{notes=notes.filter(x=>x!==n);del('items',n.id)})}
 
 /* ---------- Actions ---------- */
-function newNote(){let tab=S.view==='binder'&&S.tabId?S.tabId:(S.lastTab&&byId(tabs,S.lastTab)?S.lastTab:tabs[0]?.id);
+function newNote(){let tab=(S.view==='binder'||S.view==='tab')&&S.tabId?S.tabId:(S.lastTab&&byId(tabs,S.lastTab)?S.lastTab:tabs[0]?.id);
   if(!tab){toast('Créez d\'abord un classeur et un onglet');return}
-  const n={id:uid(),kind:'note',tabId:tab,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(S.view==='binder'&&S.sub&&S.subTab===tab)n.subId=S.sub;notes.push(n);save(n);S.lastTab=tab;setQ('',true);go('note',{noteId:n.id})}
+  const n={id:uid(),kind:'note',tabId:tab,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if((S.view==='binder'||S.view==='tab')&&S.sub&&S.subTab===tab)n.subId=S.sub;notes.push(n);save(n);S.lastTab=tab;setQ('',true);go('note',{noteId:n.id})}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200)}
 function setQ(v,silent){S.q=v;$('#q').value=v;if(!silent)render()}
 
@@ -668,7 +687,7 @@ function moveTabBox(t){const others=binders.filter(b=>b.id!==t.binderId);if(!oth
   modal(`<h3>Déplacer l'onglet « ${esc(t.name)} »</h3><p class="meta">L'onglet part avec ses sous-dossiers et tous ses documents.</p><label for="mtb">Vers le classeur</label><select class="btn" id="mtb" style="width:100%">${others.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Déplacer</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=closeModal;
     m.querySelector('[data-m=ok]').onclick=async()=>{const to=m.querySelector('#mtb').value,b=byId(binders,to);const list=notes.filter(n=>n.tabId===t.id);const before=snapPaths(list);
-      t.binderId=to;t.order=tabsOf(to).length;save(t);index.clear();closeModal();S.binderId=to;S.tabId=t.id;S.view='binder';render();toast(`Onglet « ${t.name} » déplacé dans « ${b.name} »`);await refile(list,before)}})}
+      t.binderId=to;t.order=tabsOf(to).length;save(t);index.clear();closeModal();S.binderId=to;S.tabId=t.id;S.view='tab';S.sub=null;S.subTab=t.id;render();toast(`Onglet « ${t.name} » déplacé dans « ${b.name} »`);await refile(list,before)}})}
 function moveSubBox(t,x){const tabOpts=binders.map(b=>`<optgroup label="${esc(b.name)}">${tabsOf(b.id).filter(o=>o.id!==t.id).map(o=>`<option value="t:${esc(o.id)}">${esc(b.name)} › ${esc(o.name)}</option>`).join('')}<option value="b:${esc(b.id)}">${esc(b.name)} › nouvel onglet « ${esc(x.name)} »</option></optgroup>`).join('');
   modal(`<h3>Déplacer « ${esc(x.name)} »</h3><p class="meta">Le sous-dossier part avec tous ses documents. Choisissez un onglet (il y devient un sous-dossier) ou un classeur (il y devient un onglet).</p><label for="msb">Vers</label><select class="btn" id="msb" style="width:100%">${tabOpts}</select><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Déplacer</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=closeModal;
@@ -677,7 +696,7 @@ function moveSubBox(t,x){const tabOpts=binders.map(b=>`<optgroup label="${esc(b.
         for(const n of list){n.tabId=t2.id;n.subId=x2.id;save(n)}dest=t2;S.subTab=t2.id;S.sub=x2.id}
       else{const bid=v.slice(2);const t2={id:uid(),kind:'tab',binderId:bid,name:x.name,color:t.color,order:tabsOf(bid).length};tabs.push(t2);save(t2);
         for(const n of list){n.tabId=t2.id;delete n.subId;save(n)}dest=t2;S.subTab=t2.id;S.sub=null}
-      t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);index.clear();closeModal();S.binderId=dest.binderId;S.tabId=dest.id;S.view='binder';render();toast(`« ${x.name} » déplacé`);await refile(list,before)}})}
+      t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);index.clear();closeModal();S.binderId=dest.binderId;S.tabId=dest.id;S.view='tab';render();toast(`« ${x.name} » déplacé`);await refile(list,before)}})}
 function deleteAsk(n,after){if(!n)return;const fs=n.files||[];const label=n.title||(fs.length?(fs[0].name||'ce document'):'cette fiche');
   const phone=AND&&AND.canDeleteCopies&&fs.length;
   if(!phone){confirmBox(`Supprimer « ${label} » ?${fs.length?' Le document sera effacé de l\'appli.':''}`,()=>{removeNote(n);toast('Fiche supprimée');after&&after()});return}
@@ -840,8 +859,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
   if(el.dataset.open){const n=byId(notes,el.dataset.open);S.lastTab=n.tabId;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId});return}
   if(el.dataset.binder){go('binder',{binderId:el.dataset.binder,tabId:el.dataset.gotab||null});return}
   if(el.dataset.dups){dupBox(el.dataset.dups);return}
-  if(el.dataset.sub!==undefined){S.sub=el.dataset.sub||null;render();return}
-  if(el.dataset.tab){S.tabId=el.dataset.tab;S.lastTab=S.tabId;render();return}
+  if(el.dataset.sub!==undefined){const v=el.dataset.sub||null;if(S.view==='tab'&&v){go('tab',{sub:v,subTab:S.tabId});return}if(S.view==='tab'&&!v&&stack.length&&stack[stack.length-1].view==='tab'&&!stack[stack.length-1].sub){back();return}S.sub=v;render();return}
+  if(el.dataset.tab){S.lastTab=el.dataset.tab;go('tab',{tabId:el.dataset.tab,sub:null,subTab:el.dataset.tab});return}
   if(el.dataset.scope!==undefined){S.scope=el.dataset.scope||null;render();return}
   if(el.dataset.chip){const k=el.dataset.chip;const has=norm(S.q).includes(norm(k));setQ(has?S.q.replace(new RegExp(k,'i'),'').replace(/\s+/g,' ').trim()||'':(S.q+' '+k).trim());return}
   if(el.dataset.search){setQ(el.dataset.search);return}
@@ -851,11 +870,11 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
   else if(a==='newBinder')nameBox('Nouveau classeur','',COLORS[binders.length%COLORS.length],(v,c)=>{const b={id:uid(),kind:'binder',name:v,color:c,order:binders.length,created:Date.now()};binders.push(b);save(b);const t={id:uid(),kind:'tab',binderId:b.id,name:'Général',color:COLORS[(binders.length+3)%COLORS.length],order:0};tabs.push(t);save(t);go('binder',{binderId:b.id,tabId:t.id})});
   else if(a==='scanNote'){const n=byId(notes,S.noteId);if(!n)return;const t=byId(tabs,n.tabId);if(!t)return;const x=subOf(n);
     if(!n.title&&!n.body&&!(n.files||[]).length){notes=notes.filter(y=>y!==n);del('items',n.id)}
-    S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null;render();scanBox(t,x)}
+    S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null;render();scanBox(t,x)}
   else if(a==='scanPhone'){const t=byId(tabs,S.tabId);if(!t)return;const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;scanBox(t,x||null)}
   else if(a==='apkUpdate'){toast('Téléchargement de la nouvelle version…');andCall('downloadUpdate',APK_URL).then(r=>{if(r.status==='error')toast('Téléchargement impossible : '+r.info)})}
   else if(a==='unhideRecent'){for(const n of notes)if(n.noRecent){delete n.noRecent;save(n)}render();toast('Toutes les fiches sont de nouveau visibles')}
-  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();S.subTab=t.id;S.sub=x.id;render();toast('Sous-dossier « '+v+' » créé');if(canScan())setTimeout(()=>scanOffer(t,x),350)})}
+  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();if(S.view==='tab')go('tab',{subTab:t.id,sub:x.id});else{S.subTab=t.id;S.sub=x.id;render()}toast('Sous-dossier « '+v+' » créé');if(canScan())setTimeout(()=>scanOffer(t,x),350)})}
   else if(a==='editSub'){const t=byId(tabs,S.tabId);if(!t)return;const x=subsOf(t).find(y=>y.id===S.sub);
     if(!x){subNameBox('Renommer le sous-dossier',mainName(t),v=>{t.mainName=v;save(t);index.clear();render();toast('Renommé en « '+v+' »')});return}
     modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button><button class="btn" data-m="mv">⇄ Déplacer vers un autre onglet ou classeur</button>${canScan()?`<button class="btn" data-m="scan">${I.search||''}Chercher ses documents sur le téléphone</button>`:''}<button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils vont dans « ${esc(mainName(t))} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
@@ -864,7 +883,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
       m.querySelector('[data-m=mv]').onclick=()=>moveSubBox(t,x);
       m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,async v=>{const list=notes.filter(n=>n.tabId===t.id&&n.subId===x.id);const before=snapPaths(list);x.name=v;save(t);index.clear();render();await refile(list,before)});
       m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents vont dans « '+mainName(t)+' ».',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();S.sub=null;render();toast('Sous-dossier supprimé')})})}
-  else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.tabId=t.id;render()});
+  else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.lastTab=t.id;go('tab',{tabId:t.id,sub:null,subTab:t.id})});
   else if(a==='editBinder')manageTab();
   else if(a==='backup')exportAll();
   else if(a==='readPdf')$('#pickRead').click();
@@ -881,14 +900,14 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
   else if(a==='moveNote'){onFlush&&onFlush();moveNoteBox(byId(notes,S.noteId))}
   else if(a==='pin'){const n=byId(notes,S.noteId);n.pinned=!n.pinned;save(n);render()}
   else if(a==='delNote'){deleteAsk(byId(notes,S.noteId),back)}});
-$('#q').addEventListener('focus',()=>{if(!S.q)S.scope=(S.view==='binder'||S.view==='note')?S.binderId:null});
+$('#q').addEventListener('focus',()=>{if(!S.q)S.scope=(S.view==='binder'||S.view==='tab'||S.view==='note')?S.binderId:null});
 let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},120)});
 $('#qclear').onclick=()=>{setQ('');$('#q').focus()};
 $('#back').onclick=()=>{if(stack.length&&!S.q){try{history.back();return}catch(e){}}back()};
 $('#refresh').onclick=async()=>{onFlush&&onFlush();toast('Mise à jour…');
   let wait=350;try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.update();const wk=r.waiting||r.installing;if(wk){wk.postMessage('skip');wait=4000;navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})}}}catch(e){}
   setTimeout(()=>{try{location.reload()}catch(e){toast('Rechargez la page pour voir la dernière version')}},wait)};
-$('#fab').onclick=()=>{if(S.view==='binder')document.querySelector('[data-act=newTab]').click();else document.querySelector('[data-act=newBinder]').click()};$('#menu').onclick=settings;
+$('#fab').onclick=()=>{if(S.view==='tab'){newNote();return}if(S.view==='binder')document.querySelector('[data-act=newTab]').click();else document.querySelector('[data-act=newBinder]').click()};$('#menu').onclick=settings;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))closeModal()});
 
 
@@ -1210,7 +1229,7 @@ function browseResults(t,x,all,total,filt,dir){
       await fileOne(t,x,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('Rangé dans « '+(x?x.name:t.name)+' »')})})}
 function finishBrowse(t,x){const n=scanInto&&byId(notes,scanInto);scanInto=null;
   if(n&&!n.title&&!n.body&&!(n.files||[]).length){notes=notes.filter(y=>y!==n);del('items',n.id)}
-  if(n){S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null}render()}
+  if(n){S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null}render()}
 async function previewRow(m,list,i,b){const box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;b.textContent='Voir';return}box.hidden=false;b.textContent='Masquer';box.textContent='Chargement…';
   try{const f=list[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
     if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
@@ -1248,7 +1267,7 @@ async function fileScanned(t,x,found,pick,mv,total,q){const st=$('#scstat');$('#
       const n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(x)n.subId=x.id;notes.push(n);save(n);
       S.noteId=n.id;const added=await addFiles([file]);ok++;f.done=true;
       const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path;save(n)}if(fr.status==='ok'){for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
-  S.noteId=keepNote;S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;render();
+  S.noteId=keepNote;S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;render();
   scanResults(t,x,found,total,q);toast(ok?`${ok} document${ok>1?'s':''} rangé${ok>1?'s':''} dans « ${x?x.name:t.name} »`:'Rien n\'a pu être rangé')}
 
 /* ---------- Glisser pour retirer de « Modifiées récemment » ---------- */
