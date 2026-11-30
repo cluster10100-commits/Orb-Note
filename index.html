@@ -80,6 +80,10 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.swipe{position:relative;touch-action:pan-y;overflow:hidden}.swipe>*{transition:transform .2s,opacity .2s;background:var(--paper)}
+.swipe::before{content:'Retirer de l\'aperçu';position:absolute;inset:0;display:flex;align-items:center;padding-left:18px;font-weight:700;font-size:14px;color:#fff;background:var(--soft)}
+.swipe.drag>*{transition:none}.swipe>.card{position:relative}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline;font-size:inherit}
 .chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
 .subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
 .subh small{color:var(--soft);font-weight:600}.subh span{margin-left:auto;color:var(--soft)}.subempty{padding:8px 14px}
@@ -448,10 +452,11 @@ function render(){const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.
 
 function backupBanner(){const every=LS.get('every',7),last=LS.get('lastBackup',0),ch=LS.get('changes',0);if(!every||!ch||!notes.length)return '';if(last&&Date.now()-last<every*864e5)return '';
   return `<div class="list" style="padding:12px 14px;margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--accent)"><span style="flex:1;min-width:12em"><b>Pensez à sauvegarder</b><br><span class="meta">Dernière sauvegarde : ${ago(last)} · ${ch} modification${ch>1?'s':''} depuis</span></span><button class="btn pri" data-act="backup">Sauvegarder</button></div>`}
-function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.updated-a.updated);const recent=[...notes].sort((a,b)=>b.updated-a.updated).slice(0,6);
+function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.updated-a.updated);const recent=notes.filter(n=>!n.noRecent).sort((a,b)=>b.updated-a.updated).slice(0,6);const hiddenN=notes.filter(n=>n.noRecent).length;
   app.innerHTML=`${backupBanner()}<button class="reader" data-act="readPdf">${I.book}<span><b>Lecteur PDF : ouvrir un document</b><small>Sans publicité, sans le ranger. Vous pourrez l'imprimer ou le ranger ensuite.</small></span></button><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bedit" data-bedit="${esc(b.id)}" aria-label="Modifier l'apparence de ${esc(b.name)}">${I.edit}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
   ${pinned.length?`<h2>Épinglées</h2><div class="list">${pinned.map(n=>cardHTML(n,[],true)).join('')}</div>`:''}
-  <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>cardHTML(n,[],true)).join(''):'<div class="empty">Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.</div>'}</div>`}
+  <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>`<div class="swipe" data-swipe="${esc(n.id)}">${cardHTML(n,[],true)}</div>`).join(''):`<div class="empty">${notes.length?'Rien à afficher ici.':'Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.'}</div>`}</div>
+  <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}${hiddenN?` <button class="linkbtn" data-act="unhideRecent">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button>`:''}</p>`}
 
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche">${I.bub}Bulle</button><button class="btn" data-act="editBinder">${I.edit}Gérer</button></div>
@@ -709,6 +714,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[dat
   const a=el.dataset.act;
   if(a==='home'){onFlush&&onFlush();onFlush=null;stack.length=0;S.view='home';S.reorder=false;S.q='';$('#q').value='';cleanupEmpty();render();window.scrollTo(0,0)}
   else if(a==='newBinder')nameBox('Nouveau classeur','',COLORS[binders.length%COLORS.length],(v,c)=>{const b={id:uid(),kind:'binder',name:v,color:c,order:binders.length,created:Date.now()};binders.push(b);save(b);const t={id:uid(),kind:'tab',binderId:b.id,name:'Général',color:COLORS[(binders.length+3)%COLORS.length],order:0};tabs.push(t);save(t);go('binder',{binderId:b.id,tabId:t.id})});
+  else if(a==='unhideRecent'){for(const n of notes)if(n.noRecent){delete n.noRecent;save(n)}render();toast('Toutes les fiches sont de nouveau visibles')}
   else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();S.subTab=t.id;S.sub=x.id;render();toast('Sous-dossier « '+v+' » créé')})}
   else if(a==='editSub'){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===S.sub);if(!x)return;
     modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button><button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils restent dans l'onglet « ${esc(t.name)} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
@@ -976,6 +982,19 @@ async function downloadFile(fid,blob,name){const b=blob||(await getOne('blobs',f
   let fname=APPNAME+' - '+(name||'document').replace(/^(Orbahia|Orb) Note - /,'');const ok=await saveFile(fname,b,notePath(noteOfFile(fid)));
   if(ok){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);if(f){f.saved=Date.now();save(n)}toast(lastDest==='folder'?'Enregistré dans « '+lastFolder+' » : « '+fname+' »':lastDest==='pick'?'Enregistré dans le dossier choisi : « '+fname+' »':lastDest==='share'?'Envoyé : « '+fname+' »':'Enregistré dans Téléchargements : « '+fname+' »');render()}return ok}
 $('#vdl').onclick=async()=>{const ok=await downloadFile(V.id,await vBlob(),V.file.name);if(ok&&V.temp)V.savedTemp=Date.now();drawDl()};
+/* ---------- Glisser pour retirer de « Modifiées récemment » ---------- */
+(()=>{let sw=null,x0=0,y0=0,dx=0,moved=false,lastSwipe=0;
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest('.swipe');if(!el||S.view!=='home')return;sw=el;x0=e.clientX;y0=e.clientY;dx=0;moved=false},{passive:true});
+  document.addEventListener('pointermove',e=>{if(!sw)return;const ddx=e.clientX-x0,ddy=e.clientY-y0;
+    if(!moved){if(Math.abs(ddy)>12&&Math.abs(ddy)>Math.abs(ddx)){sw=null;return}if(ddx>12&&ddx>Math.abs(ddy)*1.2){moved=true;sw.classList.add('drag')}else return}
+    dx=Math.max(0,ddx);const c=sw.firstElementChild;c.style.transform=`translateX(${dx}px)`;c.style.opacity=String(Math.max(.3,1-dx/400))},{passive:true});
+  const end=()=>{if(!sw)return;const el=sw,c=el.firstElementChild;sw=null;el.classList.remove('drag');
+    if(!moved){return}lastSwipe=Date.now();
+    if(dx>Math.min(120,el.offsetWidth*.35)){c.style.transform='translateX(110%)';c.style.opacity='0';const n=byId(notes,el.dataset.swipe);
+      setTimeout(()=>{if(n){n.noRecent=true;save(n)}render();toast('Retirée de l\'aperçu (pas supprimée)')},180)}
+    else{c.style.transform='';c.style.opacity=''}};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  document.addEventListener('click',e=>{if(Date.now()-lastSwipe<400&&e.target.closest('.swipe')){e.stopPropagation();e.preventDefault()}},true)})();
 /* ---------- Démarrage ---------- */
 async function loadAll(){const all=await getAll('items');
   if(!LS.get('autotitles-cleaned',false)){for(const n of all){if(n.kind!=='note'||!n.title||(n.files||[]).length===0)continue;const f=n.files[0];const auto=f.type==='application/pdf'?(f.name||'').replace(/\.pdf$/i,''):null;if(n.title===auto||(/^Photo du \d{2}\/\d{2}\/\d{4}$/.test(n.title)&&f.type.startsWith('image/'))){n.title='';quiet=true;try{await put0('items',n)}finally{quiet=false}}}LS.set('autotitles-cleaned',true)}binders=all.filter(x=>x.kind==='binder');tabs=all.filter(x=>x.kind==='tab');notes=all.filter(x=>x.kind==='note')}
