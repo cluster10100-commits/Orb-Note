@@ -55,6 +55,7 @@ h1{font-size:30px;line-height:1.1;margin:6px 4px 14px;letter-spacing:-.02em;text
 .binder::after{content:"";position:absolute;left:4px;top:28px;width:6px;height:6px;border-radius:50%;background:#fff8;box-shadow:0 30px 0 #fff8,0 60px 0 #fff8}
 .binder b{font-size:18px;line-height:1.2}
 .binder small{opacity:.85;font-size:13px}
+.binder:has(.dupb) small{padding-right:46px}
 .binder.add{background:transparent;color:var(--soft);border:2px dashed var(--line);box-shadow:none;align-items:center;justify-content:center;padding:14px}
 .binder.add::before,.binder.add::after{display:none}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 4px 0;margin:0 -4px;scrollbar-width:none}
@@ -92,7 +93,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
 .scr.done{opacity:.6}.scok{width:22px;flex:none;text-align:center;color:#2ea86b;font-weight:800}.scr .btn{min-height:38px;padding:6px 12px}
 .scv{flex-basis:100%}.scv img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
-.dupb{position:absolute;right:58px;top:20px;background:#0006;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;line-height:1.6}
+.dupb{position:absolute;right:14px;bottom:14px;background:#0006;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;line-height:1.6}
 .dupg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.dupg small{color:var(--soft)}
 .dupr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}.dupr>span{flex:1;min-width:0}.dupr .btn{min-height:38px;padding:6px 12px}
 .chips.subs{margin:10px 0 8px}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
@@ -468,7 +469,7 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
   app.innerHTML=`${apkBanner()}${backupBanner()}<button class="reader" data-act="readPdf">${I.book}<span><b>Lecteur PDF : ouvrir un document</b><small>Sans publicité, sans le ranger. Vous pourrez l'imprimer ou le ranger ensuite.</small></span></button><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bedit" data-bedit="${esc(b.id)}" aria-label="Modifier l'apparence de ${esc(b.name)}">${I.edit}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
   ${pinned.length?`<h2>Épinglées</h2><div class="list">${pinned.map(n=>cardHTML(n,[],true)).join('')}</div>`:''}
   <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>`<div class="swipe" data-swipe="${esc(n.id)}">${cardHTML(n,[],true)}</div>`).join(''):`<div class="empty">${notes.length?'Rien à afficher ici.':'Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.'}</div>`}</div>
-  <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}${hiddenN?` <button class="linkbtn" data-act="unhideRecent">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button>`:''}</p><p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}`}
+  <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}</p>${hiddenN?`<p class="hint" style="text-align:right;margin-top:4px"><button class="linkbtn" data-act="unhideRecent">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button></p>`:''}<p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}<div style="height:90px"></div>`}
 
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);if(!ts.some(t=>t.id===S.tabId))S.tabId=ts[0]?.id||null;const t=byId(tabs,S.tabId);const ns=t?notesOf(t.id):[];
   app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche">${I.bub}Bulle</button><button class="btn" data-act="editBinder">${I.edit}Gérer</button></div>
@@ -685,7 +686,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='20';
+const WEBV='21';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
