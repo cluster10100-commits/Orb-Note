@@ -550,7 +550,7 @@ function go(view,patch={}){S.reorder=false;stack.push({view:S.view,binderId:S.bi
 function back(){if(S.q){setQ('');return}const p=stack.pop();if(p)Object.assign(S,p);else S.view='home';cleanupEmpty();render()}
 window.addEventListener('popstate',()=>{
   if($('#modal').classList.contains('open')){closeModal();return}
-  if(!$('#viewer').hidden){closeViewer();return}
+  if(!$('#viewer').hidden){userCloseViewer();return}
   if(!$('#bpanel').hidden){$('#bpanel').hidden=true;B.open=false;drawBub();return}
   if(stack.length||S.q||S.view!=='home')back()});
 function cleanupEmpty(){const e=notes.filter(n=>n.id!==S.noteId&&!n.title&&!n.body&&!(n.files||[]).length);e.forEach(n=>{notes=notes.filter(x=>x!==n);del('items',n.id)})}
@@ -974,7 +974,10 @@ async function drawViewer(){const tk=++V.token;if(V.mode==='note'){return drawNo
 function updPage(){const pages=[...$('#vpages').children].filter(x=>x.tagName==='CANVAS'||x.tagName==='IMG'||x.classList.contains('vnote'));const el=$('#vpage');if(pages.length<2){el.textContent='';return}const top=$('#vbody').getBoundingClientRect().top+60;let k=0;pages.forEach((p,i)=>{if(p.getBoundingClientRect().top<=top)k=i});el.textContent=`${k+1} / ${pages.length}`}
 $('#vbody').addEventListener('scroll',()=>updPage(),{passive:true});
 function closeViewer(){if($('#viewer').hidden)return;$('#viewer').hidden=true;V.token++;$('#vpages').innerHTML=''}
-$('#vclose').onclick=()=>{closeViewer()};
+/* Ouvert depuis une autre appli (« Ouvrir avec Orb Note ») : fermer le lecteur rend la main à cette appli. */
+const viewerOnly=()=>!!(AND&&AND.isViewer&&AND.isViewer()&&V.temp);
+function userCloseViewer(){const back=viewerOnly();closeViewer();if(back){try{AND.closeApp()}catch(e){}}}
+$('#vclose').onclick=()=>{userCloseViewer()};
 $('#vedit').onclick=()=>{if(V.temp){rangerTemp();return}const n=V.mode==='note'?V.note:noteOfFile(V.id);closeViewer();if(!n)return;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId})};
 function rangerTemp(){const file=V.blob;if(!tabs.length){toast("Créez d'abord un classeur");return}
   modal(`<h3>Ranger « ${esc(V.file.name)} »</h3><label for="rplace">Dans</label><select class="btn" id="rplace" style="width:100%">${placeOptions(S.lastTab&&byId(tabs,S.lastTab)?S.lastTab:tabs[0].id)}</select><div id="rsubw"></div><label for="rtitle">Titre (facultatif)</label><input type="text" id="rtitle" value=""><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger</button></div>`,m=>{
@@ -996,7 +999,7 @@ function rangerTemp(){const file=V.blob;if(!tabs.length){toast("Créez d'abord u
 $('#vplus').onclick=()=>{V.zoom=Math.min(4,V.zoom*1.4);drawViewer()};
 $('#vminus').onclick=()=>{V.zoom=Math.max(.5,V.zoom/1.4);drawViewer()};
 
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')userCloseViewer()});
 
 /* ---------- Impression ---------- */
 async function filePages(f,blob){const r=blob?{blob}:await getOne('blobs',f.id);if(!r)return [];

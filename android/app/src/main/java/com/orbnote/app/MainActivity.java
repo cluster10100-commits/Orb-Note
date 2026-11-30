@@ -74,6 +74,9 @@ public class MainActivity extends Activity {
     String pendMoveId;
     boolean pageReady;
 
+    /** Vrai pour la fenêtre ouverte depuis une autre appli. */
+    protected boolean viewerMode() { return false; }
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -516,6 +519,12 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface
         public boolean isApp() { return true; }
+
+        @JavascriptInterface
+        public boolean isViewer() { return viewerMode(); }
+
+        @JavascriptInterface
+        public void closeApp() { runOnUiThread(() -> { if (viewerMode()) finish(); }); }
 
         @JavascriptInterface
         public String folderName() {
