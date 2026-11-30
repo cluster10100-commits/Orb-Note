@@ -603,7 +603,34 @@ async function importAll(file,replace){let d;try{d=JSON.parse(await file.text())
   await loadAll();index.clear();S.view='home';stack.length=0;render();
   const n=items.filter(x=>x.kind==='note').length;
   modal(`<h3>Sauvegarde restaurée</h3><p>${items.filter(x=>x.kind==='binder').length} classeurs, ${items.filter(x=>x.kind==='tab').length} onglets, ${n} fiches et ${nb} fichiers récupérés${bad?`, ${bad} fichier${bad>1?'s':''} illisible${bad>1?'s':''}`:''}.</p><p class="meta">Sauvegarde du ${esc(new Date(d.date).toLocaleString('fr-FR'))}. ${replace?'Le contenu précédent du téléphone a été remplacé.':'Vos fiches existantes ont été gardées ; celles présentes dans la sauvegarde ont été remises à son état.'}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>m.querySelector('[data-m=no]').onclick=closeModal)}
-$('#pickImport').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)modal(`<h3>Restaurer cette sauvegarde</h3><p class="meta">Sur un nouveau téléphone, choisissez « Remplacer ». Pour ajouter une ancienne sauvegarde à vos fiches actuelles, choisissez « Fusionner ».</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn" data-m="merge">Fusionner</button><button class="btn pri" data-m="ok">Remplacer tout</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=merge]').onclick=()=>{closeModal();importAll(f,false)};m.querySelector('[data-m=ok]').onclick=()=>{closeModal();importAll(f,true)}})});
+$('#pickImport').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d=null;try{d=JSON.parse(await f.text())}catch(x){}
+  if(!d||d.app!=='classeur'||!Array.isArray(d.items)){toast("Ce fichier n'est pas une sauvegarde Orb Note");return}
+  const when=t=>t?new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}):'date inconnue';
+  const cnt=(arr,k)=>arr.filter(x=>x&&x.kind===k).length;
+  const fb=cnt(d.items,'binder'),fn=cnt(d.items,'note');
+  const last=LS.get('lastBackup',0),ch=LS.get('changes',0);
+  const fileT=d.date?new Date(d.date).getTime():0;
+  const older=last&&fileT&&fileT<last-60000;
+  const plural=(n,w)=>n+' '+w+(n>1?'s':'');
+  const info=`<div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Fichier choisi :</b> sauvegarde du ${esc(when(fileT))}</div><div class="meta">${plural(fb,'classeur')}, ${plural(fn,'fiche')}</div></div>`;
+  modal(`<h3>Restaurer cette sauvegarde</h3>${info}<p class="meta">« Fusionner » ajoute la sauvegarde à vos fiches actuelles, sans rien effacer. « Remplacer tout » efface ce qu'il y a dans l'appli et met la sauvegarde à la place.</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn" data-m="merge">Fusionner</button><button class="btn pri" data-m="ok">Remplacer tout</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=merge]').onclick=()=>{closeModal();importAll(f,false)};
+    m.querySelector('[data-m=ok]').onclick=()=>{
+      const warn=[];
+      if(ch)warn.push(`Vous avez fait <b>${plural(ch,'modification')}</b> depuis votre dernière sauvegarde : ${ch>1?'elles seront perdues':'elle sera perdue'}.`);
+      if(older)warn.push(`Ce fichier est <b>plus ancien</b> que votre dernière sauvegarde : ce n'est peut-être pas la bonne.`);
+      if(!last&&notes.length)warn.push(`Vous n'avez <b>jamais sauvegardé</b> ce que contient l'appli.`);
+      modal(`<h3 style="color:#d33">⚠️ Attention : tout va être remplacé</h3>
+        <p>Tout ce qui est dans l'appli maintenant (<b>${plural(binders.length,'classeur')}, ${plural(notes.length,'fiche')}</b>) va être <b>effacé</b> et remplacé par la sauvegarde du <b>${esc(when(fileT))}</b> (${plural(fb,'classeur')}, ${plural(fn,'fiche')}).</p>
+        <div class="list" style="padding:10px 14px;margin:8px 0"><div><b>Votre dernière sauvegarde :</b> ${last?esc(when(last))+' ('+ago(last)+')':'jamais'}</div></div>
+        ${warn.map(w=>`<p style="color:#d33">${w}</p>`).join('')}
+        <p class="meta">Cette action ne peut pas être annulée. Par prudence, sauvegardez d'abord ce que contient l'appli.</p>
+        <div class="mrow" style="flex-wrap:wrap"><button class="btn" data-m="no">Annuler</button><button class="btn" data-m="save">Sauvegarder d'abord</button><button class="btn pri" data-m="yes" style="background:#d33;border-color:#d33;color:#fff">Oui, tout remplacer</button></div>`,m2=>{
+        m2.querySelector('[data-m=no]').onclick=closeModal;
+        m2.querySelector('[data-m=save]').onclick=()=>{closeModal();exportAll()};
+        m2.querySelector('[data-m=yes]').onclick=()=>{closeModal();importAll(f,true)}})}})});
 const ago=t=>{if(!t)return 'jamais';const d=Math.floor((Date.now()-t)/864e5);return d<1?"aujourd'hui":d===1?'hier':'il y a '+d+' jours'};
 async function settings(){let persisted=null,est=null;try{persisted=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():null}catch(e){}try{est=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null}catch(e){}
   const ch=LS.get('changes',0),every=LS.get('every',7);const mo=x=>(x/1048576).toFixed(1).replace('.',',')+' Mo';
