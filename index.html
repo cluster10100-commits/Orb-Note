@@ -504,7 +504,7 @@ function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';retur
     <div class="tags">${tagsOf(n).map(x=>`<button class="tag chip" data-search="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     ${(n.files||[]).length?`<div class="fsize" role="group" aria-label="Taille des aperçus"><span class="meta">Aperçu :</span>${[['s','Petit'],['m','Moyen'],['l','Grand']].map(([k,l])=>`<button class="chip ${LS.get('fsize','l')===k?'on':''}" data-fsize="${k}">${l}</button>`).join('')}</div>`:''}<div class="files fs-${LS.get('fsize','l')}">${(n.files||[]).map(f=>`<div class="file"><button class="fview" data-view="${esc(f.id)}" aria-label="Voir ${esc(f.name)}">${f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:f.type==='application/pdf'?`<span class="pdf"><img alt="" data-pdf="${esc(f.id)}"><em>PDF</em></span>`:'<span class="pdf"><em>Fichier</em></span>'}<span class="fn">${esc(f.name)}</span></button><button class="x" data-rmfile="${esc(f.id)}" aria-label="Retirer">${I.x}</button><button class="dlb ${f.saved?'ok':''}" data-dl="${esc(f.id)}" aria-label="${f.saved?'Déjà enregistré sur le téléphone':'Télécharger sur le téléphone'}">${f.saved?I.dlok+'<span>Enregistré</span>':I.dl+'<span>Télécharger</span>'}</button></div>`).join('')}</div>
   </div>
-  <div class="dock" role="toolbar" aria-label="Ajouter"><button data-act="file">${I.clip}<span>Document</span></button><button data-act="photo">${I.cam}<span>Photo</span></button><button data-act="write">${I.kbd}<span>Écrire</span></button>${canScan()?`<button data-act="scanNote" class="dscan">${I.search||'🔍'}<span>Chercher</span></button>`:''}</div>
+  <div class="dock" role="toolbar" aria-label="Ajouter"><button data-act="file">${I.clip}<span>Document</span></button><button data-act="photo">${I.cam}<span>Photo</span></button><button data-act="write">${I.kbd}<span>Écrire</span></button></div>
   <div class="bar"><button class="btn ${n.pinned?'on':''}" data-act="pin">${I.pin}${n.pinned?'Épinglée':'Épingler'}</button><button class="btn" data-act="shareNote">${I.share}Partager</button><button class="btn" data-act="shortNote">${I.phone}Raccourci</button><button class="btn" data-act="printNote">${I.print}Imprimer</button></div>
   <div class="bar"><label class="meta" for="place">Ranger dans</label><select class="btn" id="place">${placeOptions(n.tabId)}</select></div>
   ${subsOf(t).length?`<div class="bar"><label class="meta" for="subpl">Sous-dossier</label><select class="btn" id="subpl"><option value="">(aucun)</option>${subsOf(t).map(x=>`<option value="${esc(x.id)}" ${n.subId===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`:''}
@@ -784,7 +784,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-sub],[dat
   else if(a==='reorder'){if(S.reorder)saveOrder();S.reorder=!S.reorder;render()}
   else if(a==='bubble')openBubble(S.binderId,'',true);
   else if(a==='photo')$('#pickPhoto').click();
-  else if(a==='file')$('#pickFile').click();
+  else if(a==='file'){if(canScan()){const n=byId(notes,S.noteId);const t=n&&byId(tabs,n.tabId);if(t){browseBox(t,subOf(n),n);return}}$('#pickFile').click()}
   else if(a==='pin'){const n=byId(notes,S.noteId);n.pinned=!n.pinned;save(n);render()}
   else if(a==='delNote'){deleteAsk(byId(notes,S.noteId),back)}});
 $('#q').addEventListener('focus',()=>{if(!S.q)S.scope=(S.view==='binder'||S.view==='note')?S.binderId:null});
@@ -1064,6 +1064,44 @@ async function runScan(t,x,q,inside){let stop=false;
         const ct=compact(txt);if(terms.some(w=>ct.includes(w)))found.push({...f,why:'contenu'})}catch(e){}}}
   if(!$('#modal').classList.contains('open'))return;
   scanResults(t,x,found,d.total,q)}
+let scanInto=null;
+async function browseBox(t,x,into){scanInto=into&&!into.title&&!into.body&&!(into.files||[]).length?into.id:null;
+  if(!AND.hasAllFiles())return scanBox(t,x);
+  modal(`<h3>Documents du téléphone</h3><p id="scp">Je rassemble vos PDF et photos…</p>`,()=>{});
+  const r=await andCall('scan','pdf, jpg, jpeg, png, webp');
+  if(r.status==='noperm')return scanBox(t,x);
+  if(r.status!=='ok'){toast('Lecture du téléphone impossible');closeModal();$('#pickFile').click();return}
+  const d=JSON.parse(r.info);browseResults(t,x,d.matches.map(f=>({...f})),d.total,'','')}
+function browseResults(t,x,all,total,filt,dir){
+  const dirs=[...new Set(all.map(f=>(f.dir||'').split('/')[0]))].filter(Boolean).slice(0,12);
+  const cf=compact(filt);const shown=all.map((f,i)=>({f,i})).filter(({f})=>(!dir||(f.dir||'').split('/')[0]===dir)&&(!cf||compact(f.name+' '+f.dir).includes(cf))).slice(0,200);
+  const doneN=all.filter(f=>f.done).length;
+  modal(`<h3>Documents du téléphone</h3>
+    <input type="text" id="bfil" value="${esc(filt)}" placeholder="Filtrer : macif, facture, edf…" autocomplete="off">
+    <div class="chips" style="margin:8px 0"><button class="chip ${!dir?'on':''}" data-dir="">Tous</button>${dirs.map(d=>`<button class="chip ${dir===d?'on':''}" data-dir="${esc(d)}">${esc(d)}</button>`).join('')}</div>
+    <p class="meta" id="scstat">${shown.length} document${shown.length>1?'s':''}${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''} · rangés dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ». « Voir » ouvre l'aperçu ici, la liste reste ouverte.</p>
+    <div class="scl">${shown.length?shown.map(({f,i})=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':''}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}`}</small></span></label>${f.done?'':`<button class="btn" data-v="${i}">Voir</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join(''):'<div class="empty">Aucun document</div>'}</div>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement.</span></span></label>
+    <div class="mrow"><button class="btn" data-m="sys">Explorateur Android</button><button class="btn pri" data-m="no">Terminé</button></div>`,m=>{
+    const fi=m.querySelector('#bfil');let tm;fi.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{const pos=fi.selectionStart;browseResults(t,x,all,total,fi.value,dir);const f2=$('#bfil');f2.focus();try{f2.setSelectionRange(pos,pos)}catch(e){}},350)};
+    m.querySelectorAll('[data-dir]').forEach(c=>c.onclick=()=>browseResults(t,x,all,total,fi.value,c.dataset.dir));
+    m.querySelector('[data-m=no]').onclick=()=>{closeModal();finishBrowse(t,x)};
+    m.querySelector('[data-m=sys]').onclick=()=>{closeModal();$('#pickFile').click()};
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>previewRow(m,all,+b.dataset.v,b));
+    m.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const st=$('#scstat');m.querySelectorAll('button').forEach(z=>z.disabled=true);const f=all[+b.dataset.r];if(st)st.innerHTML='<b>Rangement…</b> '+esc(f.name);
+      await fileOne(t,x,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('Rangé dans « '+(x?x.name:t.name)+' »')})})}
+function finishBrowse(t,x){const n=scanInto&&byId(notes,scanInto);scanInto=null;
+  if(n&&!n.title&&!n.body&&!(n.files||[]).length){notes=notes.filter(y=>y!==n);del('items',n.id)}
+  if(n){S.view='binder';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null}render()}
+async function previewRow(m,list,i,b){const box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;b.textContent='Voir';return}box.hidden=false;b.textContent='Masquer';box.textContent='Chargement…';
+  try{const f=list[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
+    if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
+    box.innerHTML=`<img src="${url}" alt="">`}catch(e){box.textContent='Aperçu impossible'}}
+async function fileOne(t,x,f,mv){try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')return false;const file=b64File(rr.info,f.name);
+    let n=scanInto&&byId(notes,scanInto);if(n&&(n.files||[]).length)n=null;
+    if(!n){n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(x)n.subId=x.id;notes.push(n);save(n)}
+    const keep=S.noteId;S.noteId=n.id;const added=await addFiles([file]);S.noteId=keep;f.done=true;
+    const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path}if(fr.status==='ok'){for(const a of added)a.saved=Date.now()}save(n);return true}catch(e){return false}}
 function scanResults(t,x,found,total,q){
   const left=found.filter(f=>!f.done).length,doneN=found.length-left;
   modal(`<h3>Chercher sur le téléphone</h3>
