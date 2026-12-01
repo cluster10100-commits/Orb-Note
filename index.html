@@ -132,7 +132,9 @@ select.btn{padding-right:10px;max-width:100%}
 .meta{color:var(--soft);font-size:13px}
 .modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:50}
 .modal.open{display:flex}
-.mbox{background:var(--paper);width:100%;max-width:520px;border-radius:0 0 20px 20px;padding:20px 18px 26px;max-height:92vh;overflow:auto}
+.mbox{background:var(--paper);width:100%;max-width:520px;border-radius:0 0 20px 20px;padding:20px 18px 0;max-height:calc(var(--vvh,100vh) - 12px);overflow:auto}
+.mbox>form>.mrow:last-child,.mbox>.mrow:last-child{position:sticky;bottom:0;background:var(--paper);margin:12px -18px 0;padding:12px 18px 16px;border-top:1px solid var(--line);z-index:2}
+.mbox::after{content:'';display:block;height:14px}
 .modal{align-items:flex-start}
 @media(min-width:600px){.modal{align-items:center}.mbox{border-radius:20px}}
 .mbox h3{margin:0 0 12px;font-size:20px}
@@ -228,6 +230,7 @@ select.btn{padding-right:10px;max-width:100%}
 .pretty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 30%,#fff),color-mix(in srgb,var(--c) 75%,#000) 140%);color:var(--c)}
 .pretty svg{width:46%;height:auto;filter:drop-shadow(0 4px 6px #0003);color:color-mix(in srgb,var(--c) 80%,#000)}.pretty em{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.06em;color:#fff;background:color-mix(in srgb,var(--c) 75%,#000);padding:2px 10px;border-radius:99px}
 .dtx{display:block;padding:10px;color:#333;font-size:12px;text-align:left;line-height:1.35;height:100%;overflow:hidden}.dpin{position:absolute;top:6px;right:6px;color:var(--accent)}.dpin svg{width:18px;height:18px}
+.tile.fresh{animation:fresh 1.6s ease}@keyframes fresh{0%{transform:scale(.6);opacity:0}30%{transform:scale(1.08);opacity:1}55%{transform:scale(1)}100%{transform:scale(1)}}
 .bghost{position:fixed;z-index:60;pointer-events:none;opacity:.9;transform:scale(1.06) rotate(-2deg);box-shadow:0 20px 40px -12px #000a;margin:0}
 .bdragsrc{opacity:.35}.bdrop{outline:4px solid var(--accent);outline-offset:3px;transform:scale(1.04)}
 .adddoc{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:10px 12px;min-height:56px;border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:14px;background:transparent;color:var(--soft);font-size:15px}
@@ -515,6 +518,7 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
   <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}</p>${hiddenN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" data-act="unhideRecent" style="color:var(--accent);font-size:14px">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button></p>`:''}<p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}<div style="height:90px"></div>`}
 
 function firstFile(list){for(const n of list.slice().sort((a,b)=>b.updated-a.updated))for(const f of n.files||[])if(/^image\/|pdf/.test(f.type||''))return f;return null}
+function flashTile(sel){const el=document.querySelector('.tiles '+sel);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1800)}
 function tileHTML(attrs,name,count,color,list){const f=LS.get('pvContent',false)?firstFile(list):null;const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(f.id)}">`):'';
   return `<button class="tile" ${attrs} style="--c:${esc(color)}"><span class="fback"></span><span class="fsheet">${pv}</span><span class="ffront"><small>${count}</small><b>${esc(name)}</b></span></button>`}
 function crumbs(b,t,x){return `<nav class="crumbs"><button data-act="home" aria-label="Accueil"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.5V21h-6v-6H9v6H3V10.5z"/></svg></button>${b?`<span>›</span><button data-act="crumbB">${esc(b.name)}</button>`:''}${t?`<span>›</span><button data-act="crumbT" style="color:${esc(t.color)}">${I.folder}${esc(t.name)}</button>`:''}${x?`<span>›</span><button disabled>${I.folder}${esc(x.name)}</button>`:''}</nav>`}
@@ -662,6 +666,7 @@ function newNote(){let tab=(S.view==='binder'||S.view==='tab')&&S.tabId?S.tabId:
 function toast(m,act,fn,ms){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!act);if(act){const b=document.createElement('button');b.textContent=act;b.onclick=e=>{e.stopPropagation();t.classList.remove('show');fn()};t.appendChild(b)}t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms||(act?7000:2200))}
 function setQ(v,silent){S.q=v;$('#q').value=v;if(!silent)render()}
 
+{const vv=window.visualViewport;const upd=()=>document.documentElement.style.setProperty('--vvh',(vv?vv.height:innerHeight)+'px');upd();vv&&vv.addEventListener('resize',upd);addEventListener('resize',upd)}
 function modal(html,bind){if(!$('#modal').classList.contains('open')){try{history.pushState({ov:1},'')}catch(e){}}$('#mbox').innerHTML=html;$('#mbox').scrollTop=0;$('#modal').classList.add('open');bind&&bind($('#mbox'));const f=$('#mbox input[type=text]:not([data-nofocus])');f&&setTimeout(()=>f.focus(),50)}
 function closeModal(){$('#modal').classList.remove('open')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
@@ -777,7 +782,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='32';
+const WEBV='33';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -901,7 +906,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
   else if(a==='scanPhone'){const t=byId(tabs,S.tabId);if(!t)return;const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;scanBox(t,x||null)}
   else if(a==='apkUpdate'){toast('Téléchargement de la nouvelle version…');andCall('downloadUpdate',APK_URL).then(r=>{if(r.status==='error')toast('Téléchargement impossible : '+r.info)})}
   else if(a==='unhideRecent'){for(const n of notes)if(n.noRecent){delete n.noRecent;save(n)}render();toast('Toutes les fiches sont de nouveau visibles')}
-  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();if(S.view==='tab')go('tab',{subTab:t.id,sub:x.id});else{S.subTab=t.id;S.sub=x.id;render()}toast('Sous-dossier « '+v+' » créé');if(canScan())setTimeout(()=>scanOffer(t,x),350)})}
+  else if(a==='newSub'){const t=byId(tabs,S.tabId);if(!t)return;subNameBox('Nouveau sous-dossier dans « '+t.name+' »','',v=>{const x={id:uid(),name:v};t.subs=[...subsOf(t),x];save(t);index.clear();if(S.view==='tab'){render();flashTile('[data-sub="'+x.id+'"]')}else{S.subTab=t.id;S.sub=x.id;render()}toast('Sous-dossier « '+v+' » créé');if(S.view!=='tab'&&canScan())setTimeout(()=>scanOffer(t,x),350)})}
   else if(a==='editSub'){const t=byId(tabs,S.tabId);if(!t)return;const x=subsOf(t).find(y=>y.id===S.sub);
     if(!x){subNameBox('Renommer le sous-dossier',mainName(t),v=>{t.mainName=v;save(t);index.clear();render();toast('Renommé en « '+v+' »')});return}
     modal(`<h3>Sous-dossier « ${esc(x.name)} »</h3><div class="bar" style="flex-direction:column;align-items:stretch"><button class="btn" data-m="ren">${I.edit}Renommer</button><button class="btn" data-m="mv">⇄ Déplacer vers un autre onglet ou classeur</button>${canScan()?`<button class="btn" data-m="scan">${I.search||''}Chercher ses documents sur le téléphone</button>`:''}<button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils vont dans « ${esc(mainName(t))} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
@@ -910,7 +915,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
       m.querySelector('[data-m=mv]').onclick=()=>moveSubBox(t,x);
       m.querySelector('[data-m=ren]').onclick=()=>subNameBox('Renommer le sous-dossier',x.name,async v=>{const list=notes.filter(n=>n.tabId===t.id&&n.subId===x.id);const before=snapPaths(list);x.name=v;save(t);index.clear();render();await refile(list,before)});
       m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents vont dans « '+mainName(t)+' ».',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();S.sub=null;render();toast('Sous-dossier supprimé')})})}
-  else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.lastTab=t.id;go('tab',{tabId:t.id,sub:null,subTab:t.id})});
+  else if(a==='newTab')nameBox('Nouvel onglet','',COLORS[tabs.length%COLORS.length],(v,c)=>{const t={id:uid(),kind:'tab',binderId:S.binderId,name:v,color:c,order:tabsOf(S.binderId).length};tabs.push(t);save(t);S.lastTab=t.id;render();flashTile('[data-tab="'+t.id+'"]');toast('Onglet « '+v+' » créé')});
   else if(a==='editBinder')manageTab();
   else if(a==='backup')exportAll();
   else if(a==='readPdf')$('#pickRead').click();
