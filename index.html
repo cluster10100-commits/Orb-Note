@@ -783,7 +783,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='36';
+const WEBV='37';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1035,7 +1035,7 @@ async function promoteSub(t,x,silent){if(!t||!x)return;const pre=x.name+' › ';
   const T={id:uid(),kind:'tab',binderId:t.binderId,name:x.name,color:x.color||t.color,order:t.order+1,subs:kids.map(y=>({id:y.id,name:y.name.slice(pre.length)}))};
   tabsOf(t.binderId).forEach(z=>{if(z.order>t.order){z.order++;save(z)}});tabs.push(T);save(T);
   for(const n of list){n.tabId=T.id;if(n.subId===x.id)delete n.subId;save(n)}
-  t.subs=subsOf(t).filter(y=>!ids.has(y.id));save(t);if(silent){index.clear();await refile(list,before);return T}S.sub=null;S.view='binder';index.clear();render();window.scrollTo(0,0);flashTile('[data-tab="'+T.id+'"]');
+  t.subs=subsOf(t).filter(y=>!ids.has(y.id));save(t);if(silent){index.clear();await refile(list,before);return T}if(S.sub&&ids.has(S.sub))S.sub=null;index.clear();render();
   toast(`« ${T.name} » remis dans « ${b?b.name:''} »`,'Annuler',async()=>{const bf=snapPaths(list);tabs=tabs.filter(z=>z!==T);del('items',T.id);for(const [z,o] of snap.order){z.order=o;save(z)}t.subs=snap.subs;save(t);
     for(const [n,tid,sid] of snap.ns){n.tabId=tid;if(sid)n.subId=sid;else delete n.subId;save(n)}index.clear();render();toast(`« ${T.name} » remis comme avant`);await refile(list,bf)});await refile(list,before)}
 function snapAll(){return{bs:binders.map(b=>[b,{...b}]),ts:tabs.map(t=>[t,{...t,subs:subsOf(t).map(x=>({...x}))}]),ns:notes.map(n=>[n,n.tabId,n.subId])}}
@@ -1056,7 +1056,7 @@ async function tabToBinder(t,snap){if(!t)return;snap=snap||snapAll();const src=b
     if(p.length>1){const y={id:x.id,name:p.slice(1).join(' › ')};T.subs.push(y);place[x.id]=[T,y.id]}else place[x.id]=[T,null]}
   for(const n of list){const pl=n.subId&&place[n.subId];const T=pl?pl[0]:tabFor(t.mainName||'Général');n.tabId=T.id;if(pl&&pl[1])n.subId=pl[1];else delete n.subId;save(n)}
   made.forEach(x=>save(x));tabs=tabs.filter(z=>z!==t);del('items',t.id);if(src)tabsOf(src.id).forEach((z,i)=>{z.order=i;save(z)});
-  stack.length=0;S.view='home';S.sub=null;S.reorder=false;index.clear();render();window.scrollTo(0,0);flashTile('[data-binder="'+B.id+'"]');
+  index.clear();render();
   toast(`« ${B.name} » est maintenant un classeur`,'Annuler',()=>restoreAll(snap,`« ${B.name} » remis comme avant`));await refile(list,before)}
 /* Un sous-dossier devient un classeur */
 async function subToBinder(t,x){if(!t||!x)return;const snap=snapAll();const T=await promoteSub(t,x,true);if(T)await tabToBinder(T,snap)}
