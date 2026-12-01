@@ -375,7 +375,7 @@ select.btn{padding-right:10px;max-width:100%}
 .qwhere button{flex:1;border:2px solid transparent;border-radius:12px;padding:7px 6px;font:inherit;font-size:14px;font-weight:700;background:#ffffff1c;color:var(--headink);opacity:.7;cursor:pointer}
 .qwhere button.on{border-color:#ff5a36;opacity:1}
 .qopt{max-width:760px;margin:8px auto 0;display:flex;align-items:center;gap:10px;font-size:13px}
-.qopt label{flex:1;display:flex;align-items:center;gap:8px}.qopt small{opacity:.7}.qopt input{width:18px;height:18px;flex:none}
+.qopt label{flex:1;display:flex;align-items:center;gap:8px}.qopt small{opacity:.7}.qopt input{width:18px;height:18px;flex:none;accent-color:#ff5a36}
 .qgo{flex:none;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;background:var(--accent);color:#fff}
 </style>
 </head>
@@ -394,7 +394,7 @@ select.btn{padding-right:10px;max-width:100%}
     <button class="ib" id="qclear" aria-label="Effacer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app">🗂️ Dans l'appli</button><button type="button" data-w="phone">📱 Sur le téléphone</button></div>
-  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des PDF</label><button type="button" class="qgo" id="qgo">Chercher</button></div>
+  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des documents</label><button type="button" class="qgo" id="qgo">Chercher</button></div>
 </header>
 <main id="app"></main>
 <button class="fab" id="fab" aria-label="Nouveau classeur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabl" hidden></span></button>
@@ -463,7 +463,7 @@ const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''
 const words=s=>norm(s).split(/[^a-z0-9#]+/).filter(Boolean);
 const index=new Map();
 function idx(n){let e=index.get(n.id);if(e)return e;const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);
-  e={title:words(n.title),tags:tagsOf(n).map(norm),place:words((t?t.name:'')+' '+(b?b.name:'')+' '+((subOf(n)||{}).name||'')),body:words(n.body),files:words((n.files||[]).map(f=>f.name+' '+(f.text||'')).join(' '))};index.set(n.id,e);return e}
+  e={title:words(n.title),tags:tagsOf(n).map(norm),place:words((t?t.name:'')+' '+(b?b.name:'')+' '+((subOf(n)||{}).name||'')),body:words(n.body),files:words((n.files||[]).map(f=>f.name+' '+(f.text||'')).join(' ')),names:words((n.files||[]).map(f=>f.name).join(' '))};index.set(n.id,e);return e}
 function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];let m=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));m=Math.min(m,c[j])}if(m>max)return max+1;p=c}return p[b.length]}
 const stem=w=>w.length>4?w.replace(/(es|s|x)$/,''):w;
 function wordScore(q,list){let best=0;const qs=stem(q);if(/^\d/.test(q)){for(const w of list){if(w===q)return 1;if(w.startsWith(q))best=Math.max(best,.8)}return best}for(const w of list){if(w===q){return 1}const ws=stem(w);if(ws===qs){best=Math.max(best,.95);continue}if(w.startsWith(q)&&q.length>=2){best=Math.max(best,.8);continue}if(q.length>=4&&w.includes(q)){best=Math.max(best,.55);continue}if(q.length>=4&&w.length>=4){const d=lev(qs,ws,q.length>=7?2:1);if(d<=(q.length>=7?2:1))best=Math.max(best,.45)}}return best}
@@ -493,13 +493,13 @@ function search(raw){const f=parseQuery(raw);const out=[];
     if(f.type&&!files.some(x=>f.type==='pdf'?x.type==='application/pdf':x.type.startsWith('image/')))continue;
     if(f.pinned&&!n.pinned)continue;
     const t=Math.max(n.updated,n.created);if(t<f.from||t>=f.to)continue;
-    const e=idx(n);
+    const e=idx(n),ef=LS.get('qInside',true)?e.files:e.names;
     if(f.tags.some(tg=>!e.tags.some(x=>x===tg||x.startsWith(tg))))continue;
-    let yearHit=true;if(f.year){const yrs=[new Date(n.created).getFullYear(),new Date(n.updated).getFullYear()];yearHit=yrs.includes(f.year)||[...e.title,...e.body,...e.files].includes(String(f.year));if(!yearHit)continue}
+    let yearHit=true;if(f.year){const yrs=[new Date(n.created).getFullYear(),new Date(n.updated).getFullYear()];yearHit=yrs.includes(f.year)||[...e.title,...e.body,...ef].includes(String(f.year));if(!yearHit)continue}
     let score=0,ok=true;
     for(const q of f.terms){let s=0;
       if(f.month!==null&&q===MONTHS[f.month]){const m=[new Date(n.created).getMonth(),new Date(n.updated).getMonth()];if(m.includes(f.month)){score+=1;continue}}
-      s=Math.max(wordScore(q,e.title)*3,wordScore(q,e.tags.map(x=>x.slice(1)))*3,wordScore(q,e.place)*2,wordScore(q,e.body)*1.2,wordScore(q,e.files)*1.2);
+      s=Math.max(wordScore(q,e.title)*3,wordScore(q,e.tags.map(x=>x.slice(1)))*3,wordScore(q,e.place)*2,wordScore(q,e.body)*1.2,wordScore(q,ef)*1.2);
       if(s===0){ok=false;break}score+=s}
     if(!ok)continue;
     if(!f.terms.length)score=1;
@@ -584,7 +584,7 @@ function trayRun(b,q,inside){runScan(null,null,q,inside,found=>{PT={bid:b.id,q,f
 /* Une seule barre : « Dans l'appli » ou « Sur le téléphone » */
 let QW='app';
 function paintWhere(){const ok=canScan();$('#qwhere').hidden=!ok;if(!ok)QW='app';
-  $('#qwhere').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===QW));$('#qopt').hidden=QW!=='phone';
+  $('#qwhere').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===QW));$('#qopt').hidden=false;$('#qinside').checked=LS.get('qInside',true);
   $('#q').placeholder=QW==='phone'?(S.view==='binder'?'Sur le téléphone… puis glissez sur un onglet':'Chercher sur le téléphone… ex. MAIF'):'Rechercher… ex. facture edf 2025'}
 function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$('#q').blur();const inside=$('#qinside').checked;
   if(!AND.hasAllFiles()){const t=byId(tabs,S.tabId)||tabs[0];if(t)scanBox(t,null);return}
@@ -592,7 +592,8 @@ function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$(
   if(S.view==='tab'){const t=byId(tabs,S.tabId);if(t){const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;runScan(t,x||null,q,inside);return}}
   phoneFromBar(q,inside)}
 $('#qwhere').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;QW=b.dataset.w;if(QW==='phone'&&S.q){S.q='';render()}else if(QW==='app'&&$('#q').value.trim()){S.q=$('#q').value;render()}paintWhere();$('#q').focus()});
-$('#qgo').onclick=phoneGo;
+$('#qgo').onclick=()=>{if(QW==='phone')return phoneGo();const v=$('#q').value.trim();if(!v){$('#q').focus();return}$('#q').blur();S.q=v;render()};
+$('#qinside').onchange=e=>{LS.set('qInside',e.target.checked);if(QW==='app'&&S.q)render()};
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&QW==='phone'){e.preventDefault();phoneGo()}});
 function trayAsk(){const b=byId(binders,S.binderId);if(!b)return;if(!AND.hasAllFiles())return scanBox(tabsOf(b.id)[0]||tabs[0],null);
   modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(PT&&PT.bid===b.id?PT.q:'')}" placeholder="ex. MAIF, Swiss Life, EDF…"><p class="meta">Les fichiers trouvés s'affichent sous les onglets de « ${esc(b.name)} ». Vous les glissez ensuite sur l'onglet voulu.</p>
@@ -957,7 +958,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='59';
+const WEBV='60';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
