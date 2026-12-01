@@ -42,7 +42,7 @@ header .hrow{gap:2px}header .hrow>.ib{width:40px}header .brand{font-size:18px;ga
 .search{max-width:760px;margin:10px auto 0;position:relative}
 .search input{width:100%;height:48px;border-radius:14px;border:0;padding:0 44px 0 46px;background:#ffffff1c;color:var(--headink);font-size:16px}
 .search input::placeholder{color:#e6dcef99}
-.search input:focus{background:#ffffff1c;color:var(--headink);outline:none;box-shadow:inset 0 0 0 2px #ff5a36}
+.search input{transition:box-shadow .25s,background .25s}.search input:focus{background:#ffffff22;color:var(--headink);outline:none;box-shadow:0 0 0 1px #ff7a5a55,0 0 22px -2px #ff5a3655}
 .search>svg{position:absolute;left:14px;top:13px;width:22px;height:22px;opacity:.8;pointer-events:none}
 .search .ib{position:absolute;right:2px;top:2px;color:inherit}
 
@@ -371,14 +371,14 @@ select.btn{padding-right:10px;max-width:100%}
 .pfn{flex:1;min-width:0;display:flex;flex-direction:column}.pfn b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfn small{color:var(--soft);font-size:12px}
 .pfile .btn.ico svg{width:20px;height:20px}
 .ptpick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ptpick .btn{border-width:2px;font-weight:700}
-.qwhere{max-width:760px;margin:8px auto 0;display:flex;gap:8px}
-.qwhere button{flex:1;border:2px solid transparent;border-radius:12px;padding:7px 6px;font:inherit;font-size:14px;font-weight:700;background:#ffffff1c;color:var(--headink);opacity:.7;cursor:pointer}
-.qwhere button.on{border-color:#ff5a36;opacity:1}
-.qopt{max-width:760px;margin:8px auto 0;display:flex;align-items:center;gap:10px;font-size:13px}
-.qopt label{flex:1;display:flex;align-items:center;gap:8px}.qopt small{opacity:.7}.qopt input{width:18px;height:18px;flex:none;accent-color:#ff5a36}
-.qgo{flex:none;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;background:var(--accent);color:#fff}
-.lsw{display:flex;gap:8px;margin:0 0 10px}.lsw button{flex:1;border:2px solid transparent;border-radius:12px;padding:8px;font:inherit;font-weight:700;font-size:14px;background:var(--paper);color:var(--ink);opacity:.7}
-.lsw button.on{border-color:#ff5a36;opacity:1}
+.qwhere{max-width:760px;margin:8px auto 0;display:flex;gap:4px;padding:3px;border-radius:12px;background:#0000001f}
+.qwhere button{flex:1;border:0;border-radius:9px;padding:6px 6px;font:inherit;font-size:13px;font-weight:600;background:transparent;color:var(--headink);opacity:.55;cursor:pointer;transition:all .25s}
+.qwhere button.on{opacity:1;background:linear-gradient(180deg,#ffffff2b,#ffffff14);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -3px #ff5a3680}
+.qopt{max-width:760px;margin:6px auto 0;display:flex;align-items:center;gap:10px;font-size:12.5px;opacity:.85}
+.qopt label{flex:1;display:flex;align-items:center;gap:7px}.qopt small{opacity:.7}.qopt input{width:15px;height:15px;flex:none;accent-color:#ff6a48}
+.qgo{flex:none;border:0;border-radius:9px;padding:5px 14px;font:inherit;font-size:13px;font-weight:600;background:#ff5a3626;color:#ffc2b1;box-shadow:inset 0 0 0 1px #ff7a5a40}
+.lsw{display:flex;gap:4px;margin:0 0 10px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.lsw button{flex:1;border:0;border-radius:9px;padding:7px;font:inherit;font-weight:600;font-size:13.5px;background:transparent;color:var(--ink);opacity:.55;transition:all .25s}
+.lsw button.on{opacity:1;background:var(--paper);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -4px #ff5a3670}
 .fed{margin-bottom:10px}.ftools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.ftools .btn{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;font-size:14px;min-height:40px;white-space:nowrap;flex:none}.ftools .btn svg{width:18px;height:18px;flex:none}.ftools .btn.ico{width:36px;padding:0;justify-content:center}.ftools svg{width:18px;height:18px}.fzv{min-width:40px;text-align:center;font-size:12px}.fzg{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
 .fwrap{overflow-x:auto;margin:0 -2px 90px;padding-bottom:4px}
 .fpage{position:relative;background:var(--paper);border-radius:14px;box-shadow:0 1px 0 var(--line);background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 1.2px);background-size:24px 24px}
@@ -1017,7 +1017,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='61';
+const WEBV='62';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
