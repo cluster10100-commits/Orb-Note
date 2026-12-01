@@ -631,7 +631,15 @@ const bpY=(y,k)=>y*k+Math.floor(y/PH)*14;
 function bpBox(q,k){return `left:${q.x*k}px;top:${bpY(q.y,k)}px;width:${q.w*k}px;height:${q.h*k}px`}
 function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parseFloat(el.style.getPropertyValue('--k'));
   let tm;const flush=()=>{clearTimeout(tm);pg.ptext=pg.ptext||[];el.querySelectorAll('.bptxt').forEach(x=>{pg.ptext[+x.dataset.pi]=x.value});save(b)};
-  onFlush=flush;el.querySelectorAll('.bptxt').forEach(x=>{x.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(flush,400)});x.addEventListener('blur',flush)});
+  onFlush=flush;el.querySelectorAll('.bptxt').forEach(x=>{x.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(flush,400)});
+    x.addEventListener('blur',()=>{const v=x.value.replace(/[ \t]+$/gm,'').replace(/\s+$/,'');if(v!==x.value)x.value=v;flush()});
+    /* écrire n'importe où : toucher un endroit vide place le curseur exactement là */
+    x.addEventListener('click',e=>{const cs=getComputedStyle(x),lh=parseFloat(cs.lineHeight)||26,pt=parseFloat(cs.paddingTop),pl=parseFloat(cs.paddingLeft);const r=x.getBoundingClientRect();
+      const line=Math.floor((e.clientY-r.top-pt+x.scrollTop)/lh);if(line<0)return;const cv=bpageWire._c||(bpageWire._c=document.createElement('canvas').getContext('2d'));cv.font=`${cs.fontSize} ${cs.fontFamily}`;const cw=cv.measureText('          ').width/10||8;
+      const col=Math.max(0,Math.round((e.clientX-r.left-pl)/cw));const L=x.value.split('\n');
+      if(line<L.length&&x.selectionStart!==x.value.length&&L[line].length>=col)return;
+      while(L.length<=line)L.push('');if(L[line].length<col)L[line]=L[line]+' '.repeat(col-L[line].length);
+      const pos=L.slice(0,line).reduce((a,l)=>a+l.length+1,0)+Math.max(col,Math.min(col,L[line].length));x.value=L.join('\n');x.setSelectionRange(pos,pos)})});
   const grow=bottom=>{const need=Math.ceil((bottom+20)/PH);if(need>(pg.pages||1)){pg.pages=need;return true}return false};
   el.querySelectorAll('[data-pdel]').forEach(x=>x.onclick=()=>{flush();const i=+x.dataset.pdel;const on=Object.entries(pg.pos).filter(([,p])=>Math.floor(p.y/PH)===i);const txt=((pg.ptext||[])[i]||'').trim();
     const go=()=>{for(const [id] of on)delete pg.pos[id];for(const p of Object.values(pg.pos))if(Math.floor(p.y/PH)>i)p.y-=PH;(pg.ptext=pg.ptext||[]).splice(i,1);pg.pages=Math.max(1,(pg.pages||1)-1);save(b);render()};
@@ -1060,7 +1068,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='64';
+const WEBV='65';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
