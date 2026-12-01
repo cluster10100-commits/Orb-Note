@@ -371,6 +371,12 @@ select.btn{padding-right:10px;max-width:100%}
 .pfn{flex:1;min-width:0;display:flex;flex-direction:column}.pfn b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfn small{color:var(--soft);font-size:12px}
 .pfile .btn.ico svg{width:20px;height:20px}
 .ptpick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ptpick .btn{border-width:2px;font-weight:700}
+.qwhere{max-width:760px;margin:8px auto 0;display:flex;gap:4px;padding:3px;border-radius:12px;background:#ffffff1a}
+.qwhere button{flex:1;border:0;border-radius:9px;padding:7px 6px;font:inherit;font-size:14px;font-weight:700;background:transparent;color:inherit;opacity:.75;cursor:pointer}
+.qwhere button.on{background:#fff;color:#2b1f3d;opacity:1}
+.qopt{max-width:760px;margin:8px auto 0;display:flex;align-items:center;gap:10px;font-size:13px}
+.qopt label{flex:1;display:flex;align-items:center;gap:8px}.qopt small{opacity:.7}.qopt input{width:18px;height:18px;flex:none}
+.qgo{flex:none;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
@@ -387,6 +393,8 @@ select.btn{padding-right:10px;max-width:100%}
     <input id="q" type="text" placeholder="Rechercher… ex. facture edf 2025" autocomplete="off" enterkeyhint="search">
     <button class="ib" id="qclear" aria-label="Effacer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
+  <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app">🗂️ Dans l'appli</button><button type="button" data-w="phone">📱 Sur le téléphone</button></div>
+  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des PDF</label><button type="button" class="qgo" id="qgo">Chercher</button></div>
 </header>
 <main id="app"></main>
 <button class="fab" id="fab" aria-label="Nouveau classeur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabl" hidden></span></button>
@@ -533,7 +541,7 @@ function cardHTML(n,terms=[],showPlace=false){const t=byId(tabs,n.tabId),b=t&&by
     return `<div class="card vcard" style="--c:${esc(t?t.color:'#999')}"><button class="vprev ${img?'':'isPdf'}" data-view="${esc(first.id)}" aria-label="Ouvrir le document">${big}${f.length>1?`<small class="vcount">${f.length}</small>`:''}${n.pinned?`<span class="vpin">${I.pin}</span>`:''}${first.saved?`<span class="vsaved" title="Enregistré sur le téléphone">${I.dlok}</span>`:''}</button><div class="vrow"><button class="vinfo" data-open="${esc(n.id)}">${n.title?`<span class="ct">${highlight(n.title,terms)}</span>`:''}${sn?`<span class="cs">${highlight(sn.slice(0,160),terms)}</span>`:''}<span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}</span></button><button class="vedit" data-open="${esc(n.id)}" aria-label="Modifier la fiche">${I.edit}</button><button class="vedit vdel" data-del="${esc(n.id)}" aria-label="Supprimer la fiche">${I.trash}</button></div></div>`}
   return `<div class="card trow" style="--c:${esc(t?t.color:'#999')}"><button class="tinfo" data-open="${esc(n.id)}"><span class="dot"></span><span class="cbody"><span class="ct">${n.pinned?I.pin:''}<span>${highlight(n.title||'Sans titre',terms)}</span></span><span class="cs">${highlight(snippet(n,terms),terms)}</span><span class="cm">${showPlace&&t?esc((b?b.name+' › ':'')+t.name)+' · ':''}${fmtDate(n.updated)}${f.length?' · '+f.length+' pièce'+(f.length>1?'s':''):''}</span></span>${vis}</button><button class="vedit vdel" data-del="${esc(n.id)}" aria-label="Supprimer la fiche">${I.trash}</button></div>`}
 
-function render(){relockLeft();if(S.view!=='tab'&&SEL.size)SEL.clear();setTimeout(selPaint,0);const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.noteId),bb=S.view==='binder'&&byId(binders,S.binderId),tt=S.view==='tab'&&byId(tabs,S.tabId);document.title=n?(n.title||'Fiche'):tt?tt.name:bb?bb.name:'Orb Note'}catch(e){}const q=S.q.trim();$('#back').hidden=S.view==='home'&&!q;$('#homeBtn').hidden=S.view==='home'&&!q;$('#qclear').hidden=!S.q;$('#fab').hidden=!!q||S.view==='note';$('#fabl').textContent=S.view==='binder'?'Onglet':S.view==='tab'?'Document':'Classeur';$('#fab').setAttribute('aria-label',S.view==='binder'?'Nouvel onglet':S.view==='tab'?'Ajouter un document':'Nouveau classeur');
+function render(){relockLeft();try{paintWhere()}catch(e){}if(S.view!=='tab'&&SEL.size)SEL.clear();setTimeout(selPaint,0);const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.noteId),bb=S.view==='binder'&&byId(binders,S.binderId),tt=S.view==='tab'&&byId(tabs,S.tabId);document.title=n?(n.title||'Fiche'):tt?tt.name:bb?bb.name:'Orb Note'}catch(e){}const q=S.q.trim();$('#back').hidden=S.view==='home'&&!q;$('#homeBtn').hidden=S.view==='home'&&!q;$('#qclear').hidden=!S.q;$('#fab').hidden=!!q||S.view==='note';$('#fabl').textContent=S.view==='binder'?'Onglet':S.view==='tab'?'Document':'Classeur';$('#fab').setAttribute('aria-label',S.view==='binder'?'Nouvel onglet':S.view==='tab'?'Ajouter un document':'Nouveau classeur');
   if(q){renderSearch(app,q)}else if(S.view==='binder')renderBinder(app);else if(S.view==='tab')renderTab(app);else if(S.view==='note')renderNote(app);else renderHome(app);hydrate(app)}
 
 function backupBanner(){const every=LS.get('every',7),last=LS.get('lastBackup',0),ch=LS.get('changes',0);if(!every||!ch||!notes.length)return '';if(last&&Date.now()-last<every*864e5)return '';
@@ -563,7 +571,7 @@ function docGrid(list){if(!list.length)return '';const by=new Map();for(const n 
   return [...by].map(([y,l])=>`<h2 class="yr">${y}</h2><div class="dgrid">${l.map(docTile).join('')}</div>`).join('')}
 function bigHead(name,sub,act,color,penLabel){return `<div class="bighead"><h1>${esc(name)}</h1><p>${sub}</p><div class="bhact">${act?`<button class="pen" data-act="${act}" aria-label="${esc(penLabel)}" title="${esc(penLabel)}">${penSvg(esc(color))}</button>`:''}<button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div></div>`}
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
-  app.innerHTML=`${canScan()?`<button class="adddoc scanbtn bscan" data-act="scanTray">${I.search||'🔍'}<span>Chercher des documents sur le téléphone<br><small>puis glissez-les sur un onglet</small></span></button>`:''}${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
+  app.innerHTML=`${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
   <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id),1,hasLock(x),dupMark(x.binderId,n=>n.tabId===x.id,`data-dt="${esc(x.id)}"`))).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
   ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}${trayHTML(b)}`}
 /* Plateau « Trouvés sur le téléphone » dans un classeur : on glisse chaque fichier sur un onglet */
@@ -572,6 +580,20 @@ function trayHTML(b){if(!PT||PT.bid!==b.id)return '';const left=PT.found.filter(
   return `<div class="ptray"><div class="pthead"><b>📱 Trouvés sur le téléphone · « ${esc(PT.q)} »</b><button class="btn ico" data-act="trayClose" aria-label="Fermer" title="Fermer">✕</button></div>
   <p class="meta">${PT.found.length?(left?`${left} à ranger. Gardez le doigt sur un fichier puis glissez-le sur un onglet, ou touchez-le pour choisir.`:'Tout est rangé 👍'):'Rien trouvé sur le téléphone.'}</p>
   <div class="ptl">${PT.found.map((f,i)=>`<div class="pfile ${f.done?'done':''}" ${f.done?'':`data-pf="${i}"`}><span class="pfi">${/\.pdf$/i.test(f.name)?'PDF':/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name)?'IMG':'DOC'}</span><span class="pfn"><b>${esc(f.name)}</b><small>${f.done?'✓ rangé dans « '+esc(f.done)+' »':esc(f.dir||'')}</small></span>${f.done?'':`<button class="btn ico" data-pv="${i}" aria-label="Voir" title="Voir">${EYEI}</button>`}</div>`).join('')}</div></div>`}
+function trayRun(b,q,inside){runScan(null,null,q,inside,found=>{PT={bid:b.id,q,found};render();setTimeout(()=>{const t=document.querySelector('.ptray');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})},80)})}
+/* Une seule barre : « Dans l'appli » ou « Sur le téléphone » */
+let QW='app';
+function paintWhere(){const ok=canScan();$('#qwhere').hidden=!ok;if(!ok)QW='app';
+  $('#qwhere').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===QW));$('#qopt').hidden=QW!=='phone';
+  $('#q').placeholder=QW==='phone'?(S.view==='binder'?'Sur le téléphone… puis glissez sur un onglet':'Chercher sur le téléphone… ex. MAIF'):'Rechercher… ex. facture edf 2025'}
+function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$('#q').blur();const inside=$('#qinside').checked;
+  if(!AND.hasAllFiles()){const t=byId(tabs,S.tabId)||tabs[0];if(t)scanBox(t,null);return}
+  if(S.view==='binder'){const b=byId(binders,S.binderId);if(b){trayRun(b,q,inside);return}}
+  if(S.view==='tab'){const t=byId(tabs,S.tabId);if(t){const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;runScan(t,x||null,q,inside);return}}
+  phoneFromBar(q,inside)}
+$('#qwhere').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;QW=b.dataset.w;if(QW==='phone'&&S.q){S.q='';render()}else if(QW==='app'&&$('#q').value.trim()){S.q=$('#q').value;render()}paintWhere();$('#q').focus()});
+$('#qgo').onclick=phoneGo;
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&QW==='phone'){e.preventDefault();phoneGo()}});
 function trayAsk(){const b=byId(binders,S.binderId);if(!b)return;if(!AND.hasAllFiles())return scanBox(tabsOf(b.id)[0]||tabs[0],null);
   modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(PT&&PT.bid===b.id?PT.q:'')}" placeholder="ex. MAIF, Swiss Life, EDF…"><p class="meta">Les fichiers trouvés s'affichent sous les onglets de « ${esc(b.name)} ». Vous les glissez ensuite sur l'onglet voulu.</p>
     <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;const go=async()=>{const q=m.querySelector('#scq').value.trim();if(!q)return;
@@ -613,7 +635,7 @@ function renderSearch(app,q){const {f,res}=search(q);
   const cnt={};for(const n of all){const t=byId(tabs,n.tabId);if(t)cnt[t.binderId]=(cnt[t.binderId]||0)+1}
   const homes=Object.keys(cnt);
   const chips=[['photos','Photos'],['pdf','PDF'],['épinglé','Épinglées'],['ce mois','Ce mois-ci'],['récent','30 jours']];
-  app.innerHTML=`${canScan()?`<div class="where"><button class="on" data-where="app">${I.search||''} Dans l'appli</button><button data-where="phone">📱 Sur le téléphone</button></div>`:''}<div class="chips"><button class="chip ${!S.scope?'on':''}" data-scope="">Tous les classeurs <b>${all.length}</b></button>${binders.map(b=>{const k=cnt[b.id]||0,on=S.scope===b.id;return `<button class="chip ${on?'on':''}" data-scope="${esc(b.id)}" style="${on||k?`border-color:${esc(b.color)};`:''}${on?`background:${esc(b.color)};color:#fff`:k?`color:${esc(b.color)};font-weight:700`:'opacity:.45'}">${esc(b.name)} <b>${k}</b></button>`}).join('')}</div>
+  app.innerHTML=`<div class="chips"><button class="chip ${!S.scope?'on':''}" data-scope="">Tous les classeurs <b>${all.length}</b></button>${binders.map(b=>{const k=cnt[b.id]||0,on=S.scope===b.id;return `<button class="chip ${on?'on':''}" data-scope="${esc(b.id)}" style="${on||k?`border-color:${esc(b.color)};`:''}${on?`background:${esc(b.color)};color:#fff`:k?`color:${esc(b.color)};font-weight:700`:'opacity:.45'}">${esc(b.name)} <b>${k}</b></button>`}).join('')}</div>
   <div class="chips">${chips.map(([k,l])=>`<button class="chip ${norm(q).includes(norm(k))?'on':''}" data-chip="${esc(k)}">${l}</button>`).join('')}</div>
   <p class="hint">${res.length} résultat${res.length>1?'s':''}${!S.scope&&homes.length===1&&all.length?' · tout est dans <b>'+esc(byId(binders,homes[0])?.name||'')+'</b>':''}${f.labels.length?' · filtres : '+esc(f.labels.join(', ')):''}${f.tags.length?' · étiquettes : '+esc(f.tags.join(' ')):''}</p>
   <div class="list">${res.length?res.map(n=>cardHTML(n,f.terms,true)).join(''):'<div class="empty">Rien trouvé. Essayez un autre mot, ou moins de mots.</div>'}</div>
@@ -935,7 +957,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='57';
+const WEBV='58';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1087,7 +1109,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
   else if(a==='delNote'){deleteAsk(byId(notes,S.noteId),back)}});
 /* La barre du haut cherche toujours dans tous les classeurs (on peut ensuite restreindre avec les puces) */
 $('#q').addEventListener('focus',()=>{if(!S.q)S.scope=null});
-let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},120)});
+let qt;$('#q').addEventListener('input',e=>{if(QW==='phone')return;clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},120)});
 $('#qclear').onclick=()=>{setQ('');$('#q').focus()};
 $('#back').onclick=()=>{if(stack.length&&!S.q){try{history.back();return}catch(e){}}back()};
 $('#refresh').onclick=async()=>{onFlush&&onFlush();toast('Mise à jour…');
@@ -1423,13 +1445,13 @@ function b64File(b64,name){const bin=atob(b64);const u=new Uint8Array(bin.length
   const type=low.endsWith('.pdf')?'application/pdf':low.endsWith('.png')?'image/png':low.endsWith('.webp')?'image/webp':'image/jpeg';return new File([u],name,{type})}
 function scanOffer(t,x){modal(`<h3>Chercher les documents « ${esc(x.name)} » ?</h3><p>Orb Note peut fouiller votre téléphone (Téléchargements, Documents, WhatsApp…) et vous proposer les documents qui parlent de « ${esc(x.name)} ». Vous choisissez ensuite lesquels ranger ici.</p><div class="mrow"><button class="btn" data-m="no">Plus tard</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>scanBox(t,x)})}
 /* Barre du haut, choix « Sur le téléphone » : on choisit où ranger, puis on cherche sur le téléphone */
-function phoneFromBar(q){q=(q||'').trim();if(!AND.hasAllFiles())return scanBox(byId(tabs,S.tabId)||tabs[0],null);
+function phoneFromBar(q,inside){q=(q||'').trim();if(!AND.hasAllFiles())return scanBox(byId(tabs,S.tabId)||tabs[0],null);
   const list=[];for(const b of binders)if(!isLocked(b))for(const t of tabs.filter(t=>t.binderId===b.id))if(!isLocked(t))list.push([b,t]);
   if(!list.length){toast("Créez d'abord un onglet pour y ranger les documents");return}
   const cur=byId(tabs,S.tabId)||byId(tabs,S.lastTab);
   modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(q)}" placeholder="ex. MAIF, Swiss Life, EDF…">
     <label for="scd">Ranger ce que je trouve dans</label><select class="btn" id="scd" style="width:100%">${list.map(([b,t])=>`<option value="${esc(t.id)}" ${cur&&cur.id===t.id?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</select>
-    <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="scc" style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Chercher aussi à l'intérieur des PDF</b><br><span class="meta">Plus complet mais plus long (jusqu'à une ou deux minutes).</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="scc" ${inside?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Chercher aussi à l'intérieur des PDF</b><br><span class="meta">Plus complet mais plus long (jusqu'à une ou deux minutes).</span></span></label>
     <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
     m.querySelector('[data-m=ok]').onclick=()=>{const v=m.querySelector('#scq').value.trim();if(!v)return;const t=byId(tabs,m.querySelector('#scd').value);if(t)runScan(t,null,v,m.querySelector('#scc').checked)}})}
 function scanBox(t,x){
@@ -1440,7 +1462,7 @@ function scanBox(t,x){
     <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="scc" style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Chercher aussi à l'intérieur des PDF</b><br><span class="meta">Plus complet mais plus long (jusqu'à une ou deux minutes).</span></span></label>
     <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
     m.querySelector('[data-m=ok]').onclick=()=>{const q=m.querySelector('#scq').value.trim();if(!q)return;runScan(t,x,q,m.querySelector('#scc').checked)}})}
-async function runScan(t,x,q,inside){let stop=false;
+async function runScan(t,x,q,inside,onFound){let stop=false;
   modal(`<h3>Recherche en cours…</h3><p id="scp">Je parcours les dossiers du téléphone…</p><div class="mrow"><button class="btn" data-m="no">Arrêter</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=()=>{stop=true}});
   const r=await andCall('scan',q);
   if(r.status==='noperm')return scanBox(t,x);
@@ -1453,6 +1475,7 @@ async function runScan(t,x,q,inside){let stop=false;
         const doc=await lib.getDocument({data:u,isEvalSupported:false}).promise;let txt='';for(let pn=1;pn<=Math.min(doc.numPages,3);pn++){const pg=await doc.getPage(pn);const c=await pg.getTextContent();txt+=c.items.map(z=>z.str).join(' ')+' '}doc.destroy();
         const ct=compact(txt);if(terms.some(w=>ct.includes(w)))found.push({...f,why:'contenu'})}catch(e){}}}
   if(!$('#modal').classList.contains('open'))return;
+  if(onFound){closeModal();onFound(found,d.total);return}
   scanResults(t,x,found,d.total,q)}
 let scanInto=null;
 async function browseBox(t,x,into){scanInto=into&&!into.title&&!into.body&&!(into.files||[]).length?into.id:null;
