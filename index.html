@@ -361,6 +361,16 @@ select.btn{padding-right:10px;max-width:100%}
 .where{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:rgba(127,127,127,.18)}
 .where button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:11px;padding:10px 8px;font:inherit;font-weight:700;font-size:14px;background:transparent;color:inherit;opacity:.7;cursor:pointer}
 .where button.on{background:var(--paper);opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.15)}.where svg{width:16px;height:16px}
+.bscan{margin:14px 12px 4px}
+.ptray{margin:18px 12px 90px;padding:12px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.pthead{display:flex;align-items:center;gap:8px}.pthead b{flex:1;font-size:15px}.ptray>.meta{margin:4px 0 10px}
+.ptl{display:flex;flex-direction:column;gap:8px}
+.pfile{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:12px;background:var(--paper);border:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.pfile.done{opacity:.55;cursor:default}.pfile.bdragsrc{opacity:.35}
+.pfi{flex:none;width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:var(--accent)}
+.pfn{flex:1;min-width:0;display:flex;flex-direction:column}.pfn b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pfn small{color:var(--soft);font-size:12px}
+.pfile .btn.ico svg{width:20px;height:20px}
+.ptpick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ptpick .btn{border-width:2px;font-weight:700}
 </style>
 </head>
 <body>
@@ -553,9 +563,33 @@ function docGrid(list){if(!list.length)return '';const by=new Map();for(const n 
   return [...by].map(([y,l])=>`<h2 class="yr">${y}</h2><div class="dgrid">${l.map(docTile).join('')}</div>`).join('')}
 function bigHead(name,sub,act,color,penLabel){return `<div class="bighead"><h1>${esc(name)}</h1><p>${sub}</p><div class="bhact">${act?`<button class="pen" data-act="${act}" aria-label="${esc(penLabel)}" title="${esc(penLabel)}">${penSvg(esc(color))}</button>`:''}<button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div></div>`}
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
-  app.innerHTML=`${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
+  app.innerHTML=`${canScan()?`<button class="adddoc scanbtn bscan" data-act="scanTray">${I.search||'🔍'}<span>Chercher des documents sur le téléphone<br><small>puis glissez-les sur un onglet</small></span></button>`:''}${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
   <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id),1,hasLock(x),dupMark(x.binderId,n=>n.tabId===x.id,`data-dt="${esc(x.id)}"`))).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
-  ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}`}
+  ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}${trayHTML(b)}`}
+/* Plateau « Trouvés sur le téléphone » dans un classeur : on glisse chaque fichier sur un onglet */
+let PT=null;
+function trayHTML(b){if(!PT||PT.bid!==b.id)return '';const left=PT.found.filter(f=>!f.done).length;
+  return `<div class="ptray"><div class="pthead"><b>📱 Trouvés sur le téléphone · « ${esc(PT.q)} »</b><button class="btn ico" data-act="trayClose" aria-label="Fermer" title="Fermer">✕</button></div>
+  <p class="meta">${PT.found.length?(left?`${left} à ranger. Gardez le doigt sur un fichier puis glissez-le sur un onglet, ou touchez-le pour choisir.`:'Tout est rangé 👍'):'Rien trouvé sur le téléphone.'}</p>
+  <div class="ptl">${PT.found.map((f,i)=>`<div class="pfile ${f.done?'done':''}" ${f.done?'':`data-pf="${i}"`}><span class="pfi">${/\.pdf$/i.test(f.name)?'PDF':/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name)?'IMG':'DOC'}</span><span class="pfn"><b>${esc(f.name)}</b><small>${f.done?'✓ rangé dans « '+esc(f.done)+' »':esc(f.dir||'')}</small></span>${f.done?'':`<button class="btn ico" data-pv="${i}" aria-label="Voir" title="Voir">${EYEI}</button>`}</div>`).join('')}</div></div>`}
+function trayAsk(){const b=byId(binders,S.binderId);if(!b)return;if(!AND.hasAllFiles())return scanBox(tabsOf(b.id)[0]||tabs[0],null);
+  modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(PT&&PT.bid===b.id?PT.q:'')}" placeholder="ex. MAIF, Swiss Life, EDF…"><p class="meta">Les fichiers trouvés s'affichent sous les onglets de « ${esc(b.name)} ». Vous les glissez ensuite sur l'onglet voulu.</p>
+    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;const go=async()=>{const q=m.querySelector('#scq').value.trim();if(!q)return;
+      m.querySelector('[data-m=ok]').disabled=true;m.querySelector('[data-m=ok]').textContent='Recherche…';const r=await andCall('scan',q);closeModal();
+      if(r.status!=='ok'){toast('Recherche impossible'+(r.info?' : '+r.info:''));return}const d=JSON.parse(r.info);const hid=new Set(LS.get('scanHide',[]));
+      PT={bid:b.id,q,found:d.matches.filter(f=>!hid.has(f.path))};render();setTimeout(()=>{const t=document.querySelector('.ptray');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})},80)};
+    m.querySelector('[data-m=ok]').onclick=go;m.querySelector('#scq').onkeydown=e=>{if(e.key==='Enter')go()}})}
+async function trayFile(i,tid){const f=PT&&PT.found[i],t=byId(tabs,tid);if(!f||!t||f.done)return;toast('Rangement de « '+f.name+' »…');
+  const keepNote=S.noteId,keepView=S.view;
+  try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok'){toast('Fichier illisible');return}const file=b64File(rr.info,f.name);
+    const n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};notes.push(n);save(n);
+    S.noteId=n.id;const added=await addFiles([file]);const mv=LS.get('moveOrig',false);
+    const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path}if(fr.status==='ok'&&!noteSecret(n)){for(const a of added)a.saved=Date.now()}save(n);f.done=t.name}
+  catch(e){toast('Rangement impossible');return}finally{S.noteId=keepNote;S.view=keepView}
+  index.clear();render();toast(`« ${f.name} » rangé dans « ${t.name} »`)}
+function trayPick(i){const f=PT&&PT.found[i];const b=byId(binders,S.binderId);if(!f||!b)return;const ts=tabsOf(b.id);if(!ts.length){toast("Créez d'abord un onglet");return}
+  modal(`<h3>Ranger « ${esc(f.name)} »</h3><p class="meta">Dans quel onglet de « ${esc(b.name)} » ?</p><div class="ptpick">${ts.map(t=>`<button class="btn" data-pt="${esc(t.id)}" style="border-color:${esc(t.color)};color:${esc(t.color)}">${esc(t.name)}</button>`).join('')}</div><div class="mrow"><button class="btn" data-m="no">Annuler</button></div>`,m=>{
+    m.querySelector('[data-m=no]').onclick=closeModal;m.querySelectorAll('[data-pt]').forEach(x=>x.onclick=()=>{closeModal();withPin(byId(tabs,x.dataset.pt),x.textContent,()=>trayFile(i,x.dataset.pt))})})}
 function renderTab(app){const t=byId(tabs,S.tabId);if(!t){S.view=S.binderId?'binder':'home';return render()}const b=byId(binders,t.binderId);const ns=notesOf(t.id),ss=subsOf(t),cur=curSub(t),x=cur&&ss.find(y=>y.id===cur);
   if(x){const list=ns.filter(n=>n.subId===x.id);
     app.innerHTML=`${bigHead(x.name,`${list.length} document${list.length>1?'s':''}`,null)}${crumbs(b,t,x)}${docGrid(list)}${addDoc(!list.length)}`;return}
@@ -901,7 +935,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='56';
+const WEBV='57';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -997,6 +1031,8 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
+document.addEventListener('click',e=>{const pv=e.target.closest('.ptray [data-pv]');if(pv){const f=PT&&PT.found[+pv.dataset.pv];if(f)zoomView(f,()=>trayPick(+pv.dataset.pv));return}
+  const pf=e.target.closest('.ptray [data-pf]');if(pf){trayPick(+pf.dataset.pf);return}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[data-dups],[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope],[data-where]');if(!el||el.closest('#mbox'))return;
   if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
     deleteAsk(n,render);return}
@@ -1023,6 +1059,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
   else if(a==='scanNote'){const n=byId(notes,S.noteId);if(!n)return;const t=byId(tabs,n.tabId);if(!t)return;const x=subOf(n);
     if(!n.title&&!n.body&&!(n.files||[]).length){notes=notes.filter(y=>y!==n);del('items',n.id)}
     S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null;render();scanBox(t,x)}
+  else if(a==='scanTray'){trayAsk()}
+  else if(a==='trayClose'){PT=null;render()}
   else if(a==='scanPhone'){const t=byId(tabs,S.tabId);if(!t)return;const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;scanBox(t,x||null)}
   else if(a==='apkUpdate'){toast('Téléchargement de la nouvelle version…');andCall('downloadUpdate',APK_URL).then(r=>{if(r.status==='error')toast('Téléchargement impossible : '+r.info)})}
   else if(a==='unhideRecent'){for(const n of notes)if(n.noRecent){delete n.noRecent;save(n)}render();toast('Toutes les fiches sont de nouveau visibles')}
@@ -1113,19 +1151,19 @@ $('#selbtn').onclick=()=>{$('#selbtn').hidden=true;openBubble(S.binderId,selWord
 
 /* Appui long sur un classeur : le glisser dans un autre classeur */
 {let lp=null,drag=null,sx=0,sy=0,swallow=false;
- const key=c=>c.dataset.nid?'n:'+c.dataset.nid:c.dataset.binder?'b:'+c.dataset.binder:c.dataset.tab?'t:'+c.dataset.tab:'s:'+c.dataset.sub;
- const target=(x,y)=>{if(!drag)return null;const el=document.elementFromPoint(x,y);const c=el&&el.closest(drag.k[0]==='n'?'.tiles [data-tab],.tiles [data-sub],.crumbs [data-act=crumbT]':drag.k[0]==='b'?'.binders [data-binder]':drag.k[0]==='t'?'.tiles [data-tab],.crumbs [data-act=home]':'.crumbs [data-act=crumbB],.crumbs [data-act=home]');return c&&(drag.k[0]==='n'||!c.dataset.tab||key(c)!==drag.k)?c:null};
+ const key=c=>c.dataset.pf!==undefined?'p:'+c.dataset.pf:c.dataset.nid?'n:'+c.dataset.nid:c.dataset.binder?'b:'+c.dataset.binder:c.dataset.tab?'t:'+c.dataset.tab:'s:'+c.dataset.sub;
+ const target=(x,y)=>{if(!drag)return null;const el=document.elementFromPoint(x,y);const c=el&&el.closest(drag.k[0]==='p'?'.tiles [data-tab]':drag.k[0]==='n'?'.tiles [data-tab],.tiles [data-sub],.crumbs [data-act=crumbT]':drag.k[0]==='b'?'.binders [data-binder]':drag.k[0]==='t'?'.tiles [data-tab],.crumbs [data-act=home]':'.crumbs [data-act=crumbB],.crumbs [data-act=home]');return c&&(drag.k[0]==='n'||drag.k[0]==='p'||!c.dataset.tab||key(c)!==drag.k)?c:null};
  const start=(c,x,y)=>{const r=c.getBoundingClientRect();const g=c.cloneNode(true);g.classList.add('bghost');Object.assign(g.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});document.body.appendChild(g);
-   const isN=!!c.dataset.nid;if(isN){SEL.add(c.dataset.nid);selPaint();g.querySelector('.dchk').textContent=SEL.size>1?SEL.size:'✓'}c.classList.add('bdragsrc');drag={k:key(c),src:c,g,dx:x-r.left,dy:y-r.top,over:null};swallow=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}if(isN){g.classList.add('on');return}toast(drag.k[0]==='b'?'Glissez sur un autre classeur pour l\'y ranger':drag.k[0]==='t'?'Glissez sur un autre onglet, ou sur 🏠 en haut pour en faire un classeur':'Glissez sur « '+((byId(binders,S.binderId)||{}).name||'')+' » ou sur 🏠 en haut')};
- const move=(x,y)=>{if(!drag)return;drag.g.style.left=(x-drag.dx)+'px';drag.g.style.top=(y-drag.dy)+'px';const t=target(x,y);if(t!==drag.over){drag.over&&drag.over.classList.remove('bdrop');drag.over=t;t&&t.classList.add('bdrop')}};
- const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;setTimeout(()=>swallow=false,350);const d=drag;drag=null;d.g.remove();d.src.classList.remove('bdragsrc');if(d.over){d.over.classList.remove('bdrop');const id=d.k.slice(2);if(d.k[0]==='n'){const o=d.over,t=byId(tabs,S.tabId);const tab=o.dataset.tab||(t&&t.id),sub=o.dataset.sub||'';const list=[...SEL].map(i=>byId(notes,i)).filter(Boolean);if(tab)moveMany(list,tab,sub)}else if(d.k[0]==='b')mergeBinder(byId(binders,id),byId(binders,d.over.dataset.binder));else if(d.k[0]==='t'){if(d.over.dataset.act==='home')tabToBinder(byId(tabs,id));else mergeTab(byId(tabs,id),byId(tabs,d.over.dataset.tab))}else{const t=byId(tabs,S.tabId),x=t&&subsOf(t).find(y=>y.id===id);if(d.over.dataset.act==='home')subToBinder(t,x);else promoteSub(t,x)}}};
- document.addEventListener('touchstart',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""]),.dgrid .dtile[data-nid]');if(!c||e.touches.length>1)return;if(e.target.closest('.dupb,.bedit,.bdots'))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(c,sx,sy),500)},{passive:true});
+   const isN=!!c.dataset.nid;if(isN){SEL.add(c.dataset.nid);selPaint();g.querySelector('.dchk').textContent=SEL.size>1?SEL.size:'✓'}c.classList.add('bdragsrc');drag={k:key(c),src:c,g,dx:x-r.left,dy:y-r.top,over:null};swallow=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}if(isN){g.classList.add('on');return}if(drag.k[0]==='p'){toast('Glissez sur un onglet pour l\'y ranger');return}toast(drag.k[0]==='b'?'Glissez sur un autre classeur pour l\'y ranger':drag.k[0]==='t'?'Glissez sur un autre onglet, ou sur 🏠 en haut pour en faire un classeur':'Glissez sur « '+((byId(binders,S.binderId)||{}).name||'')+' » ou sur 🏠 en haut')};
+ const move=(x,y)=>{if(!drag)return;if(drag.k[0]==='p'){if(y<130)scrollBy(0,-14);else if(y>innerHeight-70)scrollBy(0,14)}drag.g.style.left=(x-drag.dx)+'px';drag.g.style.top=(y-drag.dy)+'px';const t=target(x,y);if(t!==drag.over){drag.over&&drag.over.classList.remove('bdrop');drag.over=t;t&&t.classList.add('bdrop')}};
+ const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;setTimeout(()=>swallow=false,350);const d=drag;drag=null;d.g.remove();d.src.classList.remove('bdragsrc');if(d.over){d.over.classList.remove('bdrop');const id=d.k.slice(2);if(d.k[0]==='p'){const tb=d.over.dataset.tab,tt=byId(tabs,tb);withPin(tt,tt&&tt.name,()=>trayFile(+id,tb))}else if(d.k[0]==='n'){const o=d.over,t=byId(tabs,S.tabId);const tab=o.dataset.tab||(t&&t.id),sub=o.dataset.sub||'';const list=[...SEL].map(i=>byId(notes,i)).filter(Boolean);if(tab)moveMany(list,tab,sub)}else if(d.k[0]==='b')mergeBinder(byId(binders,id),byId(binders,d.over.dataset.binder));else if(d.k[0]==='t'){if(d.over.dataset.act==='home')tabToBinder(byId(tabs,id));else mergeTab(byId(tabs,id),byId(tabs,d.over.dataset.tab))}else{const t=byId(tabs,S.tabId),x=t&&subsOf(t).find(y=>y.id===id);if(d.over.dataset.act==='home')subToBinder(t,x);else promoteSub(t,x)}}};
+ document.addEventListener('touchstart',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""]),.dgrid .dtile[data-nid],.ptray [data-pf]');if(!c||e.touches.length>1)return;if(e.target.closest('.dupb,.bedit,.bdots,[data-pv]'))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(c,sx,sy),500)},{passive:true});
  document.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();move(t.clientX,t.clientY);return}if(lp&&Math.hypot(t.clientX-sx,t.clientY-sy)>10){clearTimeout(lp);lp=null}},{passive:false});
  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
- document.addEventListener('mousedown',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""]),.dgrid .dtile[data-nid]');if(!c||e.target.closest('.dupb,.bedit,.bdots'))return;sx=e.clientX;sy=e.clientY;lp=setTimeout(()=>start(c,sx,sy),500)});
+ document.addEventListener('mousedown',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""]),.dgrid .dtile[data-nid],.ptray [data-pf]');if(!c||e.target.closest('.dupb,.bedit,.bdots,[data-pv]'))return;sx=e.clientX;sy=e.clientY;lp=setTimeout(()=>start(c,sx,sy),500)});
  document.addEventListener('mousemove',e=>{if(drag)move(e.clientX,e.clientY);else if(lp&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(lp);lp=null}});document.addEventListener('mouseup',end);
  document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault();return}const dt=SEL.size&&e.target.closest('.dgrid .dtile[data-nid]');if(dt){e.stopPropagation();e.preventDefault();const id=dt.dataset.nid;SEL.has(id)?SEL.delete(id):SEL.add(id);selPaint();return}const bd=e.target.closest('.bdots');if(bd){e.stopPropagation();e.preventDefault();binderMenu(bd.dataset.bdots);return}const pn=e.target.closest('.tiles .tpen,.tiles .tdots');if(!pn)return;e.stopPropagation();e.preventDefault();const tl=pn.closest('.tile');const dots=pn.classList.contains('tdots');
-   if(tl.dataset.tab)(dots?tabMenu:manageTab)(tl.dataset.tab);else if(tl.dataset.sub){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===tl.dataset.sub);if(x)(dots?subMenu:subEditor)(t,x)}},true);document.addEventListener('contextmenu',e=>{if(e.target.closest('.binders,.tiles,.dgrid'))e.preventDefault()})}
+   if(tl.dataset.tab)(dots?tabMenu:manageTab)(tl.dataset.tab);else if(tl.dataset.sub){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===tl.dataset.sub);if(x)(dots?subMenu:subEditor)(t,x)}},true);document.addEventListener('contextmenu',e=>{if(e.target.closest('.binders,.tiles,.dgrid,.ptray'))e.preventDefault()})}
 function mergeBinderAsk(a,b){if(!a||!b)return;const ts=tabsOf(a.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
   modal(`<h3>Ranger « ${esc(a.name)} » dans « ${esc(b.name)} » ?</h3><p>« ${esc(a.name)} » deviendra un <b>onglet</b> de « ${esc(b.name)} »${ts.length?`, et ses ${ts.length} onglet${ts.length>1?'s':''} (${ts.map(t=>esc(t.name)).join(', ')}) deviendront des <b>sous-dossiers</b>`:''}.</p><p class="meta">${k} document${k>1?'s':''} déplacé${k>1?'s':''}. Rien n'est supprimé${AND&&AND.deleteCopyAt?' ; les dossiers du téléphone suivent':''}.</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>{closeModal();mergeBinder(a,b)}})}
