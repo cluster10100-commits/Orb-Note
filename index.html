@@ -402,6 +402,12 @@ select.btn{padding-right:10px;max-width:100%}
 .btxt{z-index:1}
 .pullpg{position:fixed;left:50%;bottom:28px;z-index:50;padding:9px 16px;border-radius:999px;background:#2b1f3dee;color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 0 0 1px #ff7a5a40,0 6px 20px #0005;pointer-events:none;transition:background .2s}
 .pullpg.ok{background:#ff5a36ee}
+.bptxt{position:absolute;inset:0;width:100%;height:100%;border:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:26px;padding:14px 16px 26px;outline:none;overflow:auto;background-image:repeating-linear-gradient(transparent 0 25px,color-mix(in srgb,var(--ink) 5%,transparent) 25px 26px);background-position:0 14px;background-attachment:local}
+.bptxt::placeholder{color:var(--soft)}
+.ptools .meta{font-size:12px;align-self:center}
+.bguide{position:absolute;z-index:8;pointer-events:none;background:#ff6a48;box-shadow:0 0 8px #ff5a36aa}
+.bguide.gv{top:0;bottom:0;width:1.5px;margin-left:-.75px}.bguide.gh{left:0;right:0;height:1.5px;margin-top:-.75px}
+.bpage.dragging .bptxt{pointer-events:none}
 </style>
 </head>
 <body>
@@ -604,40 +610,45 @@ const tabTile=x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,
 /* ---------- Onglets posés sur des pages (comme des images dans un document) ---------- */
 const PW=1000,PH=1414,PT_=300,PCOL=3,PROW=4;
 function bpageSwitch(b){return `<div class="lsw" role="group" aria-label="Affichage des onglets"><button class="${b.view!=='grid'?'on':''}" data-bview="page">📄 Page</button><button class="${b.view==='grid'?'on':''}" data-bview="grid">▦ Grille</button></div>`}
-function bpageSync(b,ts){const pg=b.page||(b.page={pos:{},texts:[],pages:1});let ch=!b.page.pos;pg.pos=pg.pos||{};pg.texts=pg.texts||[];
+function bpageSync(b,ts){const pg=b.page||(b.page={pos:{},ptext:[],pages:1});let ch=!b.page.pos;pg.pos=pg.pos||{};
   for(const id of Object.keys(pg.pos))if(!ts.some(t=>t.id===id)){delete pg.pos[id];ch=true}
   const taken=new Set(Object.values(pg.pos).map(p=>Math.floor(p.y/PH)*100+Math.floor(p.x/(PW/PCOL))+Math.floor((p.y%PH)/(PH/PROW))*PCOL));
   let slot=0;for(const t of ts){if(pg.pos[t.id])continue;while(taken.has(Math.floor(slot/(PCOL*PROW))*100+slot%(PCOL*PROW)))slot++;
     const pi=Math.floor(slot/(PCOL*PROW)),r=slot%(PCOL*PROW);pg.pos[t.id]={x:Math.round((r%PCOL)*(PW/PCOL)+(PW/PCOL-PT_)/2),y:Math.round(pi*PH+Math.floor(r/PCOL)*(PH/PROW)+(PH/PROW-PT_)/2)};taken.add(pi*100+r);slot++;ch=true}
-  const low=Math.max(0,...Object.values(pg.pos).map(p=>p.y+PT_),...pg.texts.map(q=>q.y+q.h));const need=Math.max(1,Math.ceil(low/PH));if((pg.pages||1)<need){pg.pages=need;ch=true}
+  const low=Math.max(0,...Object.values(pg.pos).map(p=>p.y+PT_));const need=Math.max(1,Math.ceil(low/PH));if((pg.pages||1)<need){pg.pages=need;ch=true}
   if(ch)save(b);return pg}
 function bpageHTML(b,ts){const pg=bpageSync(b,ts);const ap=$('#app'),cs=getComputedStyle(ap);const W=Math.min((ap.clientWidth||innerWidth)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),860)-2,k=W/PW;
-  return `<div class="ptools"><button class="btn" data-bp="text">＋ Texte</button><button class="btn" data-act="newTab">＋ Onglet</button></div>
-  <div class="tiles bpage" id="bpage" style="--k:${k};width:${W}px;height:${(pg.pages||1)*PH*k+((pg.pages||1)-1)*14}px">
-  ${Array.from({length:pg.pages||1},(_,i)=>`<div class="bsheet" style="top:${i*(PH*k+14)}px;height:${PH*k}px"><span class="bpnum">${i+1}</span></div>`).join('')}
-  ${pg.texts.map(q=>`<div class="fblk ftxt btxt" data-tid="${esc(q.id)}" style="${bpBox(q,k)}"><div class="fbar"><span class="fmv" aria-label="Déplacer">⠿</span><button class="fdel" data-tdel="${esc(q.id)}" aria-label="Supprimer la zone">✕</button></div><textarea placeholder="Écrivez ici…">${esc(q.text||'')}</textarea><span class="frs" aria-label="Agrandir"></span></div>`).join('')}
+  if(pg.texts&&pg.texts.length){pg.ptext=pg.ptext||[];for(const q of pg.texts){const i=Math.floor(q.y/PH);pg.ptext[i]=[pg.ptext[i],q.text].filter(Boolean).join('\n\n')}pg.texts=[];save(b)}
+  const n=pg.pages||1;
+  return `<div class="ptools"><button class="btn" data-act="newTab">＋ Onglet</button><span class="meta">Écrivez directement sur la page. Appui long sur un onglet pour le déplacer.</span></div>
+  <div class="tiles bpage" id="bpage" style="--k:${k};width:${W}px;height:${n*PH*k+(n-1)*14}px">
+  ${Array.from({length:n},(_,i)=>`<div class="bsheet" style="top:${i*(PH*k+14)}px;height:${PH*k}px"><textarea class="bptxt" data-pi="${i}" aria-label="Texte de la page ${i+1}" placeholder="${i===0&&!(pg.ptext||[]).some(Boolean)?'Touchez la page pour écrire…':''}">${esc((pg.ptext||[])[i]||'')}</textarea><span class="bpnum">${i+1}</span></div>`).join('')}
+  <div class="bguide gv" hidden></div><div class="bguide gh" hidden></div>
   ${ts.map(t=>{const p=pg.pos[t.id];return `<div class="bptab" data-pid="${esc(t.id)}" style="${bpBox({x:p.x,y:p.y,w:PT_,h:PT_},k)}">${tabTile(t)}</div>`}).join('')}</div>`}
 const bpY=(y,k)=>y*k+Math.floor(y/PH)*14;
 function bpBox(q,k){return `left:${q.x*k}px;top:${bpY(q.y,k)}px;width:${q.w*k}px;height:${q.h*k}px`}
 function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parseFloat(el.style.getPropertyValue('--k'));
-  const yOf=py=>{const pi=Math.floor(py/(PH*k+14));return pi*PH+Math.min(PH-1,(py-pi*(PH*k+14))/k)};
-  let tm;const flush=()=>{clearTimeout(tm);el.querySelectorAll('.btxt').forEach(x=>{const q=pg.texts.find(z=>z.id===x.dataset.tid);if(q)q.text=x.querySelector('textarea').value});save(b)};
-  onFlush=flush;el.querySelectorAll('.btxt textarea').forEach(x=>x.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(flush,400)}));
+  let tm;const flush=()=>{clearTimeout(tm);pg.ptext=pg.ptext||[];el.querySelectorAll('.bptxt').forEach(x=>{pg.ptext[+x.dataset.pi]=x.value});save(b)};
+  onFlush=flush;el.querySelectorAll('.bptxt').forEach(x=>{x.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(flush,400)});x.addEventListener('blur',flush)});
   const grow=bottom=>{const need=Math.ceil((bottom+20)/PH);if(need>(pg.pages||1)){pg.pages=need;return true}return false};
-  /* zones de texte : poignée ⠿ et coin orange */
-  el.querySelectorAll('.btxt').forEach(bx=>{const q=pg.texts.find(z=>z.id===bx.dataset.tid);if(!q)return;
-    const grab=(h,mode)=>h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,o={...q};bx.classList.add('fact');
-      const mv=ev=>{const dx=(ev.clientX-sx)/k,dy=(ev.clientY-sy)/k;if(mode==='m'){q.x=Math.max(0,Math.min(PW-q.w,o.x+dx));q.y=Math.max(0,o.y+dy)}else{q.w=Math.max(160,Math.min(PW-q.x,o.w+dx));q.h=Math.max(110,o.h+dy)}bx.style.cssText=bpBox(q,k)};
-      const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);bx.classList.remove('fact');flush();if(grow(q.y+q.h))save(b),render()};
-      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
-    grab(bx.querySelector('.fmv'),'m');grab(bx.querySelector('.frs'),'r')});
-  el.querySelectorAll('[data-tdel]').forEach(x=>x.onclick=()=>{flush();const q=pg.texts.find(z=>z.id===x.dataset.tdel);if(!q)return;pg.texts=pg.texts.filter(z=>z!==q);save(b);render();toast('Zone de texte supprimée','Annuler',()=>{pg.texts.push(q);save(b);render()})});
-  /* onglets : appui long puis glisser */
+  /* onglets : appui long puis glisser, avec repères d'alignement aimantés */
+  const gv=el.querySelector('.gv'),gh=el.querySelector('.gh'),SN=24;
+  const COLS=Array.from({length:PCOL},(_,c)=>Math.round(c*(PW/PCOL)+(PW/PCOL-PT_)/2));
   let lp=null,drag=null,swallow=false;
-  const start=(w,x,y)=>{const id=w.dataset.pid,p=pg.pos[id];drag={w,id,sx:x,sy:y,o:{...p}};w.classList.add('bpdrag');try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}};
-  const move=(x,y)=>{if(!drag)return;const p=pg.pos[drag.id];p.x=Math.max(0,Math.min(PW-PT_,drag.o.x+(x-drag.sx)/k));p.y=Math.max(0,drag.o.y+(y-drag.sy)/k);drag.w.style.cssText=bpBox({x:p.x,y:p.y,w:PT_,h:PT_},k);if(y<130)scrollBy(0,-12);else if(y>innerHeight-60)scrollBy(0,12)};
-  const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;const d=drag;drag=null;swallow=true;setTimeout(()=>swallow=false,350);d.w.classList.remove('bpdrag');const p=pg.pos[d.id];p.x=Math.round(p.x);p.y=Math.round(p.y);
-    const st=d.o;const g=grow(p.y+PT_);save(b);if(g)render();toast('Onglet déplacé','Annuler',()=>{pg.pos[d.id]=st;save(b);render()})};
+  const start=(w,x,y)=>{const id=w.dataset.pid,p=pg.pos[id];drag={w,id,sx:x,sy:y,o:{...p},snap:''};w.classList.add('bpdrag');el.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}};
+  const move=(x,y)=>{if(!drag)return;const p=pg.pos[drag.id];let nx=Math.max(0,Math.min(PW-PT_,drag.o.x+(x-drag.sx)/k)),ny=Math.max(0,drag.o.y+(y-drag.sy)/k);
+    const others=Object.entries(pg.pos).filter(([id])=>id!==drag.id).map(([,q])=>q);
+    let bx=null,by=null,dx=SN,dy=SN;
+    for(const cx of [...others.map(q=>q.x),...COLS]){const d=Math.abs(nx-cx);if(d<dx){dx=d;bx=cx}}
+    for(const q of others){const d=Math.abs(ny-q.y);if(d<dy){dy=d;by=q.y}}
+    if(bx!==null)nx=bx;if(by!==null)ny=by;p.x=nx;p.y=ny;
+    gv.hidden=bx===null;gh.hidden=by===null;
+    if(bx!==null)Object.assign(gv.style,{left:(bx+PT_/2)*k+'px'});
+    if(by!==null)Object.assign(gh.style,{top:bpY(by+PT_/2,k)+'px'});
+    const sig=(bx===null?'':'x'+bx)+(by===null?'':'y'+by);if(sig&&sig!==drag.snap){try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}}drag.snap=sig;
+    drag.w.style.cssText=bpBox({x:p.x,y:p.y,w:PT_,h:PT_},k);if(y<130)scrollBy(0,-12);else if(y>innerHeight-60)scrollBy(0,12)};
+  const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;const d=drag;drag=null;swallow=true;setTimeout(()=>swallow=false,350);d.w.classList.remove('bpdrag');el.classList.remove('dragging');gv.hidden=gh.hidden=true;const p=pg.pos[d.id];p.x=Math.round(p.x);p.y=Math.round(p.y);
+    const st=d.o;flush();const g=grow(p.y+PT_);save(b);if(g)render();toast('Onglet déplacé','Annuler',()=>{pg.pos[d.id]=st;save(b);render()})};
   el.querySelectorAll('.bptab').forEach(w=>{
     w.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.tdots,.tpen,.dupb'))return;const t=e.touches[0];const x0=t.clientX,y0=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(w,x0,y0),450);w._x0=x0;w._y0=y0},{passive:true});
     w.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();move(t.clientX,t.clientY);return}if(lp&&Math.hypot(t.clientX-w._x0,t.clientY-w._y0)>10){clearTimeout(lp);lp=null}},{passive:false});
@@ -647,15 +658,12 @@ function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parse
       const mu=()=>{document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);end()};document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu)});
     w.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault();swallow=false}},true);
     w.addEventListener('contextmenu',e=>e.preventDefault())});
-  const tb=$('#app').querySelector('[data-bp=text]');tb&&(tb.onclick=()=>{flush();const low=Math.max(0,...pg.texts.map(q=>q.y+q.h),...Object.values(pg.pos).map(p=>p.y+PT_));
-    let y=low+30;if(Math.floor(y/PH)!==Math.floor((y+220)/PH))y=Math.ceil(y/PH)*PH+30;const q={id:uid(),x:40,y:Math.round(y),w:920,h:220,text:''};
-    pg.texts.push(q);grow(q.y+q.h);save(b);render();setTimeout(()=>{const a=document.querySelector(`.btxt[data-tid="${q.id}"] textarea`);a&&(a.focus(),a.scrollIntoView({block:'center'}))},60)});
 }
 /* Tirer la page vers le haut, une fois en bas : une nouvelle page s'ajoute */
 {let y0=null,pull=0,tip=null;const atEnd=()=>innerHeight+scrollY>=document.documentElement.scrollHeight-4;
   const hint=()=>{if(!tip){tip=document.createElement('div');tip.className='pullpg';document.body.appendChild(tip)}const r=Math.min(1,pull/110);tip.style.opacity=Math.min(1,r*1.4);tip.style.transform=`translate(-50%,${-r*40}px) scale(${.85+r*.15})`;tip.textContent=r>=1?'↑ Relâchez pour ajouter une page':'↑ Tirez pour ajouter une page';tip.classList.toggle('ok',r>=1)};
   const clear=()=>{if(tip){tip.remove();tip=null}y0=null;pull=0};
-  document.addEventListener('touchstart',e=>{if(!document.getElementById('bpage')||e.touches.length>1||e.target.closest('.bptab,.fbar,.frs,textarea'))return;y0=e.touches[0].clientY;pull=0},{passive:true});
+  document.addEventListener('touchstart',e=>{if(!document.getElementById('bpage')||e.touches.length>1||e.target.closest('.bptab'))return;y0=e.touches[0].clientY;pull=0},{passive:true});
   document.addEventListener('touchmove',e=>{if(y0===null)return;const dy=y0-e.touches[0].clientY;if(!atEnd()){y0=e.touches[0].clientY;pull=0;if(tip){tip.remove();tip=null}return}pull=Math.max(0,dy);if(pull>12)hint()},{passive:true});
   document.addEventListener('touchend',()=>{if(y0===null)return;const ok=pull>=110;clear();if(!ok)return;const b=byId(binders,S.binderId);if(!b||!b.page||S.view!=='binder')return;onFlush&&onFlush();b.page.pages=(b.page.pages||1)+1;save(b);render();
     try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}setTimeout(()=>{const s=[...document.querySelectorAll('.bsheet')].pop();s&&s.scrollIntoView({behavior:'smooth',block:'start'})},60);toast('Page '+b.page.pages+' ajoutée')});
@@ -1046,7 +1054,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='63';
+const WEBV='64';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
