@@ -377,6 +377,21 @@ select.btn{padding-right:10px;max-width:100%}
 .qopt{max-width:760px;margin:8px auto 0;display:flex;align-items:center;gap:10px;font-size:13px}
 .qopt label{flex:1;display:flex;align-items:center;gap:8px}.qopt small{opacity:.7}.qopt input{width:18px;height:18px;flex:none;accent-color:#ff5a36}
 .qgo{flex:none;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;background:var(--accent);color:#fff}
+.lsw{display:flex;gap:8px;margin:0 0 10px}.lsw button{flex:1;border:2px solid transparent;border-radius:12px;padding:8px;font:inherit;font-weight:700;font-size:14px;background:var(--paper);color:var(--ink);opacity:.7}
+.lsw button.on{border-color:#ff5a36;opacity:1}
+.fed{margin-bottom:10px}.ftools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}.ftools .btn{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;font-size:14px;min-height:40px;white-space:nowrap;flex:none}.ftools .btn svg{width:18px;height:18px;flex:none}.ftools .btn.ico{width:36px;padding:0;justify-content:center}.ftools svg{width:18px;height:18px}.fzv{min-width:40px;text-align:center;font-size:12px}.fzg{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+.fwrap{overflow-x:auto;margin:0 -2px 90px;padding-bottom:4px}
+.fpage{position:relative;background:var(--paper);border-radius:14px;box-shadow:0 1px 0 var(--line);background-image:radial-gradient(circle,color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 1.2px);background-size:24px 24px}
+.fblk{position:absolute;display:flex;flex-direction:column;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--paper);box-shadow:0 2px 8px #0002;overflow:hidden}
+.fblk.fact{border-color:#ff5a36;box-shadow:0 8px 22px #0004}
+.fbar{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 4px;background:color-mix(in srgb,var(--ink) 6%,transparent);touch-action:none}
+.fbar small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--soft);touch-action:none}
+.fmv{flex:none;width:34px;height:30px;display:grid;place-items:center;font-size:18px;cursor:grab;touch-action:none;color:var(--soft)}
+.ftxt .fbar{justify-content:space-between}.fdel{border:0;background:none;color:var(--soft);font-size:15px;width:32px;height:30px}
+.ftxt textarea{flex:1;border:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:1.45;padding:8px 10px;outline:none}
+.fimg{flex:1;min-height:0;border:0;padding:0;background:color-mix(in srgb,var(--ink) 4%,transparent);display:flex;align-items:center;justify-content:center}
+.fimg img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.frs{position:absolute;right:0;bottom:0;width:30px;height:30px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#ff5a36 50%);border-bottom-right-radius:9px;opacity:.85}
 </style>
 </head>
 <body>
@@ -722,7 +737,8 @@ function relockLeft(){if(!UNL.size)return;const keep=new Set();
 function relockAll(){if(UNL.size){UNL.clear();index.clear()}}
 function placeOptions(cur){return binders.map(b=>`<optgroup label="${esc(b.name)}">${tabsOf(b.id).map(t=>`<option value="${esc(t.id)}" ${t.id===cur?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}
 function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';return render()}const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);
-  app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›${b?`<button data-binder="${esc(b.id)}" data-gotab="${esc(t.id)}">${esc(b.name)} › ${esc(t.name)}</button>`:''}</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><span id="saved" class="meta" style="flex:1">Enregistré ✓ (automatiquement)</span><button class="btn pri" data-act="doneNote" style="white-space:nowrap">✓ Enregistrer et fermer</button></div>
+  if(n.layout==='free')return renderFree(app,n,t,b);
+  app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›${b?`<button data-binder="${esc(b.id)}" data-gotab="${esc(t.id)}">${esc(b.name)} › ${esc(t.name)}</button>`:''}</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><span id="saved" class="meta" style="flex:1">Enregistré ✓ (automatiquement)</span><button class="btn pri" data-act="doneNote" style="white-space:nowrap">✓ Enregistrer et fermer</button></div>${layoutSwitch(n)}
   <div class="ed" style="--c:${esc(t?t.color:'#999')}">
     <input class="t" id="nt" placeholder="Titre (facultatif)" value="${esc(n.title)}" aria-label="Titre">
     <textarea id="nb" ${!n.body&&!(n.files||[]).length?'style="min-height:22vh"':''} placeholder="Écrivez ici… Ajoutez des étiquettes comme #impôts ou #voiture." aria-label="Contenu">${esc(n.body)}</textarea>
@@ -734,6 +750,49 @@ function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';retur
   const flush=()=>{if(!$('#nt'))return;clearTimeout(tm);if(n.title!==$('#nt').value||n.body!==$('#nb').value){n.title=$('#nt').value;n.body=$('#nb').value;n.updated=Date.now();save(n)}};onFlush=flush;
   $('#nt').addEventListener('input',sv);$('#nb').addEventListener('input',sv);$('#nb').addEventListener('blur',()=>{clearTimeout(tm);n.title=$('#nt').value;n.body=$('#nb').value;save(n)});
   }
+
+/* ---------- Page libre : zones de texte et documents déplaçables / redimensionnables ---------- */
+const FW=1000;
+function layoutSwitch(n){return `<div class="lsw" role="group" aria-label="Affichage de la fiche"><button class="${n.layout!=='free'?'on':''}" data-lay="list">☰ Liste</button><button class="${n.layout==='free'?'on':''}" data-lay="free">▦ Page libre</button></div>`}
+const txtJoin=n=>(n.blocks||[]).filter(k=>k.type==='text').sort((a,b)=>a.y-b.y||a.x-b.x).map(k=>k.text||'').filter(Boolean).join('\n\n');
+function freeSync(n){let bl=n.blocks||[];const ids=new Set((n.files||[]).map(f=>f.id));let ch=false;
+  if(!n.blocks){bl=[];if(n.body)bl.push({id:uid(),type:'text',x:20,y:20,w:960,h:300,text:n.body});ch=true}
+  else if(txtJoin(n)!==(n.body||'')){const tx=bl.filter(k=>k.type==='text').sort((a,b)=>a.y-b.y);const f0=tx[0];bl=bl.filter(k=>k.type!=='text');if(n.body)bl.push({id:uid(),type:'text',x:f0?f0.x:20,y:f0?f0.y:20,w:f0?f0.w:960,h:f0?f0.h:300,text:n.body});ch=true}
+  const before=bl.length;bl=bl.filter(k=>k.type!=='file'||ids.has(k.fileId));if(bl.length!==before)ch=true;
+  const has=new Set(bl.filter(k=>k.type==='file').map(k=>k.fileId));const missing=(n.files||[]).filter(f=>!has.has(f.id));
+  if(missing.length){let top=bl.reduce((m,k)=>Math.max(m,k.y+k.h),0)+(bl.length?30:20);
+    missing.forEach((f,i)=>{const col=i%2,row=Math.floor(i/2);bl.push({id:uid(),type:'file',fileId:f.id,x:20+col*490,y:top+row*640,w:470,h:610})});ch=true}
+  n.blocks=bl;if(ch)save(n)}
+function renderFree(app,n,t,b){freeSync(n);const z=LS.get('freeZoom',1);
+  const W=Math.min(app.clientWidth||innerWidth,900)-4;const k=W*z/FW;const H=Math.max(...n.blocks.map(q=>q.y+q.h),900)+400;
+  const fileOf=id=>(n.files||[]).find(f=>f.id===id);
+  app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›${b?`<button data-binder="${esc(b.id)}" data-gotab="${esc(t.id)}">${esc(b.name)} › ${esc(t.name)}</button>`:''}</div><div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><span id="saved" class="meta" style="flex:1">Enregistré ✓ (automatiquement)</span><button class="btn pri" data-act="doneNote" style="white-space:nowrap">✓ Enregistrer et fermer</button></div>${layoutSwitch(n)}
+  <div class="ed fed" style="--c:${esc(t?t.color:'#999')}"><input class="t" id="nt" placeholder="Titre (facultatif)" value="${esc(n.title)}" aria-label="Titre">
+    <div class="ftools"><button class="btn" data-fadd="text">＋ Texte</button><button class="btn" data-act="file">${I.clip} Doc</button><button class="btn" data-act="photo">${I.cam} Photo</button><span class="fzg"><button class="btn ico" data-fz="-1" aria-label="Dézoomer">−</button><span class="meta fzv">${Math.round(z*100)} %</span><button class="btn ico" data-fz="1" aria-label="Zoomer">＋</button></span></div></div>
+  <div class="fwrap"><div class="fpage" id="fpage" style="width:${W*z}px;height:${H*k}px;--k:${k}">${n.blocks.map(q=>{const st=`left:${q.x*k}px;top:${q.y*k}px;width:${q.w*k}px;height:${q.h*k}px`;
+    if(q.type==='text')return `<div class="fblk ftxt" data-bid="${esc(q.id)}" style="${st}"><div class="fbar"><span class="fmv" aria-label="Déplacer">⠿</span><button class="fdel" data-fdel="${esc(q.id)}" aria-label="Supprimer la zone">✕</button></div><textarea placeholder="Écrivez ici…">${esc(q.text||'')}</textarea><span class="frs" aria-label="Agrandir"></span></div>`;
+    const f=fileOf(q.fileId);if(!f)return '';
+    return `<div class="fblk ffile" data-bid="${esc(q.id)}" style="${st}"><div class="fbar"><span class="fmv" aria-label="Déplacer">⠿</span><small>${esc(f.name)}</small></div><button class="fimg" data-view="${esc(f.id)}" aria-label="Voir ${esc(f.name)}">${f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:f.type==='application/pdf'?`<img alt="" data-pdf="${esc(f.id)}">`:'<em>Fichier</em>'}</button><span class="frs" aria-label="Agrandir"></span></div>`}).join('')}</div></div>`;
+  let tm;const sv=()=>{const sd=$('#saved');if(sd)sd.textContent='Modification…';clearTimeout(tm);tm=setTimeout(flush,400)};
+  const flush=()=>{clearTimeout(tm);if(!$('#fpage'))return;n.title=$('#nt').value;$('#fpage').querySelectorAll('.ftxt').forEach(el=>{const q=n.blocks.find(x=>x.id===el.dataset.bid);if(q)q.text=el.querySelector('textarea').value});n.body=txtJoin(n);n.updated=Date.now();save(n);index.clear();if($('#saved'))$('#saved').textContent='Enregistré ✓ (automatiquement)'};onFlush=flush;
+  $('#nt').addEventListener('input',sv);$('#fpage').querySelectorAll('textarea').forEach(x=>x.addEventListener('input',sv));
+  const pg=$('#fpage');
+  pg.querySelectorAll('.fblk').forEach(el=>{const q=n.blocks.find(x=>x.id===el.dataset.bid);if(!q)return;
+    const grab=(h,mode)=>h&&h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,o={...q};el.classList.add('fact');pg.querySelectorAll('.fblk').forEach(z=>z.style.zIndex=z===el?5:'');
+      const mv=ev=>{const dx=(ev.clientX-sx)/k,dy=(ev.clientY-sy)/k;
+        if(mode==='m'){q.x=Math.max(0,Math.min(FW-q.w,o.x+dx));q.y=Math.max(0,o.y+dy)}else{q.w=Math.max(160,Math.min(FW-q.x,o.w+dx));q.h=Math.max(q.type==='text'?110:160,o.h+dy)}
+        Object.assign(el.style,{left:q.x*k+'px',top:q.y*k+'px',width:q.w*k+'px',height:q.h*k+'px'});const need=(q.y+q.h+400)*k;if(need>pg.offsetHeight)pg.style.height=need+'px'};
+      const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);el.classList.remove('fact');
+        const i=n.blocks.indexOf(q);n.blocks.splice(i,1);n.blocks.push(q);flush()};
+      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+    grab(el.querySelector('.fmv'),'m');grab(el.querySelector('.frs'),'r');
+    const fb=el.querySelector('.fbar');fb&&fb.querySelector('small')&&grab(fb.querySelector('small'),'m')});
+  pg.querySelectorAll('[data-fdel]').forEach(x=>x.onclick=()=>{const q=n.blocks.find(y=>y.id===x.dataset.fdel);if(!q)return;flush();const keep=q;n.blocks=n.blocks.filter(y=>y!==q);n.body=txtJoin(n);save(n);render();toast('Zone de texte supprimée','Annuler',()=>{n.blocks.push(keep);n.body=txtJoin(n);save(n);render()})});
+  app.querySelector('[data-fadd=text]').onclick=()=>{flush();const low=n.blocks.reduce((m,b)=>Math.max(m,b.y+b.h),0);
+    const q={id:uid(),type:'text',x:20,y:Math.round(low)+(n.blocks.length?30:20),w:700,h:260,text:''};n.blocks.push(q);save(n);render();setTimeout(()=>{const el=document.querySelector(`.fblk[data-bid="${q.id}"] textarea`);el&&(el.focus(),el.scrollIntoView({block:'center'}))},60)};
+  app.querySelectorAll('[data-fz]').forEach(x=>x.onclick=()=>{flush();const v=Math.max(.5,Math.min(2,Math.round((z+(+x.dataset.fz)*.25)*100)/100));LS.set('freeZoom',v);render()})}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-lay]');if(!x)return;const n=byId(notes,S.noteId);if(!n)return;onFlush&&onFlush();
+  if(x.dataset.lay==='free'){n.layout='free'}else{delete n.layout}save(n);render()});
 
 let onFlush=null;document.addEventListener('visibilitychange',()=>{if(document.hidden&&onFlush)onFlush()});addEventListener('pagehide',()=>onFlush&&onFlush());
 
@@ -958,7 +1017,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='60';
+const WEBV='61';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
