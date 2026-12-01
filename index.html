@@ -1141,6 +1141,7 @@ function shareNoteBox(n){if(!n)return;const nf=(n.files||[]).length;
   <button class="btn" data-m="json">${I.edit}La fiche à importer dans Orb Note</button></div>
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;
+  m.querySelector('[data-m=txt]').onclick=()=>{closeModal();shareOut({title:n.title,text:noteText(n)})};
   nf&&(m.querySelector('[data-m=all]').onclick=async()=>{closeModal();shareOut({title:n.title,text:noteText(n),files:await noteFiles(n)})});
   m.querySelector('[data-m=json]').onclick=async()=>{closeModal();const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);const blobs=[];for(const f of n.files||[]){const r=await getOne('blobs',f.id);if(r)blobs.push({id:r.id,blob:await b64(r.blob),thumb:r.thumb?await b64(r.thumb):null})}
     const out={app:'classeur',v:2,partial:true,date:new Date().toISOString(),items:[b,t,n].filter(Boolean),blobs};
@@ -1152,7 +1153,6 @@ function shareBinderBox(b){const ts=tabsOf(b.id);const ns=notes.filter(n=>ts.som
   <p class="meta">La personne qui reçoit le fichier l'ouvre avec ⋮ › Restaurer une sauvegarde › Fusionner : le classeur s'ajoute aux siens, avec les photos et PDF.</p>
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;
-  m.querySelector('[data-m=txt]').onclick=()=>{closeModal();shareOut({title:b.name,text:`${b.name}\n`+ts.map(t=>`\n${t.name}\n`+notesOf(t.id).map(n=>`- ${n.title||'Sans titre'}${n.body?' : '+n.body.replace(/\s+/g,' ').slice(0,120):''}`).join('\n')).join('\n')})};
   m.querySelector('[data-m=file]').onclick=async()=>{closeModal();toast('Préparation du classeur…');const out=await buildBackup(b.id);shareOut({title:b.name,files:[new File([JSON.stringify(out)],APPNAME+' - classeur '+safeName(b.name)+'.json',{type:'application/json'})]})}})}
 
 /* ---------- Raccourcis (liens directs #c-… classeur, #f-… fiche) ---------- */
