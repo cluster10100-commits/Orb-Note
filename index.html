@@ -227,6 +227,7 @@ select.btn{padding-right:10px;max-width:100%}
 .crumbs button{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:14px;display:flex;align-items:center;gap:5px;padding:4px 2px}.crumbs button:disabled{opacity:1}.crumbs svg{width:18px;height:18px}.crumbs>span{color:var(--soft)}
 .crumbs .chome{font-size:21px;line-height:1;padding:2px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px;margin:6px 0 18px}
+.tile .dupb{z-index:4;right:8px;top:50px;bottom:auto;font-size:12px;padding:1px 8px}
 .tile{position:relative;aspect-ratio:1;border:0;padding:0;background:none;color:#fff;text-align:left;border-radius:14px;overflow:hidden}
 .fback{position:absolute;inset:0;background:var(--c);border-radius:14px}
 .fsheet{position:absolute;left:18%;right:14%;top:9%;height:40%;background:#fff;border-radius:6px 6px 0 0;box-shadow:4px -3px 0 #ffffffaa;overflow:hidden}.fsheet img{width:100%;height:auto;display:block}
@@ -535,8 +536,10 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned&&!noteHidden(n)).
 
 function firstFile(list){for(const n of list.slice().sort((a,b)=>b.updated-a.updated))for(const f of n.files||[])if(/^image\/|pdf/.test(f.type||''))return f;return null}
 function flashTile(sel){const el=document.querySelector('.tiles '+sel);if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1800)}
-function tileHTML(attrs,name,count,color,list,pen,lock){const f=LS.get('pvContent',false)?firstFile(list):null;const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(f.id)}">`):'';
-  return `<button class="tile" ${attrs} style="--c:${esc(color)}"><span class="fback"></span>${pv?`<span class="fsheet">${pv}</span>`:''}<span class="ffront"><small>${count}</small><b>${esc(name)}${lock?'<i class="lk">'+LOCKI+'</i>':''}</b></span>${pen?`<i class="tdots" role="button" aria-label="Plus d'options" title="Plus d'options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></i><i class="tpen" role="button" aria-label="Personnaliser" title="Personnaliser">${penSvg('#fff')}</i>`:''}</button>`}
+function tileHTML(attrs,name,count,color,list,pen,lock,dup){const f=LS.get('pvContent',false)?firstFile(list):null;const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(f.id)}">`):'';
+  return `<button class="tile" ${attrs} style="--c:${esc(color)}"><span class="fback"></span>${pv?`<span class="fsheet">${pv}</span>`:''}<span class="ffront"><small>${count}</small><b>${esc(name)}${lock?'<i class="lk">'+LOCKI+'</i>':''}</b></span>${pen?`<i class="tdots" role="button" aria-label="Plus d'options" title="Plus d'options"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></i><i class="tpen" role="button" aria-label="Personnaliser" title="Personnaliser">${penSvg('#fff')}</i>`:''}${dup&&dup.n?`<span class="dupb" ${dup.a} title="Doublons" aria-label="${dup.n} doublon${dup.n>1?'s':''}">⧉ ${dup.n}</span>`:''}</button>`}
+/* Doublons d'un onglet ou d'un sous-dossier (comparés à tout le classeur) */
+function dupMark(bid,keep,a){const n=dupsIn(bid).reduce((k,g)=>k+(g.some(({n})=>keep(n))?g.filter(({n})=>keep(n)).length:0),0);return n?{n,a:`data-dups="${esc(bid)}" ${a}`}:null}
 function crumbs(b,t,x){return `<nav class="crumbs"><button data-act="home" class="chome" aria-label="Accueil">🏠</button>${b?`<span>›</span><button data-act="crumbB">${esc(b.name)}</button>`:''}${t?`<span>›</span><button data-act="crumbT" style="color:${esc(t.color)}">${I.folder}${esc(t.name)}</button>`:''}${x?`<span>›</span><button disabled>${I.folder}${esc(x.name)}</button>`:''}</nav>`}
 const DOCICO={pdf:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4h17l9 9v31H12z" fill="#fff" fill-opacity=".92"/><path d="M29 4v9h9"/><path d="M18 22h14M18 28h14M18 34h9"/></svg>',img:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="4" fill="#fff" fill-opacity=".92"/><circle cx="17" cy="19" r="4"/><path d="M6 34l11-10 8 7 6-5 11 9"/></svg>',txt:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4h17l9 9v31H12z" fill="#fff" fill-opacity=".92"/><path d="M29 4v9h9M18 22h14M18 28h14M18 34h9"/></svg>'};
 function prettyPv(n,f){const t=byId(tabs,n.tabId);const k=!f?'txt':f.type.startsWith('image/')?'img':f.type==='application/pdf'?'pdf':'txt';const lab=k==='pdf'?'PDF':k==='img'?'Photo':f?(f.name.split('.').pop()||'').toUpperCase():'Note';
@@ -551,14 +554,14 @@ function docGrid(list){if(!list.length)return '';const by=new Map();for(const n 
 function bigHead(name,sub,act,color,penLabel){return `<div class="bighead"><h1>${esc(name)}</h1><p>${sub}</p><div class="bhact">${act?`<button class="pen" data-act="${act}" aria-label="${esc(penLabel)}" title="${esc(penLabel)}">${penSvg(esc(color))}</button>`:''}<button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div></div>`}
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
   app.innerHTML=`${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
-  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id),1,hasLock(x))).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
+  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id),1,hasLock(x),dupMark(x.binderId,n=>n.tabId===x.id,`data-dt="${esc(x.id)}"`))).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
   ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}`}
 function renderTab(app){const t=byId(tabs,S.tabId);if(!t){S.view=S.binderId?'binder':'home';return render()}const b=byId(binders,t.binderId);const ns=notesOf(t.id),ss=subsOf(t),cur=curSub(t),x=cur&&ss.find(y=>y.id===cur);
   if(x){const list=ns.filter(n=>n.subId===x.id);
     app.innerHTML=`${bigHead(x.name,`${list.length} document${list.length>1?'s':''}`,null)}${crumbs(b,t,x)}${docGrid(list)}${addDoc(!list.length)}`;return}
   const loose=looseOf(t,ns);
   app.innerHTML=`${bigHead(t.name,`${ss.length?`${ss.length} sous-dossier${ss.length>1?'s':''}, `:''}${ns.length} document${ns.length>1?'s':''}`,null)}${crumbs(b,t)}
-  <div class="tiles">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,y.color||t.color,l,1,hasLock(y))}).join('')}<button class="tile add" data-act="newSub"><span class="fback"></span><span class="ffront"><em>+</em><small>Sous-dossier</small></span></button></div>
+  <div class="tiles">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,y.color||t.color,l,1,hasLock(y),dupMark(t.binderId,n=>n.tabId===t.id&&n.subId===y.id,`data-dt="${esc(t.id)}" data-ds="${esc(y.id)}"`))}).join('')}<button class="tile add" data-act="newSub"><span class="fback"></span><span class="ffront"><em>+</em><small>Sous-dossier</small></span></button></div>
   ${docGrid(loose)}${addDoc(!loose.length&&!ss.length)}`}
 function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
 const mainName=t=>t.mainName||'Général';
@@ -698,7 +701,7 @@ function removeFile(n,f){n.files=(n.files||[]).filter(x=>x!==f);del('blobs',f.id
 function phoneWhere(n,f){if(!AND)return '';const root=(AND.folderName&&AND.folderName())||'';let h='';
   if(f.saved&&root)h+=`<small class="dupp">📁 Téléphone : ${esc(root+'/'+notePath(n))}</small>`;else h+=`<small class="dupp">📁 Téléphone : pas de copie, seulement dans l'appli</small>`;
   if(f.origPath)h+=`<small class="dupp">📄 Original : ${esc(f.origPath.replace(/^\/storage\/emulated\/0\//,''))}</small>`;return h}
-function dupBox(bid){const b=byId(binders,bid);const gs=dupsIn(bid);
+function dupBox(bid,keep){const b=byId(binders,bid);const all=dupsIn(bid);const gs=keep?all.filter(g=>g.some(({n})=>keep(n))):all;if(keep&&!gs.length&&all.length)return dupBox(bid,null);
   if(!gs.length){closeModal();toast('Plus aucun doublon dans « '+(b?b.name:'')+' »');render();return}
   const sz=f=>f.size?(f.size>1048576?(f.size/1048576).toFixed(1)+' Mo':Math.max(1,Math.round(f.size/1024))+' Ko'):'';
   modal(`<h3>⧉ Doublons dans « ${esc(b?b.name:'')} »</h3><p class="meta">Documents identiques rangés plusieurs fois dans « ${esc(b?b.name:'')} ». Les autres classeurs ne sont pas pris en compte. Comparez, puis supprimez les exemplaires en trop.</p>
@@ -709,10 +712,10 @@ function dupBox(bid){const b=byId(binders,bid);const gs=dupsIn(bid);
     m.querySelectorAll('[data-th]').forEach(async d=>{try{const id=d.dataset.th,ty=d.dataset.ty;let u='';
       if(/^image\//.test(ty))u=await blobUrl(id);else if(/pdf/.test(ty))u=await ensurePdfThumb(id);
       if(u)d.innerHTML=`<img src="${u}" alt="">`;else d.textContent=/pdf/.test(ty)?'PDF':'Fichier'}catch(e){}});
-    m.querySelectorAll('[data-dv]').forEach(x=>x.onclick=()=>{const {f}=at(x.dataset.dv);closeModal();openViewer(f.id,()=>dupBox(bid))});
+    m.querySelectorAll('[data-dv]').forEach(x=>x.onclick=()=>{const {f}=at(x.dataset.dv);closeModal();openViewer(f.id,()=>dupBox(bid,keep))});
     m.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const {n,f}=at(x.dataset.dd);
-      if((n.files||[]).length>1){confirmBox(`Retirer ce document de la fiche « ${n.title||'Sans titre'} » (${placeOf(n)}) ?`,()=>{removeFile(n,f);dupBox(bid)})}
-      else deleteAsk(n,()=>dupBox(bid))})})}
+      if((n.files||[]).length>1){confirmBox(`Retirer ce document de la fiche « ${n.title||'Sans titre'} » (${placeOf(n)}) ?`,()=>{removeFile(n,f);dupBox(bid,keep)})}
+      else deleteAsk(n,()=>dupBox(bid,keep))})})}
 function binderMenu(id){const b=byId(binders,id);if(!b)return;
   modal(`<div id="bprev">${binderCard(b,'bprev')}</div><div class="icorow"><button class="btn" data-m="short" aria-label="Raccourci sur l'écran d'accueil" title="Raccourci sur l'écran d'accueil">${I.phone}</button><button class="btn" data-m="share" aria-label="Partager" title="Partager">${I.share}</button><button class="btn${hasLock(b)?' on':''}" data-m="lock" aria-label="Verrou" title="Verrou">${b.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=share]').onclick=()=>shareBinderBox(b);m.querySelector('[data-m=lock]').onclick=()=>lockBox(b,b.name,()=>save(b));m.querySelector('[data-m=short]').onclick=()=>shortcutBox('c',b.id);
@@ -898,7 +901,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='55';
+const WEBV='56';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1004,7 +1007,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
   if(el.dataset.rnote){const n=byId(notes,el.dataset.rnote);if(n)openNoteReader(n);return}
   if(el.dataset.open){const n=byId(notes,el.dataset.open);S.lastTab=n.tabId;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId});return}
   if(el.dataset.binder){const b=byId(binders,el.dataset.binder);withPin(b,b&&b.name,()=>go('binder',{binderId:el.dataset.binder,tabId:el.dataset.gotab||null}));return}
-  if(el.dataset.dups){dupBox(el.dataset.dups);return}
+  if(el.dataset.dups){const dt=el.dataset.dt,ds=el.dataset.ds;dupBox(el.dataset.dups,dt?n=>n.tabId===dt&&(!ds||n.subId===ds):null);return}
   if(el.dataset.sub!==undefined){const v=el.dataset.sub||null;if(S.view==='tab'&&v){const t=byId(tabs,S.tabId),x=t&&subsOf(t).find(y=>y.id===v);withPin(x,x&&x.name,()=>go('tab',{sub:v,subTab:S.tabId}));return}if(S.view==='tab'&&!v&&stack.length&&stack[stack.length-1].view==='tab'&&!stack[stack.length-1].sub){back();return}S.sub=v;render();return}
   if(el.dataset.tab){const t=byId(tabs,el.dataset.tab);withPin(t,t&&t.name,()=>{S.lastTab=el.dataset.tab;go('tab',{tabId:el.dataset.tab,sub:null,subTab:el.dataset.tab})});return}
   if(el.dataset.scope!==undefined){S.scope=el.dataset.scope||null;render();return}
