@@ -170,8 +170,8 @@ select.btn{padding-right:10px;max-width:100%}
 
 .bwrap{position:relative}
 .bwrap .binder{width:100%}
-.bedit{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:12px;border:0;background:#ffffff2e;color:#fff;display:grid;place-items:center}
-.bedit svg{width:19px;height:19px}
+.bedit,.bdots{position:absolute;top:6px;width:40px;height:40px;border:0;background:none;color:#fff;display:grid;place-items:center;padding:0}.bedit{right:6px}.bdots{right:44px}.bdots svg{width:20px;height:20px}
+.bedit svg{width:24px;height:24px}
 .bico{width:34px;height:34px;color:#fff;opacity:.95;margin-bottom:6px}
 .binder.s-stripes{background:repeating-linear-gradient(135deg,var(--c) 0 14px,color-mix(in srgb,var(--c) 82%,#fff) 14px 28px)}
 .binder.s-dots{background:radial-gradient(color-mix(in srgb,var(--c) 70%,#fff) 2px,transparent 2.5px) 0 0/16px 16px,var(--c)}
@@ -192,7 +192,7 @@ select.btn{padding-right:10px;max-width:100%}
 .styles{display:flex;gap:8px;flex-wrap:wrap}
 .styles button{width:64px;height:46px;border-radius:10px;border:3px solid transparent;color:#fff;font-size:12px}
 .styles button.on{border-color:var(--ink)}
-.bprev{max-width:180px;margin:6px 0 4px;pointer-events:none}
+.bprev{width:190px;margin:0 auto 6px;pointer-events:none}
 
 .hrow2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 4px 10px}
 .hrow2 h2{margin:0}
@@ -200,7 +200,7 @@ select.btn{padding-right:10px;max-width:100%}
 .binders.reorder .bwrap{touch-action:none;cursor:grab;animation:wig .35s ease-in-out infinite alternate}
 .binders.reorder .bwrap:nth-child(2n){animation-delay:.17s}
 .binders.reorder .binder{pointer-events:none}
-.binders.reorder .bedit{display:none}
+.binders.reorder .bedit,.binders.reorder .bdots{display:none}
 .binders.reorder .add{display:none}
 .grip{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:12px;background:#ffffff40;color:#fff;display:grid;place-items:center;pointer-events:none}
 .grip svg{width:20px;height:20px}
@@ -516,7 +516,7 @@ function render(){const app=$('#app');try{const n=S.view==='note'&&byId(notes,S.
 function backupBanner(){const every=LS.get('every',7),last=LS.get('lastBackup',0),ch=LS.get('changes',0);if(!every||!ch||!notes.length)return '';if(last&&Date.now()-last<every*864e5)return '';
   return `<div class="list" style="padding:12px 14px;margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--accent)"><span style="flex:1;min-width:12em"><b>Pensez à sauvegarder</b><br><span class="meta">Dernière sauvegarde : ${ago(last)} · ${ch} modification${ch>1?'s':''} depuis</span></span><button class="btn pri" data-act="backup">Sauvegarder</button></div>`}
 function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.updated-a.updated);const recent=notes.filter(n=>!n.noRecent).sort((a,b)=>b.updated-a.updated).slice(0,6);const hiddenN=notes.filter(n=>n.noRecent).length;
-  app.innerHTML=`${apkBanner()}${backupBanner()}<button class="reader" data-act="readPdf">${I.book}<span><b>Lecteur PDF : ouvrir un document</b><small>Sans publicité, sans le ranger. Vous pourrez l'imprimer ou le ranger ensuite.</small></span></button><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bedit" data-bedit="${esc(b.id)}" aria-label="Modifier l'apparence de ${esc(b.name)}">${I.edit}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
+  app.innerHTML=`${apkBanner()}${backupBanner()}<button class="reader" data-act="readPdf">${I.book}<span><b>Lecteur PDF : ouvrir un document</b><small>Sans publicité, sans le ranger. Vous pourrez l'imprimer ou le ranger ensuite.</small></span></button><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bdots" data-bdots="${esc(b.id)}" aria-label="Options de ${esc(b.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button><button class="bedit" data-bedit="${esc(b.id)}" aria-label="Personnaliser ${esc(b.name)}">${penSvg('#fff')}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
   ${pinned.length?`<h2>Épinglées</h2><div class="list">${pinned.map(n=>cardHTML(n,[],true)).join('')}</div>`:''}
   <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>`<div class="swipe" data-swipe="${esc(n.id)}">${cardHTML(n,[],true)}</div>`).join(''):`<div class="empty">${notes.length?'Rien à afficher ici.':'Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.'}</div>`}</div>
   <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}</p>${hiddenN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" data-act="unhideRecent" style="color:var(--accent);font-size:14px">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button></p>`:''}<p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}<div style="height:90px"></div>`}
@@ -632,24 +632,25 @@ function dupBox(bid){const b=byId(binders,bid);const gs=dupsIn(bid);
     m.querySelectorAll('[data-dd]').forEach(x=>x.onclick=()=>{const {n,f}=at(x.dataset.dd);
       if((n.files||[]).length>1){confirmBox(`Retirer ce document de la fiche « ${n.title||'Sans titre'} » (${placeOf(n)}) ?`,()=>{removeFile(n,f);dupBox(bid)})}
       else deleteAsk(n,()=>dupBox(bid))})})}
+function binderMenu(id){const b=byId(binders,id);if(!b)return;
+  modal(`<div id="bprev">${binderCard(b,'bprev')}</div><div class="icorow"><button class="btn" data-m="short" aria-label="Raccourci sur l'écran d'accueil" title="Raccourci sur l'écran d'accueil">${I.phone}</button><button class="btn" data-m="share" aria-label="Partager" title="Partager">${I.share}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=share]').onclick=()=>shareBinderBox(b);m.querySelector('[data-m=short]').onclick=()=>shortcutBox('c',b.id);
+  m.querySelector('[data-m=del]').onclick=()=>{const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})}})}
 function binderLook(b){const st={name:b.name,color:b.color,icon:b.icon||'aucun',style:b.style||'plein'};const sorted=[...binders].sort((x,y)=>x.order-y.order);const pos=sorted.indexOf(b);
   const draw=()=>{const m=$('#mbox');m.querySelector('#bprev').innerHTML=binderCard({...b,...st,name:st.name||'…'},'bprev');
     m.querySelectorAll('.sw').forEach(z=>z.classList.toggle('on',z.dataset.c===st.color));m.querySelectorAll('[data-ic]').forEach(z=>z.classList.toggle('on',z.dataset.ic===st.icon));m.querySelectorAll('[data-st]').forEach(z=>z.classList.toggle('on',z.dataset.st===st.style))};
-  modal(`<h3>Apparence du classeur</h3><div id="bprev"></div><form><label for="nm">Nom</label><input type="text" id="nm" value="${esc(b.name)}" maxlength="60" required data-nofocus>
+  modal(`<div id="bprev"></div><form><label for="nm">Nom</label><input type="text" id="nm" value="${esc(b.name)}" maxlength="60" required data-nofocus>
   <label>Couleur</label><div class="swatches">${COLORS.map(x=>`<button type="button" class="sw" style="--c:${x}" data-c="${x}" aria-label="Couleur ${x}"></button>`).join('')}</div>
   <label>Icône</label><div class="icons">${Object.keys(ICONS).map(k=>`<button type="button" data-ic="${k}" aria-label="${k}">${k==='aucun'?'—':icoSvg(k)}</button>`).join('')}</div>
   <label>Motif</label><div class="styles">${STYLES.map(([k,l])=>`<button type="button" class="binder s-${k}" style="--c:${esc(st.color)};min-height:0;padding:0;border-radius:10px;display:grid;place-items:center" data-st="${k}">${l}</button>`).join('')}</div>
   <label>Position à l'accueil</label><div class="bar" style="margin:0"><button type="button" class="btn" data-mv="-1" ${pos?'':'disabled'}>← Avant</button><button type="button" class="btn" data-mv="1" ${pos<sorted.length-1?'':'disabled'}>Après →</button></div>
-  <div class="mrow"><button type="button" class="btn" data-m="short">${I.phone}Raccourci</button><button type="button" class="btn" data-m="share">${I.share}Partager</button><button type="button" class="btn dan" data-m="del">${I.trash}Supprimer</button><button type="button" class="btn" data-m="no">Annuler</button><button class="btn pri">Enregistrer</button></div></form>`,m=>{
+  <div class="mrow"><button type="button" class="btn" data-m="no">Annuler</button><button class="btn pri">Enregistrer</button></div></form>`,m=>{
     m.querySelector('#nm').oninput=e=>{st.name=e.target.value;draw()};
     m.querySelectorAll('.sw').forEach(z=>z.onclick=()=>{st.color=z.dataset.c;m.querySelectorAll('[data-st]').forEach(y=>y.style.setProperty('--c',st.color));draw()});
     m.querySelectorAll('[data-ic]').forEach(z=>z.onclick=()=>{st.icon=z.dataset.ic;draw()});
     m.querySelectorAll('[data-st]').forEach(z=>z.onclick=()=>{st.style=z.dataset.st;draw()});
     m.querySelectorAll('[data-mv]').forEach(z=>z.onclick=()=>{const j=pos+ +z.dataset.mv;[sorted[pos],sorted[j]]=[sorted[j],sorted[pos]];sorted.forEach((x,k)=>{x.order=k;save(x)});render();closeModal();toast('Classeur déplacé')});
     m.querySelector('[data-m=no]').onclick=closeModal;
-    m.querySelector('[data-m=share]').onclick=()=>shareBinderBox(b);
-    m.querySelector('[data-m=short]').onclick=()=>shortcutBox('c',b.id);
-    m.querySelector('[data-m=del]').onclick=()=>{const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})};
     m.querySelector('form').onsubmit=e=>{e.preventDefault();const v=st.name.trim();if(!v)return;Object.assign(b,{name:v,color:st.color,icon:st.icon==='aucun'?'':st.icon,style:st.style});save(b);index.clear();closeModal();render();toast('Classeur modifié')};
     draw()})}
 /* ---------- Navigation (bouton retour Android) ---------- */
@@ -1023,12 +1024,12 @@ $('#selbtn').onclick=()=>{$('#selbtn').hidden=true;openBubble(S.binderId,selWord
    c.classList.add('bdragsrc');drag={k:key(c),src:c,g,dx:x-r.left,dy:y-r.top,over:null};swallow=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}toast(drag.k[0]==='b'?'Glissez sur un autre classeur pour l\'y ranger':drag.k[0]==='t'?'Glissez sur un autre onglet, ou sur 🏠 en haut pour en faire un classeur':'Glissez sur « '+((byId(binders,S.binderId)||{}).name||'')+' » ou sur 🏠 en haut')};
  const move=(x,y)=>{if(!drag)return;drag.g.style.left=(x-drag.dx)+'px';drag.g.style.top=(y-drag.dy)+'px';const t=target(x,y);if(t!==drag.over){drag.over&&drag.over.classList.remove('bdrop');drag.over=t;t&&t.classList.add('bdrop')}};
  const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;setTimeout(()=>swallow=false,350);const d=drag;drag=null;d.g.remove();d.src.classList.remove('bdragsrc');if(d.over){d.over.classList.remove('bdrop');const id=d.k.slice(2);if(d.k[0]==='b')mergeBinder(byId(binders,id),byId(binders,d.over.dataset.binder));else if(d.k[0]==='t'){if(d.over.dataset.act==='home')tabToBinder(byId(tabs,id));else mergeTab(byId(tabs,id),byId(tabs,d.over.dataset.tab))}else{const t=byId(tabs,S.tabId),x=t&&subsOf(t).find(y=>y.id===id);if(d.over.dataset.act==='home')subToBinder(t,x);else promoteSub(t,x)}}};
- document.addEventListener('touchstart',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""])');if(!c||e.touches.length>1)return;if(e.target.closest('.dupb,.bedit'))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(c,sx,sy),500)},{passive:true});
+ document.addEventListener('touchstart',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""])');if(!c||e.touches.length>1)return;if(e.target.closest('.dupb,.bedit,.bdots'))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(c,sx,sy),500)},{passive:true});
  document.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();move(t.clientX,t.clientY);return}if(lp&&Math.hypot(t.clientX-sx,t.clientY-sy)>10){clearTimeout(lp);lp=null}},{passive:false});
  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
- document.addEventListener('mousedown',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""])');if(!c||e.target.closest('.dupb,.bedit'))return;sx=e.clientX;sy=e.clientY;lp=setTimeout(()=>start(c,sx,sy),500)});
+ document.addEventListener('mousedown',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab],.tiles [data-sub]:not([data-sub=""])');if(!c||e.target.closest('.dupb,.bedit,.bdots'))return;sx=e.clientX;sy=e.clientY;lp=setTimeout(()=>start(c,sx,sy),500)});
  document.addEventListener('mousemove',e=>{if(drag)move(e.clientX,e.clientY);else if(lp&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(lp);lp=null}});document.addEventListener('mouseup',end);
- document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault();return}const pn=e.target.closest('.tiles .tpen,.tiles .tdots');if(!pn)return;e.stopPropagation();e.preventDefault();const tl=pn.closest('.tile');const dots=pn.classList.contains('tdots');
+ document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault();return}const bd=e.target.closest('.bdots');if(bd){e.stopPropagation();e.preventDefault();binderMenu(bd.dataset.bdots);return}const pn=e.target.closest('.tiles .tpen,.tiles .tdots');if(!pn)return;e.stopPropagation();e.preventDefault();const tl=pn.closest('.tile');const dots=pn.classList.contains('tdots');
    if(tl.dataset.tab)(dots?tabMenu:manageTab)(tl.dataset.tab);else if(tl.dataset.sub){const t=byId(tabs,S.tabId);const x=t&&subsOf(t).find(y=>y.id===tl.dataset.sub);if(x)(dots?subMenu:subEditor)(t,x)}},true);document.addEventListener('contextmenu',e=>{if(e.target.closest('.binders,.tiles'))e.preventDefault()})}
 function mergeBinderAsk(a,b){if(!a||!b)return;const ts=tabsOf(a.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
   modal(`<h3>Ranger « ${esc(a.name)} » dans « ${esc(b.name)} » ?</h3><p>« ${esc(a.name)} » deviendra un <b>onglet</b> de « ${esc(b.name)} »${ts.length?`, et ses ${ts.length} onglet${ts.length>1?'s':''} (${ts.map(t=>esc(t.name)).join(', ')}) deviendront des <b>sous-dossiers</b>`:''}.</p><p class="meta">${k} document${k>1?'s':''} déplacé${k>1?'s':''}. Rien n'est supprimé${AND&&AND.deleteCopyAt?' ; les dossiers du téléphone suivent':''}.</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger</button></div>`,m=>{
