@@ -114,7 +114,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .chips.subs{margin:10px -4px 8px;padding:0 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips.subs>.chip{flex:none;white-space:nowrap}.chip.add{border-style:dashed;color:var(--soft)}.chip svg{width:15px;height:15px;vertical-align:-2px}
 .subh{display:flex;align-items:center;gap:6px;width:100%;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--c) 10%,var(--paper));padding:8px 14px;font-weight:700;font-size:14px;text-align:left;color:var(--ink)}
 .subh small{color:var(--soft);font-weight:600}.subh span{margin-left:auto;color:var(--soft)}.subempty{padding:8px 14px}
-.fab{position:fixed;left:max(18px,calc(50vw - 362px));bottom:22px;width:60px;height:60px;padding:0;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px -8px #ff5a36aa;z-index:6}
+.fab{position:fixed;left:max(18px,calc(50vw - 362px));bottom:22px;width:60px;height:60px;padding:0;border-radius:50%;border:2.5px solid #ff5a36;background:#ff5a3626;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;box-shadow:0 0 18px -4px #ff5a3680;z-index:6}
 .fab svg{width:28px;height:28px}
 .crumb{display:flex;align-items:center;gap:4px;color:var(--soft);font-size:14px;margin:0 0 4px}
 .crumb button{border:0;background:none;color:inherit;padding:8px 4px;font-weight:600}
@@ -391,7 +391,8 @@ select.btn{padding-right:10px;max-width:100%}
 .ftxt textarea{flex:1;border:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:1.45;padding:8px 10px;outline:none}
 .fimg{flex:1;min-height:0;border:0;padding:0;background:color-mix(in srgb,var(--ink) 4%,transparent);display:flex;align-items:center;justify-content:center}
 .fimg img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.frs{position:absolute;right:0;bottom:0;width:30px;height:30px;touch-action:none;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#ff5a36 50%);border-bottom-right-radius:9px;opacity:.85}
+.frs{position:absolute;right:0;bottom:0;width:30px;height:30px;touch-action:none;cursor:nwse-resize;background:none}
+.frs::after{content:'';position:absolute;right:4px;bottom:4px;width:13px;height:13px;border-right:2px solid #ff6a48;border-bottom:2px solid #ff6a48;border-bottom-right-radius:6px;opacity:.85}
 .ptools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.ptools .btn{padding:7px 12px;font-size:13.5px;min-height:38px}
 .bpage{display:block!important;position:relative;margin:0 auto 24px;grid-template-columns:none}
 .bsheet{position:absolute;left:0;right:0;background:var(--paper);border-radius:6px;box-shadow:0 2px 14px #0003,0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
@@ -440,7 +441,7 @@ select.btn{padding-right:10px;max-width:100%}
   <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des documents</label><button type="button" class="qgo" id="qgo">Chercher</button></div>
 </header>
 <main id="app"></main>
-<button class="fab" id="fab" aria-label="Nouveau classeur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabl" hidden></span></button>
+<button class="fab" id="fab" aria-label="Nouveau classeur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabl" hidden></span></button>
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
 <div id="printArea" aria-hidden="true"></div>
@@ -1112,7 +1113,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='67';
+const WEBV='68';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
