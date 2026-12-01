@@ -1141,7 +1141,6 @@ function shareNoteBox(n){if(!n)return;const nf=(n.files||[]).length;
   <button class="btn" data-m="json">${I.edit}La fiche à importer dans Orb Note</button></div>
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;
-  m.querySelector('[data-m=txt]').onclick=()=>{closeModal();shareOut({title:n.title,text:noteText(n)})};
   nf&&(m.querySelector('[data-m=all]').onclick=async()=>{closeModal();shareOut({title:n.title,text:noteText(n),files:await noteFiles(n)})});
   m.querySelector('[data-m=json]').onclick=async()=>{closeModal();const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);const blobs=[];for(const f of n.files||[]){const r=await getOne('blobs',f.id);if(r)blobs.push({id:r.id,blob:await b64(r.blob),thumb:r.thumb?await b64(r.thumb):null})}
     const out={app:'classeur',v:2,partial:true,date:new Date().toISOString(),items:[b,t,n].filter(Boolean),blobs};
@@ -1149,8 +1148,7 @@ function shareNoteBox(n){if(!n)return;const nf=(n.files||[]).length;
 function shareBinderBox(b){const ts=tabsOf(b.id);const ns=notes.filter(n=>ts.some(t=>t.id===n.tabId));
   modal(`<h3>Partager le classeur « ${esc(b.name)} »</h3><p class="meta">${ns.length} fiche${ns.length>1?'s':''} dans ${ts.length} onglet${ts.length>1?'s':''}.${inFrame?" Dans cet aperçu, le texte est copié et le fichier est enregistré.":''}</p>
   <div class="bar" style="flex-direction:column;align-items:stretch">
-  <button class="btn" data-m="file">${I.clip}Le classeur complet (fichier à importer dans Orb Note)</button>
-  <button class="btn" data-m="txt">${I.share}Le sommaire en texte</button></div>
+  <button class="btn" data-m="file">${I.clip}Le classeur complet (fichier à importer dans Orb Note)</button></div>
   <p class="meta">La personne qui reçoit le fichier l'ouvre avec ⋮ › Restaurer une sauvegarde › Fusionner : le classeur s'ajoute aux siens, avec les photos et PDF.</p>
   <div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;
