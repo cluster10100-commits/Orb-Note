@@ -782,7 +782,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='33';
+const WEBV='34';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -997,17 +997,18 @@ $('#selbtn').onclick=()=>{$('#selbtn').hidden=true;openBubble(S.binderId,selWord
 
 /* Appui long sur un classeur : le glisser dans un autre classeur */
 {let lp=null,drag=null,sx=0,sy=0,swallow=false;
- const target=(x,y)=>{const el=document.elementFromPoint(x,y);const c=el&&el.closest('.binders [data-binder]');return c&&drag&&c.dataset.binder!==drag.id?c:null};
+ const key=c=>c.dataset.binder?'b:'+c.dataset.binder:'t:'+c.dataset.tab;
+ const target=(x,y)=>{if(!drag)return null;const el=document.elementFromPoint(x,y);const c=el&&el.closest(drag.k[0]==='b'?'.binders [data-binder]':'.tiles [data-tab]');return c&&key(c)!==drag.k?c:null};
  const start=(c,x,y)=>{const r=c.getBoundingClientRect();const g=c.cloneNode(true);g.classList.add('bghost');Object.assign(g.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});document.body.appendChild(g);
-   c.classList.add('bdragsrc');drag={id:c.dataset.binder,src:c,g,dx:x-r.left,dy:y-r.top,over:null};swallow=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}toast('Glissez sur un autre classeur pour l\'y ranger')};
+   c.classList.add('bdragsrc');drag={k:key(c),src:c,g,dx:x-r.left,dy:y-r.top,over:null};swallow=true;try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}toast(drag.k[0]==='b'?'Glissez sur un autre classeur pour l\'y ranger':'Glissez sur un autre onglet pour l\'y ranger')};
  const move=(x,y)=>{if(!drag)return;drag.g.style.left=(x-drag.dx)+'px';drag.g.style.top=(y-drag.dy)+'px';const t=target(x,y);if(t!==drag.over){drag.over&&drag.over.classList.remove('bdrop');drag.over=t;t&&t.classList.add('bdrop')}};
- const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;setTimeout(()=>swallow=false,350);const d=drag;drag=null;d.g.remove();d.src.classList.remove('bdragsrc');if(d.over){d.over.classList.remove('bdrop');mergeBinder(byId(binders,d.id),byId(binders,d.over.dataset.binder))}};
- document.addEventListener('touchstart',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder]');if(!c||e.touches.length>1)return;if(e.target.closest('.dupb,.bedit'))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(c,sx,sy),500)},{passive:true});
+ const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;setTimeout(()=>swallow=false,350);const d=drag;drag=null;d.g.remove();d.src.classList.remove('bdragsrc');if(d.over){d.over.classList.remove('bdrop');const id=d.k.slice(2);if(d.k[0]==='b')mergeBinder(byId(binders,id),byId(binders,d.over.dataset.binder));else mergeTab(byId(tabs,id),byId(tabs,d.over.dataset.tab))}};
+ document.addEventListener('touchstart',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab]');if(!c||e.touches.length>1)return;if(e.target.closest('.dupb,.bedit'))return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(c,sx,sy),500)},{passive:true});
  document.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();move(t.clientX,t.clientY);return}if(lp&&Math.hypot(t.clientX-sx,t.clientY-sy)>10){clearTimeout(lp);lp=null}},{passive:false});
  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
- document.addEventListener('mousedown',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder]');if(!c||e.target.closest('.dupb,.bedit'))return;sx=e.clientX;sy=e.clientY;lp=setTimeout(()=>start(c,sx,sy),500)});
+ document.addEventListener('mousedown',e=>{const c=e.target.closest('.binders:not(.reorder) [data-binder],.tiles [data-tab]');if(!c||e.target.closest('.dupb,.bedit'))return;sx=e.clientX;sy=e.clientY;lp=setTimeout(()=>start(c,sx,sy),500)});
  document.addEventListener('mousemove',e=>{if(drag)move(e.clientX,e.clientY);else if(lp&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(lp);lp=null}});document.addEventListener('mouseup',end);
- document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);document.addEventListener('contextmenu',e=>{if(e.target.closest('.binders'))e.preventDefault()})}
+ document.addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);document.addEventListener('contextmenu',e=>{if(e.target.closest('.binders,.tiles'))e.preventDefault()})}
 function mergeBinderAsk(a,b){if(!a||!b)return;const ts=tabsOf(a.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
   modal(`<h3>Ranger « ${esc(a.name)} » dans « ${esc(b.name)} » ?</h3><p>« ${esc(a.name)} » deviendra un <b>onglet</b> de « ${esc(b.name)} »${ts.length?`, et ses ${ts.length} onglet${ts.length>1?'s':''} (${ts.map(t=>esc(t.name)).join(', ')}) deviendront des <b>sous-dossiers</b>`:''}.</p><p class="meta">${k} document${k>1?'s':''} déplacé${k>1?'s':''}. Rien n'est supprimé${AND&&AND.deleteCopyAt?' ; les dossiers du téléphone suivent':''}.</p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Ranger</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>{closeModal();mergeBinder(a,b)}})}
@@ -1020,6 +1021,13 @@ async function mergeBinder(a,b){if(!a||!b)return;const ts=tabsOf(a.id);const lis
     tabs=tabs.filter(z=>z!==t);del('items',t.id)}
   save(T);binders=binders.filter(z=>z!==a);del('items',a.id);binders.sort((x,y)=>x.order-y.order).forEach((z,i)=>{z.order=i;save(z)});index.clear();render();
   toast(`« ${a.name} » rangé dans « ${b.name} »`,'Annuler',()=>undoMerge(snap,T,list));await refile(list,before)}
+async function mergeTab(a,b){if(!a||!b||a===b)return;const list=notes.filter(n=>n.tabId===a.id);const before=snapPaths(list);
+  const snap={a:{...a,subs:subsOf(a).map(x=>({...x}))},ns:list.map(n=>[n,n.tabId,n.subId]),bsubs:subsOf(b).map(x=>({...x})),order:tabsOf(a.binderId).map(z=>[z,z.order])};
+  const subFor=name=>{let x=subsOf(b).find(y=>norm(y.name)===norm(name));if(!x){x={id:uid(),name};b.subs=[...subsOf(b),x]}return x};const base=subFor(a.name);
+  for(const n of list){const y=n.subId&&subsOf(a).find(z=>z.id===n.subId);const x=y?subFor(a.name+' › '+y.name):base;n.tabId=b.id;n.subId=x.id;save(n)}
+  save(b);tabs=tabs.filter(z=>z!==a);del('items',a.id);tabsOf(a.binderId).forEach((z,i)=>{z.order=i;save(z)});index.clear();render();
+  toast(`« ${a.name} » rangé dans « ${b.name} »`,'Annuler',async()=>{const bf=snapPaths(list);const t={...snap.a};tabs.push(t);save(t);for(const [z,o] of snap.order){z.order=o;save(z)}b.subs=snap.bsubs;save(b);
+    for(const [n,tid,sid] of snap.ns){n.tabId=tid;if(sid)n.subId=sid;else delete n.subId;save(n)}index.clear();render();toast(`« ${t.name} » remis comme avant`);await refile(list,bf)});await refile(list,before)}
 async function undoMerge(snap,T,list){const before=snapPaths(list);const a=snap.a;binders.push(a);save(a);for(const [z,o] of snap.order){z.order=o;save(z)}
   for(const t of snap.ts){tabs.push(t);save(t)}for(const [n,tid,sid] of snap.ns){n.tabId=tid;if(sid)n.subId=sid;else delete n.subId;save(n)}
   tabs=tabs.filter(z=>z!==T);del('items',T.id);index.clear();render();toast(`« ${a.name} » remis comme avant`);await refile(list,before)}
