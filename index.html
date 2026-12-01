@@ -1040,7 +1040,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
   else if(a==='moveNote'){onFlush&&onFlush();moveNoteBox(byId(notes,S.noteId))}
   else if(a==='pin'){const n=byId(notes,S.noteId);n.pinned=!n.pinned;save(n);render()}
   else if(a==='delNote'){deleteAsk(byId(notes,S.noteId),back)}});
-$('#q').addEventListener('focus',()=>{if(!S.q)S.scope=(S.view==='binder'||S.view==='tab'||S.view==='note')?S.binderId:null});
+/* La barre du haut cherche toujours dans tous les classeurs (on peut ensuite restreindre avec les puces) */
+$('#q').addEventListener('focus',()=>{if(!S.q)S.scope=null});
 let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;render()},120)});
 $('#qclear').onclick=()=>{setQ('');$('#q').focus()};
 $('#back').onclick=()=>{if(stack.length&&!S.q){try{history.back();return}catch(e){}}back()};
