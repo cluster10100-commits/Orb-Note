@@ -412,7 +412,8 @@ select.btn{padding-right:10px;max-width:100%}
 .bpdel svg{width:16px;height:16px}.bpdel:active{opacity:1;color:#ff6a48}
 .bpdoc{display:flex;flex-direction:column;border-radius:12px;background:var(--paper);box-shadow:0 2px 10px #0003,0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
 .bpdv{flex:1;min-height:0;border:0;padding:0;background:color-mix(in srgb,var(--ink) 5%,transparent);display:flex;align-items:center;justify-content:center;overflow:hidden}
-.bpdv img{width:100%;height:100%;object-fit:cover;display:block}.bpdf{font-weight:800;font-size:13px;color:#fff;background:var(--accent);border-radius:8px;padding:10px 12px}
+.bpdv img{width:100%;height:100%;object-fit:contain;display:block}
+.bpdoc .bprs{z-index:3;width:26px;height:26px}.bpdf{font-weight:800;font-size:13px;color:#fff;background:var(--accent);border-radius:8px;padding:10px 12px}
 .bpdoc small{font-size:11px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
 .bpdx{position:absolute;top:4px;right:4px;width:24px;height:24px;border:0;border-radius:50%;background:#0007;color:#fff;font-size:11px;display:grid;place-items:center;padding:0}
 .pmenu{position:fixed;z-index:60;display:flex;gap:4px;padding:5px;border-radius:14px;background:#2b1f3df2;box-shadow:0 0 0 1px #ff7a5a33,0 10px 30px #0006,0 0 20px -6px #ff5a3666;animation:pmin .15s ease-out}
@@ -635,7 +636,7 @@ function bpageHTML(b,ts){const pg=bpageSync(b,ts);const ap=$('#app'),cs=getCompu
   <div class="tiles bpage" id="bpage" style="--k:${k};width:${W}px;height:${n*PH*k+(n-1)*14}px">
   ${Array.from({length:n},(_,i)=>`<div class="bsheet" style="top:${i*(PH*k+14)}px;height:${PH*k}px"><textarea class="bptxt" data-pi="${i}" aria-label="Texte de la page ${i+1}" >${esc((pg.ptext||[])[i]||'')}</textarea>${n>1?`<button class="bpdel" data-pdel="${i}" aria-label="Supprimer la page ${i+1}" title="Supprimer la page">${I.trash}</button>`:''}<span class="bpnum">${i+1}</span></div>`).join('')}
   <div class="bguide gv" hidden></div><div class="bguide gh" hidden></div>
-  ${(pg.docs||[]).map(d=>`<div class="bptab bpdoc" data-did="${esc(d.id)}" style="${bpBox(d,k)}"><button class="bpdv" data-dopen="${esc(d.id)}" aria-label="Ouvrir ${esc(d.name)}">${d.type.startsWith('image/')?`<img alt="" data-blob="${esc(d.fid)}" data-thumb="1">`:d.type==='application/pdf'?`<img alt="" data-pdf="${esc(d.fid)}">`:`<span class="bpdf">${esc((d.name.match(/\.([a-z0-9]{1,5})$/i)||['','FICHIER'])[1].toUpperCase())}</span>`}</button><small>${esc(d.name)}</small><button class="bpdx" data-dx="${esc(d.id)}" aria-label="Retirer de la page">✕</button></div>`).join('')}
+  ${(pg.docs||[]).map(d=>`<div class="bptab bpdoc" data-did="${esc(d.id)}" style="${bpBox(d,k)}"><button class="bpdv" data-dopen="${esc(d.id)}" aria-label="Ouvrir ${esc(d.name)}">${d.type.startsWith('image/')?`<img alt="" data-blob="${esc(d.fid)}" data-thumb="1">`:d.type==='application/pdf'?`<img alt="" data-pdf="${esc(d.fid)}">`:`<span class="bpdf">${esc((d.name.match(/\.([a-z0-9]{1,5})$/i)||['','FICHIER'])[1].toUpperCase())}</span>`}</button><small>${esc(d.name)}</small><button class="bpdx" data-dx="${esc(d.id)}" aria-label="Retirer de la page">✕</button><span class="frs bprs" aria-label="Agrandir ou réduire"></span></div>`).join('')}
   ${ts.map(t=>{const p=pg.pos[t.id];return `<div class="bptab" data-pid="${esc(t.id)}" style="${bpBox({x:p.x,y:p.y,w:PT_,h:PT_},k)}">${tabTile(t)}</div>`}).join('')}</div>`}
 const bpY=(y,k)=>y*k+Math.floor(y/PH)*14;
 function bpBox(q,k){return `left:${q.x*k}px;top:${bpY(q.y,k)}px;width:${q.w*k}px;height:${q.h*k}px`}
@@ -656,6 +657,16 @@ function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parse
     if(!on.length&&!txt&&!nd){go();return}
     confirmBox(`Supprimer la page ${i+1} ?${txt?' Son texte sera effacé.':''}${on.length?` ${on.length>1?'Ses '+on.length+' onglets seront replacés':'Son onglet sera replacé'} sur une autre page.`:''}${nd?` ${nd>1?nd+' documents seront retirés':'1 document sera retiré'}.`:''}`,go)});
   el.querySelectorAll('[data-dopen]').forEach(x=>x.onclick=async()=>{const d=(pg.docs||[]).find(z=>z.id===x.dataset.dopen);if(!d)return;const r=await getOne('blobs',d.fid);if(!r){toast('Fichier introuvable');return}openTemp(new File([r.blob],d.name,{type:d.type}))});
+  /* agrandir / réduire un document : coin orange, ou pincement à deux doigts */
+  el.querySelectorAll('.bpdoc').forEach(w=>{const d=(pg.docs||[]).find(z=>z.id===w.dataset.did);if(!d)return;const fit=()=>{const pi=Math.floor(d.y/PH);d.w=Math.max(120,Math.min(PW-d.x,d.w));d.h=Math.max(120,Math.min(pi*PH+PH-d.y,d.h));w.style.cssText=bpBox(d,k)};
+    const h=w.querySelector('.bprs');h.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);const sx=e.clientX,sy=e.clientY,o={w:d.w,h:d.h};w.classList.add('bpdrag');
+      const mv=ev=>{d.w=o.w+(ev.clientX-sx)/k;d.h=o.h+(ev.clientY-sy)/k;fit()};
+      const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);w.classList.remove('bpdrag');d.w=Math.round(d.w);d.h=Math.round(d.h);save(b)};
+      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)});
+    let pz=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+    w.addEventListener('touchstart',e=>{if(e.touches.length===2){clearTimeout(lp);lp=null;pz={d0:dist(e.touches),w:d.w,h:d.h};w.classList.add('bpdrag')}},{passive:true});
+    w.addEventListener('touchmove',e=>{if(!pz||e.touches.length<2)return;e.preventDefault();const r=dist(e.touches)/pz.d0;d.w=pz.w*r;d.h=pz.h*r;fit()},{passive:false});
+    w.addEventListener('touchend',e=>{if(pz&&e.touches.length<2){pz=null;w.classList.remove('bpdrag');d.w=Math.round(d.w);d.h=Math.round(d.h);swallow=true;setTimeout(()=>swallow=false,350);save(b)}})});
   el.querySelectorAll('[data-dx]').forEach(x=>x.onclick=()=>{const d=(pg.docs||[]).find(z=>z.id===x.dataset.dx);if(!d)return;confirmBox(`Retirer « ${d.name} » de la page ?`,()=>{pg.docs=pg.docs.filter(z=>z!==d);del('blobs',d.fid);save(b);render()})});
   el.querySelectorAll('.bptxt').forEach(x=>x.addEventListener('contextmenu',e=>{e.preventDefault();const r=el.getBoundingClientRect();const pi=+x.dataset.pi;
     const ux=Math.max(0,Math.min(PW-300,(e.clientX-r.left)/k-150)),uy=pi*PH+Math.max(0,Math.min(PH-360,(e.clientY-x.getBoundingClientRect().top)/k-60));pageMenu(b,e.clientX,e.clientY,ux,uy)}));
@@ -681,10 +692,10 @@ function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parse
   const end=()=>{clearTimeout(lp);lp=null;if(!drag)return;const d=drag;drag=null;swallow=true;setTimeout(()=>swallow=false,350);d.w.classList.remove('bpdrag');el.classList.remove('dragging');gv.hidden=gh.hidden=true;const p=d.p;p.x=Math.round(p.x);p.y=Math.round(p.y);
     flush();const g=grow(p.y+sizeOf(p).h);save(b);if(g)render()};
   el.querySelectorAll('.bptab').forEach(w=>{
-    w.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.tdots,.tpen,.dupb,.bpdx'))return;const t=e.touches[0];const x0=t.clientX,y0=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(w,x0,y0),450);w._x0=x0;w._y0=y0},{passive:true});
+    w.addEventListener('touchstart',e=>{if(e.touches.length>1||e.target.closest('.tdots,.tpen,.dupb,.bpdx,.bprs'))return;const t=e.touches[0];const x0=t.clientX,y0=t.clientY;clearTimeout(lp);lp=setTimeout(()=>start(w,x0,y0),450);w._x0=x0;w._y0=y0},{passive:true});
     w.addEventListener('touchmove',e=>{const t=e.touches[0];if(drag){e.preventDefault();move(t.clientX,t.clientY);return}if(lp&&Math.hypot(t.clientX-w._x0,t.clientY-w._y0)>10){clearTimeout(lp);lp=null}},{passive:false});
     w.addEventListener('touchend',end);w.addEventListener('touchcancel',end);
-    w.addEventListener('mousedown',e=>{if(e.target.closest('.tdots,.tpen,.dupb,.bpdx')||e.button)return;const x0=e.clientX,y0=e.clientY;lp=setTimeout(()=>start(w,x0,y0),450);
+    w.addEventListener('mousedown',e=>{if(e.target.closest('.tdots,.tpen,.dupb,.bpdx,.bprs')||e.button)return;const x0=e.clientX,y0=e.clientY;lp=setTimeout(()=>start(w,x0,y0),450);
       const mm=ev=>{if(drag)move(ev.clientX,ev.clientY);else if(lp&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){clearTimeout(lp);lp=null}};
       const mu=()=>{document.removeEventListener('mousemove',mm);document.removeEventListener('mouseup',mu);end()};document.addEventListener('mousemove',mm);document.addEventListener('mouseup',mu)});
     w.addEventListener('click',e=>{if(swallow){e.stopPropagation();e.preventDefault();swallow=false}},true);
@@ -1101,7 +1112,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='66';
+const WEBV='67';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
