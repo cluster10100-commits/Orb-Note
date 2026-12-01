@@ -92,6 +92,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .scr label{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}.scr input{width:22px;height:22px;flex:none;margin-top:2px}
 .scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
 .scr.done{opacity:.6}.scok{width:22px;flex:none;text-align:center;color:#2ea86b;font-weight:800}.scr .btn{min-height:38px;padding:6px 12px}
+.zv{position:fixed;inset:0;z-index:90;background:#111;display:flex;flex-direction:column;color:#fff}.zvbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#000c}.zvbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.zvx{border:0;background:#ffffff22;color:#fff;width:44px;height:44px;border-radius:12px;font-size:20px}.zvport{flex:1;overflow:hidden;position:relative;touch-action:none}.zvc{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}.zvpg{display:block;width:100%;height:auto;margin:0 0 8px;background:#fff}.zvload{padding:30px;text-align:center;opacity:.8}.zvhint{margin:0;padding:6px;text-align:center;font-size:12px;opacity:.6}
 .scv{flex-basis:100%}.scv img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
 .dupb{position:absolute;right:14px;bottom:14px;background:#0006;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;line-height:1.6}
 .dupg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.dupg small{color:var(--soft)}
@@ -658,6 +659,7 @@ const stack=[];
 function go(view,patch={}){S.reorder=false;stack.push({view:S.view,binderId:S.binderId,tabId:S.tabId,noteId:S.noteId,sub:S.sub,subTab:S.subTab});Object.assign(S,{view},patch);try{history.pushState({d:stack.length},'')}catch(e){}render();window.scrollTo(0,0)}
 function back(){if(S.q){setQ('');return}const p=stack.pop();if(p)Object.assign(S,p);else S.view='home';cleanupEmpty();render()}
 window.addEventListener('popstate',()=>{
+  if(ZVskip){ZVskip=false;return}if(ZV){closeZoom(true);return}
   if($('#modal').classList.contains('open')){closeModal();return}
   if(!$('#viewer').hidden){userCloseViewer();return}
   if(!$('#bpanel').hidden){$('#bpanel').hidden=true;B.open=false;drawBub();return}
@@ -812,7 +814,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='44';
+const WEBV='45';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1344,12 +1346,42 @@ function browseResults(t,x,all,total,filt,dir){
     m.querySelectorAll('[data-dir]').forEach(c=>c.onclick=()=>browseResults(t,x,all,total,fi.value,c.dataset.dir));
     m.querySelector('[data-m=no]').onclick=()=>{closeModal();finishBrowse(t,x)};
     m.querySelector('[data-m=sys]').onclick=()=>{closeModal();$('#pickFile').click()};
-    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>previewRow(m,all,+b.dataset.v,b));
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(all[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});
     m.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const st=$('#scstat');m.querySelectorAll('button').forEach(z=>z.disabled=true);const f=all[+b.dataset.r];if(st)st.innerHTML='<b>Rangement…</b> '+esc(f.name);
       await fileOne(t,x,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('Rangé dans « '+(x?x.name:t.name)+' »')})})}
 function finishBrowse(t,x){const n=scanInto&&byId(notes,scanInto);scanInto=null;
   if(n&&!n.title&&!n.body&&!(n.files||[]).length){notes=notes.filter(y=>y!==n);del('items',n.id)}
   if(n){S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null}render()}
+/* Aperçu plein écran avec zoom (pincer, double-toucher) et déplacement libre */
+let ZV=null,ZVskip=false;
+function closeZoom(fromPop){if(!ZV)return;ZV.el.remove();ZV=null;if(!fromPop){ZVskip=true;try{history.back()}catch(e){ZVskip=false}}}
+async function zoomView(f,onRange){closeZoom(true);
+  const el=document.createElement('div');el.className='zv';el.innerHTML=`<div class="zvbar"><button class="zvx" aria-label="Fermer">✕</button><b>${esc(f.name)}</b>${onRange?'<button class="btn pri zvr">Ranger</button>':''}</div><div class="zvport"><div class="zvc"><p class="zvload">Chargement…</p></div></div><p class="zvhint">Pincez ou touchez deux fois pour zoomer</p>`;
+  document.body.appendChild(el);ZV={el};try{history.pushState({zv:1},'')}catch(e){}
+  el.querySelector('.zvx').onclick=()=>closeZoom();const rb=el.querySelector('.zvr');rb&&(rb.onclick=()=>{closeZoom();onRange()});
+  const port=el.querySelector('.zvport'),c=el.querySelector('.zvc');
+  try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);if(!ZV||ZV.el!==el)return;
+    if(file.type==='application/pdf'){const doc=await openPdf('zv'+f.path,file);c.innerHTML='';const W=Math.min(2000,Math.round(port.clientWidth*Math.min(3,(window.devicePixelRatio||1)*1.6)));
+      for(let p=1;p<=Math.min(doc.numPages,30);p++){const cv=await renderPage(doc,p,W);if(!ZV||ZV.el!==el)return;cv.className='zvpg';c.appendChild(cv)}}
+    else{c.innerHTML=`<img class="zvpg" src="${URL.createObjectURL(file)}" alt="">`}}catch(e){c.innerHTML='<p class="zvload">Aperçu impossible</p>';return}
+  let s=1,x=0,y=0;const apply=()=>{const pw=port.clientWidth,ph=port.clientHeight,cw=pw*s,ch=c.offsetHeight*s;
+    x=cw<=pw?(pw-cw)/2:Math.min(0,Math.max(pw-cw,x));y=ch<=ph?Math.max(0,Math.min(y,0)):Math.min(0,Math.max(ph-ch,y));c.style.transform=`translate(${x}px,${y}px) scale(${s})`};
+  const zoomAt=(ns,px,py)=>{ns=Math.max(1,Math.min(6,ns));x=px-(px-x)*ns/s;y=py-(py-y)*ns/s;s=ns;apply()};apply();
+  const pt=e=>{const r=port.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  let t0=null,lastTap=0;
+  port.addEventListener('touchstart',e=>{e.preventDefault();const ts=[...e.touches].map(pt);
+    if(ts.length===1){const now=Date.now();if(now-lastTap<300){zoomAt(s>1.2?1:2.5,ts[0][0],ts[0][1]);lastTap=0;t0=null;return}lastTap=now}
+    t0={ts,s,x,y}},{passive:false});
+  port.addEventListener('touchmove',e=>{e.preventDefault();if(!t0)return;const ts=[...e.touches].map(pt);
+    if(ts.length>=2&&t0.ts.length>=2){const d0=Math.hypot(t0.ts[0][0]-t0.ts[1][0],t0.ts[0][1]-t0.ts[1][1]),d1=Math.hypot(ts[0][0]-ts[1][0],ts[0][1]-ts[1][1]);
+      const m0=[(t0.ts[0][0]+t0.ts[1][0])/2,(t0.ts[0][1]+t0.ts[1][1])/2],m1=[(ts[0][0]+ts[1][0])/2,(ts[0][1]+ts[1][1])/2];
+      const ns=Math.max(1,Math.min(6,t0.s*d1/d0));s=ns;x=m1[0]-(m0[0]-t0.x)*ns/t0.s;y=m1[1]-(m0[1]-t0.y)*ns/t0.s;apply()}
+    else if(ts.length===1){if(t0.ts.length!==1){t0={ts,s,x,y};return}x=t0.x+ts[0][0]-t0.ts[0][0];y=t0.y+ts[0][1]-t0.ts[0][1];apply()}},{passive:false});
+  port.addEventListener('touchend',e=>{const ts=[...e.touches].map(pt);t0=ts.length?{ts,s,x,y}:null});
+  port.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey){const[px,py]=pt(e);zoomAt(s*Math.exp(-e.deltaY/200),px,py)}else{x-=e.deltaX;y-=e.deltaY;apply()}},{passive:false});
+  let md=null;port.addEventListener('mousedown',e=>{md={cx:e.clientX,cy:e.clientY,x,y}});window.addEventListener('mousemove',e=>{if(md&&ZV&&ZV.el===el){x=md.x+e.clientX-md.cx;y=md.y+e.clientY-md.cy;apply()}});window.addEventListener('mouseup',()=>md=null);
+  port.addEventListener('dblclick',e=>{const[px,py]=pt(e);zoomAt(s>1.2?1:2.5,px,py)});
+  ZV.zoomAt=zoomAt;ZV.state=()=>({s,x,y})}
 async function previewRow(m,list,i,b){const box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;b.textContent='Voir';return}box.hidden=false;b.textContent='Masquer';box.textContent='Chargement…';
   try{const f=list[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
     if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
@@ -1374,10 +1406,7 @@ function scanResults(t,x,found,total,q){
     m.querySelectorAll('.scr input').forEach(c=>c.onchange=upd);upd();
     const all=m.querySelector('[data-m=all]');all&&(all.onclick=()=>{m.querySelectorAll('.scr input').forEach(c=>c.checked=true);upd()});
     const mv=()=>{const c=m.querySelector('#scmv');return !!(c&&c.checked)};
-    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.v,box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;b.textContent='Voir';return}box.hidden=false;b.textContent='Masquer';box.textContent='Chargement…';
-      try{const f=found[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
-        if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
-        box.innerHTML=`<img src="${url}" alt="">`}catch(e){box.textContent='Aperçu impossible'}});
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(found[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});
     m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>fileScanned(t,x,found,[found[+b.dataset.r]],mv(),total,q));
     okb&&(okb.onclick=()=>fileScanned(t,x,found,[...m.querySelectorAll('.scr input:checked')].map(c=>found[+c.dataset.i]),mv(),total,q))})}
 async function fileScanned(t,x,found,pick,mv,total,q){const st=$('#scstat');$('#mbox').querySelectorAll('button').forEach(b=>b.disabled=true);
