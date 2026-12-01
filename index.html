@@ -210,15 +210,22 @@ select.btn{padding-right:10px;max-width:100%}
 
 .rowfix{display:flex;align-items:center;gap:2px}.rowfix>.tabs,.rowfix>.chips{flex:1;min-width:0}.rowfix.sub{margin:10px 0 8px}.rowfix.sub>.chips{margin:0 -4px 0 0}
 .pen{flex:none;width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0;margin-left:-6px}.pen svg{width:28px;height:28px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0 16px}
-.tiles.few{grid-template-columns:repeat(auto-fill,minmax(110px,150px))}
-.tile{display:flex;flex-direction:column;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--paper);color:var(--ink);text-align:left;box-shadow:0 1px 0 var(--line),0 6px 16px -10px #0006;border-top:6px solid var(--c,var(--accent))}
-.tpv{display:grid;place-items:center;aspect-ratio:4/3;background:color-mix(in srgb,var(--c,#888) 14%,var(--paper));overflow:hidden}
-.tpv img{width:100%;height:100%;object-fit:cover;object-position:top}.tico{color:var(--c,var(--soft));font-size:40px;font-weight:300;line-height:1}.tico svg{width:44px;height:44px}
-.tnm{display:flex;flex-direction:column;padding:8px 12px 10px;min-width:0}.tnm b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tnm small{color:var(--soft);font-size:12px}
-.tile.add{border:2px dashed var(--line);box-shadow:none;background:transparent;--c:var(--soft)}.tile.add .tpv{background:transparent}
-.tabhead{display:flex;align-items:center;gap:6px;margin:6px 0 4px;border-bottom:4px solid var(--c);padding-bottom:6px}.tabhead h1{flex:1;min-width:0;margin:0;font-size:26px;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tabhead .up{border:0;background:none;color:var(--soft);font:inherit;font-size:20px;padding:0}.tabhead h1>span{color:var(--soft);font-size:20px}
+.bighead{text-align:center;padding:26px 0 6px;position:relative}.bighead h1{margin:0;font-size:32px;line-height:1.15;overflow-wrap:anywhere}.bighead p{margin:6px 0 0;color:var(--soft)}
+.bhact{display:flex;justify-content:flex-end;gap:4px;margin-top:10px}.bhact .pen{margin:0}
+.crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin:8px 0 14px}
+.crumbs button{border:0;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:14px;display:flex;align-items:center;gap:5px;padding:4px 2px}.crumbs button:disabled{opacity:1}.crumbs svg{width:18px;height:18px}.crumbs>span{color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px;margin:6px 0 18px}
+.tile{position:relative;aspect-ratio:1;border:0;padding:0;background:none;color:#fff;text-align:left;border-radius:14px;overflow:hidden}
+.fback{position:absolute;inset:0;background:var(--c);border-radius:14px}
+.fsheet{position:absolute;left:18%;right:14%;top:9%;height:40%;background:#fff;border-radius:6px 6px 0 0;box-shadow:4px -3px 0 #ffffffaa;overflow:hidden}.fsheet img{width:100%;height:auto;display:block}
+.ffront{position:absolute;left:0;right:0;bottom:0;top:30%;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 55%,#333) ,color-mix(in srgb,var(--c) 70%,#111));clip-path:polygon(0 12%,40% 12%,50% 0,100% 0,100% 100%,0 100%);border-radius:0 0 14px 14px;display:flex;flex-direction:column;justify-content:space-between;padding:16% 10% 9%}
+.ffront small{font-size:12px;opacity:.8}.ffront b{font-size:14px;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile.add .fback{background:transparent;border:2px dashed color-mix(in srgb,var(--soft) 55%,transparent)}.tile.add .ffront{background:transparent;clip-path:none;color:var(--soft);top:0;align-items:center;justify-content:center;gap:2px;padding:0}.tile.add em{font-style:normal;font-size:38px;font-weight:300;line-height:1}.tile.add small{font-size:13px;opacity:1}
+.yr{font-size:15px;margin:18px 4px 8px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.dtile{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}.dtile>b{font-size:14px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dtile>small{color:var(--soft);font-size:12px}
+.dpv{position:relative;width:100%;aspect-ratio:1;border:0;padding:0;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 1px 0 var(--line),0 6px 14px -10px #0007}.dpv img{width:100%;height:100%;object-fit:cover;object-position:top}
+.dtx{display:block;padding:10px;color:#333;font-size:12px;text-align:left;line-height:1.35;height:100%;overflow:hidden}.dpin{position:absolute;top:6px;right:6px;color:var(--accent)}.dpin svg{width:18px;height:18px}
 .adddoc{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 24px);margin:10px 12px;min-height:56px;border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:14px;background:transparent;color:var(--soft);font-size:15px}
 .adddoc svg{width:26px;height:26px}
 .adddoc:hover,.adddoc:focus-visible{color:var(--ink);border-color:var(--c)}
@@ -504,20 +511,26 @@ function renderHome(app){const pinned=notes.filter(n=>n.pinned).sort((a,b)=>b.up
   <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}</p>${hiddenN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" data-act="unhideRecent" style="color:var(--accent);font-size:14px">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button></p>`:''}<p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}<div style="height:90px"></div>`}
 
 function firstFile(list){for(const n of list.slice().sort((a,b)=>b.updated-a.updated))for(const f of n.files||[])if(/^image\/|pdf/.test(f.type||''))return f;return null}
-function tileHTML(attrs,name,count,color,list,icon){const f=firstFile(list);const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(f.id)}">`):`<span class="tico">${icon||I.folder}</span>`;
-  return `<button class="tile" ${attrs} style="--c:${esc(color)}"><span class="tpv">${pv}</span><span class="tnm"><b>${esc(name)}</b><small>${count} document${count>1?'s':''}</small></span></button>`}
-function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);
-  app.innerHTML=`<div class="crumb"><button data-act="home">Classeurs</button>›</div><div style="display:flex;align-items:center;gap:8px"><h1 style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(b.name)}</h1><button class="btn" data-act="bubble" aria-label="Ouvrir la bulle de recherche" style="flex:none">${I.bub}Bulle</button></div>
-  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id))).join('')}<button class="tile add" data-act="newTab"><span class="tpv"><span class="tico">+</span></span><span class="tnm"><b>Nouvel onglet</b></span></button></div>
+function tileHTML(attrs,name,count,color,list){const f=firstFile(list);const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:`<img alt="" data-pdf="${esc(f.id)}">`):'';
+  return `<button class="tile" ${attrs} style="--c:${esc(color)}"><span class="fback"></span><span class="fsheet">${pv}</span><span class="ffront"><small>${count}</small><b>${esc(name)}</b></span></button>`}
+function crumbs(b,t,x){return `<nav class="crumbs"><button data-act="home" aria-label="Accueil"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 7.5V21h-6v-6H9v6H3V10.5z"/></svg></button>${b?`<span>›</span><button data-act="crumbB">${esc(b.name)}</button>`:''}${t?`<span>›</span><button data-act="crumbT" style="color:${esc(t.color)}">${I.folder}${esc(t.name)}</button>`:''}${x?`<span>›</span><button disabled>${I.folder}${esc(x.name)}</button>`:''}</nav>`}
+function docTile(n){const f=(n.files||[])[0];const pv=f?(f.type.startsWith('image/')?`<img alt="" data-blob="${esc(f.id)}" data-thumb="1">`:f.type==='application/pdf'?`<img alt="" data-pdf="${esc(f.id)}">`:`<span class="dtx">${esc(f.name)}</span>`):`<span class="dtx">${esc((n.body||'').slice(0,160))}</span>`;
+  const title=n.title||(f&&f.name.replace(/\.[a-z0-9]+$/i,''))||'Sans titre';
+  return `<div class="dtile"><button class="dpv" ${f?`data-view="${esc(f.id)}"`:`data-rnote="${esc(n.id)}"`} aria-label="Ouvrir ${esc(title)}">${pv}${(n.files||[]).length>1?`<small class="vcount">${n.files.length}</small>`:''}${n.pinned?`<span class="dpin">${I.pin}</span>`:''}</button><b>${esc(title)}</b><small>${fmtDate(n.updated)}</small></div>`}
+function docGrid(list){if(!list.length)return '';const by=new Map();for(const n of list.slice().sort((a,b)=>b.updated-a.updated)){const y=new Date(n.updated).getFullYear();if(!by.has(y))by.set(y,[]);by.get(y).push(n)}
+  return [...by].map(([y,l])=>`<h2 class="yr">${y}</h2><div class="dgrid">${l.map(docTile).join('')}</div>`).join('')}
+function bigHead(name,sub,act,color,penLabel){return `<div class="bighead"><h1>${esc(name)}</h1><p>${sub}</p><div class="bhact">${act?`<button class="pen" data-act="${act}" aria-label="${esc(penLabel)}" title="${esc(penLabel)}">${penSvg(esc(color))}</button>`:''}<button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div></div>`}
+function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
+  app.innerHTML=`${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
+  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id))).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
   ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}`}
-function renderTab(app){const t=byId(tabs,S.tabId);if(!t){S.view=S.binderId?'binder':'home';return render()}const ns=notesOf(t.id),ss=subsOf(t),cur=curSub(t),x=cur&&ss.find(y=>y.id===cur);
+function renderTab(app){const t=byId(tabs,S.tabId);if(!t){S.view=S.binderId?'binder':'home';return render()}const b=byId(binders,t.binderId);const ns=notesOf(t.id),ss=subsOf(t),cur=curSub(t),x=cur&&ss.find(y=>y.id===cur);
   if(x){const list=ns.filter(n=>n.subId===x.id);
-    app.innerHTML=`<div class="tabhead" style="--c:${esc(t.color)}"><button class="pen" data-act="editSub" aria-label="Modifier le sous-dossier « ${esc(x.name)} »" title="Modifier le sous-dossier">${penSvg(esc(t.color))}</button><h1><button class="up" data-sub="">${esc(t.name)}</button><span>›</span>${esc(x.name)}</h1><button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div>
-    <div class="sheet" style="--c:${esc(t.color)}">${list.length?list.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(true)}</div>`;return}
+    app.innerHTML=`${bigHead(x.name,`${list.length} document${list.length>1?'s':''}`,'editSub',t.color,'Modifier le sous-dossier')}${crumbs(b,t,x)}${docGrid(list)}${addDoc(!list.length)}`;return}
   const loose=looseOf(t,ns);
-  app.innerHTML=`<div class="tabhead" style="--c:${esc(t.color)}"><button class="pen" data-act="editBinder" aria-label="Modifier l'onglet « ${esc(t.name)} »" title="Modifier l'onglet">${penSvg(esc(t.color))}</button><h1>${esc(t.name)}</h1><button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div>
-  <div class="tiles ${ss.length?'':'few'}">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,t.color,l)}).join('')}<button class="tile add" data-act="newSub"><span class="tpv"><span class="tico">+</span></span><span class="tnm"><b>Sous-dossier</b></span></button></div>
-  <div class="sheet" style="--c:${esc(t.color)}">${loose.length?loose.map(n=>cardHTML(n)).join('')+addDoc(false):addDoc(!ss.length)}</div>`}
+  app.innerHTML=`${bigHead(t.name,`${ss.length?`${ss.length} sous-dossier${ss.length>1?'s':''}, `:''}${ns.length} document${ns.length>1?'s':''}`,'editBinder',t.color,"Modifier l'onglet")}${crumbs(b,t)}
+  <div class="tiles">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,t.color,l)}).join('')}<button class="tile add" data-act="newSub"><span class="fback"></span><span class="ffront"><em>+</em><small>Sous-dossier</small></span></button></div>
+  ${docGrid(loose)}${addDoc(!loose.length&&!ss.length)}`}
 function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
 const mainName=t=>t.mainName||'Général';
 function looseOf(t,ns){const known=new Set(subsOf(t).map(x=>x.id));return ns.filter(n=>!known.has(n.subId))}
@@ -755,7 +768,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='30';
+const WEBV='31';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -849,13 +862,14 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[data-dups],[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
   if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
     deleteAsk(n,render);return}
   if(el.dataset.dl){const n=noteOfFile(el.dataset.dl);const f=n&&n.files.find(x=>x.id===el.dataset.dl);if(f)downloadFile(f.id,null,f.name);return}
   if(el.dataset.fsize){LS.set('fsize',el.dataset.fsize);render();return}
   if(el.dataset.view){openViewer(el.dataset.view);return}
   if(el.dataset.bedit){binderLook(byId(binders,el.dataset.bedit));return}
+  if(el.dataset.rnote){const n=byId(notes,el.dataset.rnote);if(n)openNoteReader(n);return}
   if(el.dataset.open){const n=byId(notes,el.dataset.open);S.lastTab=n.tabId;const t=byId(tabs,n.tabId);setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId});return}
   if(el.dataset.binder){go('binder',{binderId:el.dataset.binder,tabId:el.dataset.gotab||null});return}
   if(el.dataset.dups){dupBox(el.dataset.dups);return}
@@ -866,6 +880,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-dups],[da
   if(el.dataset.search){setQ(el.dataset.search);return}
   if(el.dataset.rmfile){const n=byId(notes,S.noteId);const id=el.dataset.rmfile;confirmBox('Retirer cette pièce jointe ?',()=>{n.files=n.files.filter(f=>f.id!==id);del('blobs',id);n.updated=Date.now();save(n);render()});return}
   const a=el.dataset.act;
+  if(a==='crumbB'){S.view='binder';S.sub=null;render();window.scrollTo(0,0);return}
+  if(a==='crumbT'){S.view='tab';S.sub=null;render();window.scrollTo(0,0);return}
   if(a==='home'){onFlush&&onFlush();onFlush=null;stack.length=0;S.view='home';S.reorder=false;S.q='';$('#q').value='';cleanupEmpty();render();window.scrollTo(0,0)}
   else if(a==='newBinder')nameBox('Nouveau classeur','',COLORS[binders.length%COLORS.length],(v,c)=>{const b={id:uid(),kind:'binder',name:v,color:c,order:binders.length,created:Date.now()};binders.push(b);save(b);const t={id:uid(),kind:'tab',binderId:b.id,name:'Général',color:COLORS[(binders.length+3)%COLORS.length],order:0};tabs.push(t);save(t);go('binder',{binderId:b.id,tabId:t.id})});
   else if(a==='scanNote'){const n=byId(notes,S.noteId);if(!n)return;const t=byId(tabs,n.tabId);if(!t)return;const x=subOf(n);
@@ -1062,7 +1078,7 @@ const V={zoom:1,id:null,token:0,file:null,blob:null,temp:false};
 const pathPart=x=>String(x||'').replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim().slice(0,50);
 function notePath(n){if(!n)return '';const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),sb=subOf(n);return [b&&b.name,t&&t.name,sb&&sb.name].map(pathPart).filter(Boolean).join('/')}
 const noteOfFile=fid=>notes.find(x=>(x.files||[]).some(f=>f.id===fid));
-async function vBlob(){if(V.blob)return V.blob;const r=await getOne('blobs',V.id);return r?r.blob:null}
+async function vBlob(){if(V.blob)return V.blob;if(!V.id)return null;const r=await getOne('blobs',V.id);return r?r.blob:null}
 async function showViewer(){V.zoom=1;$('#vname').textContent=V.file.name;$('#viewer').hidden=false;try{history.pushState({v:1},'')}catch(e){}
   $('#vedit').innerHTML=(V.temp?I.book:I.edit)+`<span>${V.temp?'Ranger':'Modifier'}</span>`;V.savedTemp=V.temp?V.savedTemp:0;drawDl();$('#vedit').setAttribute('aria-label',V.temp?'Ranger dans un classeur':'Modifier la fiche');$('#vedit').title=V.temp?'Ranger':'Modifier';drawVfoot();
   const o=$('#vopen');o.hidden=true;if(!inFrame){const b=await vBlob();if(b){if(o._u)URL.revokeObjectURL(o._u);o._u=URL.createObjectURL(b);o.href=o._u}}await drawViewer()}
