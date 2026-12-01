@@ -548,14 +548,14 @@ function docGrid(list){if(!list.length)return '';const by=new Map();for(const n 
 function bigHead(name,sub,act,color,penLabel){return `<div class="bighead"><h1>${esc(name)}</h1><p>${sub}</p><div class="bhact">${act?`<button class="pen" data-act="${act}" aria-label="${esc(penLabel)}" title="${esc(penLabel)}">${penSvg(esc(color))}</button>`:''}<button class="ib" data-act="bubble" aria-label="Bulle de recherche">${I.bub}</button></div></div>`}
 function renderBinder(app){const b=byId(binders,S.binderId);if(!b){S.view='home';return render()}const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;
   app.innerHTML=`${bigHead(b.name,`${ts.length} onglet${ts.length>1?'s':''}, ${k} document${k>1?'s':''}`,'',b.color,'')}${crumbs(b)}
-  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id),1,x.pinH)).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
+  <div class="tiles">${ts.map(x=>tileHTML(`data-tab="${esc(x.id)}"`,x.name,notesOf(x.id).length,x.color,notesOf(x.id),1,hasLock(x))).join('')}<button class="tile add" data-act="newTab"><span class="fback"></span><span class="ffront"><em>+</em><small>Onglet</small></span></button></div>
   ${ts.length?'':'<div class="empty">Ajoutez un premier onglet pour ranger vos documents.</div>'}`}
 function renderTab(app){const t=byId(tabs,S.tabId);if(!t){S.view=S.binderId?'binder':'home';return render()}const b=byId(binders,t.binderId);const ns=notesOf(t.id),ss=subsOf(t),cur=curSub(t),x=cur&&ss.find(y=>y.id===cur);
   if(x){const list=ns.filter(n=>n.subId===x.id);
     app.innerHTML=`${bigHead(x.name,`${list.length} document${list.length>1?'s':''}`,null)}${crumbs(b,t,x)}${docGrid(list)}${addDoc(!list.length)}`;return}
   const loose=looseOf(t,ns);
   app.innerHTML=`${bigHead(t.name,`${ss.length?`${ss.length} sous-dossier${ss.length>1?'s':''}, `:''}${ns.length} document${ns.length>1?'s':''}`,null)}${crumbs(b,t)}
-  <div class="tiles">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,y.color||t.color,l,1,y.pinH)}).join('')}<button class="tile add" data-act="newSub"><span class="fback"></span><span class="ffront"><em>+</em><small>Sous-dossier</small></span></button></div>
+  <div class="tiles">${ss.map(y=>{const l=ns.filter(n=>n.subId===y.id);return tileHTML(`data-sub="${esc(y.id)}"`,y.name,l.length,y.color||t.color,l,1,hasLock(y))}).join('')}<button class="tile add" data-act="newSub"><span class="fback"></span><span class="ffront"><em>+</em><small>Sous-dossier</small></span></button></div>
   ${docGrid(loose)}${addDoc(!loose.length&&!ss.length)}`}
 function curSub(t){if(S.subTab!==t.id){S.subTab=t.id;S.sub=null}if(S.sub&&!subsOf(t).some(x=>x.id===S.sub))S.sub=null;return S.sub}
 const mainName=t=>t.mainName||'Général';
@@ -611,7 +611,22 @@ function moveManyBox(list){if(!list.length)return;const n0=list[0];const fill=m=
 /* ---------- Code PIN sur un classeur, un onglet ou un sous-dossier ---------- */
 const UNL=new Set();
 async function pinHash(id,pin){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('orb|'+id+'|'+pin));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-const isLocked=o=>!!(o&&o.pinH&&!UNL.has(o.id));
+const isLocked=o=>!!(o&&(o.pinH||o.lock)&&!UNL.has(o.id));
+const hasLock=o=>!!(o&&(o.pinH||o.lock));
+const hasBio=()=>{try{return !!(AND&&AND.canBio&&AND.canBio())}catch(e){return false}};
+/* Fiche rangée dans un dossier verrouillé (même ouvert pour l'instant) */
+function noteSecret(n){const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),x=t&&n.subId&&subsOf(t).find(y=>y.id===n.subId);return hasLock(b)||hasLock(t)||hasLock(x)}
+/* Fiches d'un classeur, d'un onglet ou d'un sous-dossier */
+function lockNotes(o){if(binders.includes(o)){const ids=new Set(tabs.filter(t=>t.binderId===o.id).map(t=>t.id));return notes.filter(n=>ids.has(n.tabId))}
+  if(tabs.includes(o))return notes.filter(n=>n.tabId===o.id);return notes.filter(n=>n.subId===o.id)}
+const copyName=f=>APPNAME+' - '+(f.name||'document').replace(/^(Orbahia|Orb) Note - /,'');
+/* Retire du téléphone les copies des fichiers d'un dossier verrouillé */
+async function hideCopies(list){if(!(AND&&AND.deleteCopyAt))return 0;let k=0;
+  for(const n of list){let ch=0;for(const f of n.files||[]){if(!f.saved)continue;const r=await andCall('deleteCopyAt',notePath(n),copyName(f));if(r.status==='ok'){f.saved=0;f.hid=1;ch=1;k++}}if(ch)save(n)}return k}
+/* Les remet quand le verrou est retiré */
+async function showCopies(list){if(!(AND&&AND.saveFileIn))return 0;let k=0;
+  for(const n of list){if(noteSecret(n))continue;let ch=0;for(const f of n.files||[]){if(!f.hid)continue;const r=await getOne('blobs',f.id);if(!r)continue;
+    const w=await andCall('saveFileIn',notePath(n),copyName(f),r.blob.type||f.type||'application/octet-stream',await blobB64(r.blob));if(w.status==='ok'){f.saved=Date.now();delete f.hid;ch=1;k++}}if(ch)save(n)}return k}
 function noteHidden(n){const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),x=t&&n.subId&&subsOf(t).find(y=>y.id===n.subId);return isLocked(b)||isLocked(t)||isLocked(x)}
 function pinPad(title,sub,check,done){const el=document.createElement('div');el.className='zask';
   el.innerHTML=`<form class="zaskb pinb"><div class="pinlock">${LOCKI}</div><h3>${esc(title)}</h3>${sub?`<p class="meta">${sub}</p>`:''}<input type="password" id="pinv" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="••••"><p class="pinerr" hidden></p><div class="mrow"><button type="button" class="btn" data-a="no">Annuler</button><button class="btn pri">OK</button></div></form>`;
@@ -619,12 +634,23 @@ function pinPad(title,sub,check,done){const el=document.createElement('div');el.
   const close=()=>el.remove();el.onclick=e=>{if(e.target===el)close()};el.querySelector('[data-a=no]').onclick=close;
   el.querySelector('form').onsubmit=async e=>{e.preventDefault();const v=inp.value.trim();const r=await check(v);if(r===true){close();done(v)}else{err.textContent=r||'Code incorrect';err.hidden=false;inp.value='';el.querySelector('.zaskb').classList.remove('shake');void el.offsetWidth;el.querySelector('.zaskb').classList.add('shake');inp.focus()}}}
 /* Ouvre si pas verrouillé, sinon demande le code */
-function withPin(o,label,go){if(!isLocked(o)){go();return}pinPad(`« ${label} » est verrouillé`,'Entrez le code PIN',async v=>(await pinHash(o.id,v))===o.pinH?true:'Code incorrect',()=>{UNL.add(o.id);index.clear();go()})}
+function withPin(o,label,go){if(!isLocked(o)){go();return}const ok=()=>{UNL.add(o.id);index.clear();go()};
+  if(hasBio()){andCall('bioAuth',`Ouvrir « ${label} »`).then(r=>{if(r.status==='ok')ok();else if(o.pinH)pinCode(o,label,go);else if(r.status==='error')toast('Déverrouillage impossible'+(r.info?' : '+r.info:''))});return}
+  if(o.pinH){pinCode(o,label,go);return}
+  toast("🔒 Ce dossier s'ouvre avec l'empreinte, dans l'appli Orb Note")}
+function pinCode(o,label,go){pinPad(`« ${label} » est verrouillé`,'Entrez le code PIN',async v=>(await pinHash(o.id,v))===o.pinH?true:'Code incorrect',()=>{UNL.add(o.id);index.clear();go()})}
 /* Mettre ou retirer le code (bouton cadenas des •••) */
 function lockBox(o,label,saveFn){closeModal();
+  if(hasBio()){const on=hasLock(o);
+    andCall('bioAuth',on?`Retirer le verrou de « ${label} »`:`Verrouiller « ${label} »`).then(async r=>{if(r.status!=='ok'){if(r.status==='error')toast('Empreinte indisponible'+(r.info?' : '+r.info:''));return}
+      const list=lockNotes(o);
+      if(!on){o.lock=true;UNL.delete(o.id);saveFn();index.clear();render();const k=await hideCopies(list);render();
+        toast(`🔒 « ${label} » s'ouvre avec ton empreinte ou le code du téléphone`+(k?` · ${k} copie${k>1?'s':''} retirée${k>1?'s':''} du téléphone`:''))}
+      else{delete o.lock;delete o.pinH;UNL.delete(o.id);saveFn();index.clear();render();const k=await showCopies(list);render();
+        toast(`🔓 « ${label} » n'est plus verrouillé`+(k?` · ${k} copie${k>1?'s':''} remise${k>1?'s':''} sur le téléphone`:''))}});return}
   if(!o.pinH){pinPad(`Verrouiller « ${label} »`,'Choisissez un code PIN de 4 à 8 chiffres.',async v=>/^\d{4,8}$/.test(v)?true:'4 à 8 chiffres',v1=>{
-      pinPad('Confirmez le code','Tapez le même code une deuxième fois.',async v=>v===v1?true:'Les deux codes ne sont pas pareils',async()=>{o.pinH=await pinHash(o.id,v1);UNL.delete(o.id);saveFn();index.clear();render();toast(`🔒 « ${label} » est verrouillé`)})});return}
-  pinPad(`Retirer le code de « ${label} » ?`,'Entrez le code actuel pour le retirer.',async v=>(await pinHash(o.id,v))===o.pinH?true:'Code incorrect',()=>{delete o.pinH;UNL.delete(o.id);saveFn();index.clear();render();toast(`🔓 « ${label} » n'est plus verrouillé`)})}
+      pinPad('Confirmez le code','Tapez le même code une deuxième fois.',async v=>v===v1?true:'Les deux codes ne sont pas pareils',async()=>{o.pinH=await pinHash(o.id,v1);UNL.delete(o.id);saveFn();index.clear();render();await hideCopies(lockNotes(o));render();toast(`🔒 « ${label} » est verrouillé`)})});return}
+  pinPad(`Retirer le code de « ${label} » ?`,'Entrez le code actuel pour le retirer.',async v=>(await pinHash(o.id,v))===o.pinH?true:'Code incorrect',async()=>{delete o.pinH;UNL.delete(o.id);saveFn();index.clear();render();await showCopies(lockNotes(o));render();toast(`🔓 « ${label} » n'est plus verrouillé`)})}
 function relockAll(){if(UNL.size){UNL.clear();index.clear()}}
 function placeOptions(cur){return binders.map(b=>`<optgroup label="${esc(b.name)}">${tabsOf(b.id).map(t=>`<option value="${esc(t.id)}" ${t.id===cur?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}
 function renderNote(app){const n=byId(notes,S.noteId);if(!n){S.view='home';return render()}const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId);
@@ -648,7 +674,7 @@ const ICONS={aucun:'',maison:'<path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v
 const icoSvg=(k,cls)=>ICONS[k]?`<svg class="${cls||''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`:'';
 const STYLES=[['plein','Uni'],['soft','Dégradé'],['nuit','Sombre'],['lumiere','Halo'],['arcenciel','Mélange'],['stripes','Rayé'],['lignes','Lignes'],['carreaux','Carreaux'],['vichy','Vichy'],['losanges','Losanges'],['dots','Pois'],['confettis','Confettis'],['vagues','Vagues']];
 function binderCard(b,extra){const ts=tabsOf(b.id);const c=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;const dn=dupCount(b.id);
-  return `<button class="binder s-${esc(b.style||'plein')} ${extra||''}" data-binder="${esc(b.id)}" style="--c:${esc(b.color)}"><span>${icoSvg(b.icon,'bico')||'<span class="bico" style="display:block"></span>'}<b style="display:block;overflow-wrap:anywhere">${esc(b.name)}${b.pinH?'<i class="lk">'+LOCKI+'</i>':''}</b></span><small>${ts.length} onglet${ts.length>1?'s':''} · ${c} fiche${c>1?'s':''}</small>${dn?`<span class="dupb" data-dups="${esc(b.id)}" title="Doublons" aria-label="${dn} doublon${dn>1?'s':''}">⧉ ${dn}</span>`:''}</button>`}
+  return `<button class="binder s-${esc(b.style||'plein')} ${extra||''}" data-binder="${esc(b.id)}" style="--c:${esc(b.color)}"><span>${icoSvg(b.icon,'bico')||'<span class="bico" style="display:block"></span>'}<b style="display:block;overflow-wrap:anywhere">${esc(b.name)}${hasLock(b)?'<i class="lk">'+LOCKI+'</i>':''}</b></span><small>${ts.length} onglet${ts.length>1?'s':''} · ${c} fiche${c>1?'s':''}</small>${dn?`<span class="dupb" data-dups="${esc(b.id)}" title="Doublons" aria-label="${dn} doublon${dn>1?'s':''}">⧉ ${dn}</span>`:''}</button>`}
 /* ---------- Doublons : même contenu exact (empreinte du fichier) ---------- */
 async function fileHash(blob){try{const d=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(d)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return null}}
 function dupGroups(){const m=new Map();for(const n of notes)for(const f of n.files||[])if(f.hash){if(!m.has(f.hash))m.set(f.hash,[]);m.get(f.hash).push({n,f})}return [...m.values()].filter(g=>g.length>1)}
@@ -680,7 +706,7 @@ function dupBox(bid){const b=byId(binders,bid);const gs=dupsIn(bid);
       if((n.files||[]).length>1){confirmBox(`Retirer ce document de la fiche « ${n.title||'Sans titre'} » (${placeOf(n)}) ?`,()=>{removeFile(n,f);dupBox(bid)})}
       else deleteAsk(n,()=>dupBox(bid))})})}
 function binderMenu(id){const b=byId(binders,id);if(!b)return;
-  modal(`<div id="bprev">${binderCard(b,'bprev')}</div><div class="icorow"><button class="btn" data-m="short" aria-label="Raccourci sur l'écran d'accueil" title="Raccourci sur l'écran d'accueil">${I.phone}</button><button class="btn" data-m="share" aria-label="Partager" title="Partager">${I.share}</button><button class="btn${b.pinH?' on':''}" data-m="lock" aria-label="Code PIN" title="Code PIN">${b.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  modal(`<div id="bprev">${binderCard(b,'bprev')}</div><div class="icorow"><button class="btn" data-m="short" aria-label="Raccourci sur l'écran d'accueil" title="Raccourci sur l'écran d'accueil">${I.phone}</button><button class="btn" data-m="share" aria-label="Partager" title="Partager">${I.share}</button><button class="btn${hasLock(b)?' on':''}" data-m="lock" aria-label="Verrou" title="Verrou">${b.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=share]').onclick=()=>shareBinderBox(b);m.querySelector('[data-m=lock]').onclick=()=>lockBox(b,b.name,()=>save(b));m.querySelector('[data-m=short]').onclick=()=>shortcutBox('c',b.id);
   m.querySelector('[data-m=del]').onclick=()=>{const ts=tabsOf(b.id);const k=notes.filter(n=>ts.some(t=>t.id===n.tabId)).length;confirmBox(`Supprimer le classeur « ${b.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{ts.forEach(removeTab);binders=binders.filter(x=>x!==b);del('items',b.id);S.view='home';stack.length=0;render()})}})}
 function binderLook(b){const st={name:b.name,color:b.color,icon:b.icon||'aucun',style:b.style||'plein'};const sorted=[...binders].sort((x,y)=>x.order-y.order);const pos=sorted.indexOf(b);
@@ -777,18 +803,20 @@ function subEditor(t,x){const ss=subsOf(t);const i=ss.indexOf(x);const k=notes.f
   m.querySelectorAll('[data-pos]').forEach(z=>z.onclick=async()=>{await saveIt();const j=i+ +z.dataset.pos;const a=[...subsOf(t)];[a[i],a[j]]=[a[j],a[i]];t.subs=a;save(t);render();subEditor(t,x)});
 })}
 function tabMenu(tid){const t=byId(tabs,tid);if(!t)return;const k=notesOf(t.id).length;
-  modal(`<div class="tprev">${tileHTML('',t.name,k,t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn${t.pinH?' on':''}" data-m="lock" aria-label="Code PIN" title="Code PIN">${t.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  modal(`<div class="tprev">${tileHTML('',t.name,k,t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn${hasLock(t)?' on':''}" data-m="lock" aria-label="Verrou" title="Verrou">${t.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);m.querySelector('[data-m=lock]').onclick=()=>lockBox(t,t.name,()=>save(t));const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,null));
   m.querySelector('[data-m=del]').onclick=()=>confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);if(S.tabId===t.id)S.tabId=null;render()})})}
 function subMenu(t,x){const k=notes.filter(n=>n.tabId===t.id&&n.subId===x.id).length;
-  modal(`<div class="tprev">${tileHTML('',x.name,k,x.color||t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn${x.pinH?' on':''}" data-m="lock" aria-label="Code PIN" title="Code PIN">${x.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  modal(`<div class="tprev">${tileHTML('',x.name,k,x.color||t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn${hasLock(x)?' on':''}" data-m="lock" aria-label="Verrou" title="Verrou">${x.pinH?LOCKI:UNLOCKI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=closeModal;const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,x));m.querySelector('[data-m=mv]').onclick=()=>moveSubBox(t,x);m.querySelector('[data-m=lock]').onclick=()=>lockBox(x,x.name,()=>save(t));
   m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents ne sont pas supprimés : ils vont dans « '+mainName(t)+' ».',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();if(S.sub===x.id)S.sub=null;render();toast('Sous-dossier supprimé')})})}
 function snapPaths(list){const m=new Map();for(const n of list)m.set(n.id,notePath(n));return m}
 async function refile(list,before){if(!(AND&&AND.deleteCopyAt&&AND.folderName()))return;let k=0;
   for(const n of list){const old=before.get(n.id),now=notePath(n);if(old===now)continue;
+    if(noteSecret(n)){let ch=0;for(const f of n.files||[]){if(!f.saved)continue;const r=await andCall('deleteCopyAt',old,copyName(f));if(r.status==='ok'){f.saved=0;f.hid=1;ch=1}}if(ch)save(n);continue}
     for(const f of n.files||[]){if(!f.saved)continue;const r=await getOne('blobs',f.id);if(!r)continue;const name=APPNAME+' - '+(f.name||'document').replace(/^(Orbahia|Orb) Note - /,'');
       const w=await andCall('saveFileIn',now,name,r.blob.type||f.type||'application/octet-stream',await blobB64(r.blob));if(w.status==='ok'){await andCall('deleteCopyAt',old,name);k++}}}
+  k+=await showCopies(list.filter(n=>(n.files||[]).some(f=>f.hid)));
   if(k)toast(`Dossier du téléphone mis à jour (${k} fichier${k>1?'s':''} déplacé${k>1?'s':''})`)}
 function moveTabBox(t){const others=binders.filter(b=>b.id!==t.binderId);if(!others.length){toast("Créez d'abord un autre classeur sur l'accueil");return}
   modal(`<h3>Déplacer l'onglet « ${esc(t.name)} »</h3><p class="meta">L'onglet part avec ses sous-dossiers et tous ses documents.</p><label for="mtb">Vers le classeur</label><select class="btn" id="mtb" style="width:100%">${others.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}</select><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Déplacer</button></div>`,m=>{
@@ -862,7 +890,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='52';
+const WEBV='53';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1327,7 +1355,7 @@ $('#vprint').onclick=()=>{if(V.mode==='note')printNote(V.note);else printViewer(
 /* ---------- Téléchargement sur le téléphone ---------- */
 function savedOf(fid){const n=noteOfFile(fid);const f=n&&n.files.find(x=>x.id===fid);return f&&f.saved}
 function drawDl(){const b=$('#vdl');if(!b||!V.file)return;const ok=V.temp?V.savedTemp:savedOf(V.id);b.hidden=V.mode==='note';b.innerHTML=(ok?I.dlok:I.dl)+`<span>${ok?'Enregistré':'Télécharger'}</span>`;b.classList.toggle('ok',!!ok);b.title=ok?'Déjà enregistré sur le téléphone (toucher pour le refaire)':'Télécharger sur le téléphone';b.setAttribute('aria-label',b.title)}
-async function syncAll(){const list=[];for(const n of notes)for(const f of n.files||[])list.push([n,f]);
+async function syncAll(){const list=[];for(const n of notes)if(!noteSecret(n))for(const f of n.files||[])list.push([n,f]);
   if(!list.length){toast('Aucun document à ranger');return}let ok=0;
   for(let i=0;i<list.length;i++){const [n,f]=list[i];toast('Rangement '+(i+1)+' / '+list.length+'…');const r=await getOne('blobs',f.id);if(!r)continue;
     const fname=APPNAME+' - '+(f.name||'document').replace(/^(Orbahia|Orb) Note - /,'');if(await saveFile(fname,r.blob,notePath(n))){ok++;f.saved=Date.now();save(n)}else break}

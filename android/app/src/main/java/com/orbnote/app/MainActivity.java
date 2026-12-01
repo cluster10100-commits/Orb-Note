@@ -835,5 +835,35 @@ public class MainActivity extends Activity {
                 toast("Impression impossible");
             }
         }
+
+        /** Empreinte (ou code du téléphone) disponible ? */
+        @JavascriptInterface
+        public boolean canBio() {
+            if (Build.VERSION.SDK_INT < 29) return false;
+            android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            return km != null && km.isDeviceSecure();
+        }
+
+        /** Demande l'empreinte, avec le code du téléphone en secours. */
+        @JavascriptInterface
+        public void bioAuth(String id, String title) {
+            if (Build.VERSION.SDK_INT < 29) { cb(id, "error", "non disponible"); return; }
+            runOnUiThread(() -> {
+                try {
+                    android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
+                        .setTitle(title == null || title.isEmpty() ? "Orb Note" : title)
+                        .setSubtitle("Empreinte ou code du téléphone");
+                    if (Build.VERSION.SDK_INT >= 30)
+                        b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
+                            | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
+                    else b.setDeviceCredentialAllowed(true);
+                    b.build().authenticate(new CancellationSignal(), getMainExecutor(),
+                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { cb(id, "ok", ""); }
+                            @Override public void onAuthenticationError(int code, CharSequence msg) { cb(id, "cancel", String.valueOf(msg)); }
+                        });
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            });
+        }
     }
 }

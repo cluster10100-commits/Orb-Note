@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Pour chercher les documents du téléphone (accordé une fois par la personne) -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
