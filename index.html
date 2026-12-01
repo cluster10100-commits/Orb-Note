@@ -224,6 +224,7 @@ select.btn{padding-right:10px;max-width:100%}
 .ffront{position:absolute;left:0;right:0;bottom:0;top:30%;background:linear-gradient(170deg,color-mix(in srgb,var(--c) 55%,#333) ,color-mix(in srgb,var(--c) 70%,#111));clip-path:polygon(0 12%,40% 12%,50% 0,100% 0,100% 100%,0 100%);border-radius:0 0 14px 14px;display:flex;flex-direction:column;justify-content:space-between;padding:16% 10% 9%}
 .ffront small{font-size:12px;opacity:.8}.tpen,.tdots{position:absolute;top:4px;display:flex;padding:7px;font-style:normal;color:#fff;z-index:2}.tpen{right:4px}.tdots{left:4px}.tpen svg{width:22px;height:22px}.tdots svg{width:20px;height:20px}
 .tile:not(.add) .fback{background:var(--c)}.tile:not(.add) .ffront{background:var(--c);box-shadow:none;filter:none}.tile:not(.add) .ffront:before{content:'';position:absolute;inset:0;background:linear-gradient(#0000001f,#0000 14%)}
+.icorow{display:flex;gap:12px;justify-content:center;margin:6px 0 4px}.icorow .btn{flex:1;max-width:110px;min-height:64px;justify-content:center;padding:0}.icorow .btn svg{width:32px;height:32px}
 .tprev{display:flex;justify-content:center;margin:0 0 6px}.tprev .tile{width:132px;pointer-events:none}.ffront b{font-size:14px;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile.add .fback{background:transparent;border:2px dashed color-mix(in srgb,var(--soft) 55%,transparent)}.tile.add .ffront{background:transparent;clip-path:none;color:var(--soft);top:0;align-items:center;justify-content:center;gap:2px;padding:0}.tile.add em{font-style:normal;font-size:38px;font-weight:300;line-height:1}.tile.add small{font-size:13px;opacity:1}
 .yr{font-size:15px;margin:18px 4px 8px}
@@ -721,18 +722,13 @@ function subEditor(t,x){const ss=subsOf(t);const i=ss.indexOf(x);const k=notes.f
   m.querySelectorAll('[data-pos]').forEach(z=>z.onclick=async()=>{await saveIt();const j=i+ +z.dataset.pos;const a=[...subsOf(t)];[a[i],a[j]]=[a[j],a[i]];t.subs=a;save(t);render();subEditor(t,x)});
 })}
 function tabMenu(tid){const t=byId(tabs,tid);if(!t)return;const k=notesOf(t.id).length;
-  modal(`<div class="tprev">${tileHTML('',t.name,k,t.color,[])}</div><div class="bar" style="flex-direction:column;align-items:stretch;margin:0">
-  <button class="btn" data-m="mv">⇄ Déplacer vers un autre classeur</button><button class="btn" data-m="tb">🏠 En faire un classeur</button>
-  <button class="btn dan" data-m="del">${I.trash}Supprimer l'onglet</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
-  m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);m.querySelector('[data-m=tb]').onclick=()=>{closeModal();tabToBinder(t)};
+  modal(`<div class="tprev">${tileHTML('',t.name,k,t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);
   m.querySelector('[data-m=del]').onclick=()=>confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);if(S.tabId===t.id)S.tabId=null;render()})})}
-function subMenu(t,x){const k=notes.filter(n=>n.tabId===t.id&&n.subId===x.id).length;const bn=(byId(binders,t.binderId)||{}).name||'';
-  modal(`<div class="tprev">${tileHTML('',x.name,k,x.color||t.color,[])}</div><div class="bar" style="flex-direction:column;align-items:stretch;margin:0">
-  <button class="btn" data-m="mv">⇄ Déplacer vers un autre onglet ou classeur</button><button class="btn" data-m="up">⬆ Remettre dans « ${esc(bn)} »</button><button class="btn" data-m="upb">🏠 En faire un classeur</button>${canScan()?`<button class="btn" data-m="scan">${I.search||''}Chercher ses documents sur le téléphone</button>`:''}
-  <button class="btn dan" data-m="del">${I.trash}Supprimer le sous-dossier</button></div><p class="meta">Supprimer le sous-dossier ne supprime pas ses documents : ils vont dans « ${esc(mainName(t))} ».</p><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
-  m.querySelector('[data-m=no]').onclick=closeModal;const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,x));
-  m.querySelector('[data-m=up]').onclick=()=>{closeModal();promoteSub(t,x)};m.querySelector('[data-m=upb]').onclick=()=>{closeModal();subToBinder(t,x)};m.querySelector('[data-m=mv]').onclick=()=>moveSubBox(t,x);
-  m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents vont dans « '+mainName(t)+' ».',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();if(S.sub===x.id)S.sub=null;render();toast('Sous-dossier supprimé')})})}
+function subMenu(t,x){const k=notes.filter(n=>n.tabId===t.id&&n.subId===x.id).length;
+  modal(`<div class="tprev">${tileHTML('',x.name,k,x.color||t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  m.querySelector('[data-m=no]').onclick=closeModal;const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,x));m.querySelector('[data-m=mv]').onclick=()=>moveSubBox(t,x);
+  m.querySelector('[data-m=del]').onclick=()=>confirmBox('Supprimer le sous-dossier « '+x.name+' » ? Ses documents ne sont pas supprimés : ils vont dans « '+mainName(t)+' ».',()=>{t.subs=subsOf(t).filter(y=>y.id!==x.id);save(t);for(const n of notes)if(n.subId===x.id){delete n.subId;save(n)}index.clear();if(S.sub===x.id)S.sub=null;render();toast('Sous-dossier supprimé')})})}
 function snapPaths(list){const m=new Map();for(const n of list)m.set(n.id,notePath(n));return m}
 async function refile(list,before){if(!(AND&&AND.deleteCopyAt&&AND.folderName()))return;let k=0;
   for(const n of list){const old=before.get(n.id),now=notePath(n);if(old===now)continue;
@@ -811,7 +807,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='39';
+const WEBV='40';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
