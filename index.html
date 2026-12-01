@@ -408,6 +408,8 @@ select.btn{padding-right:10px;max-width:100%}
 .bguide{position:absolute;z-index:8;pointer-events:none;background:#ff6a48;box-shadow:0 0 8px #ff5a36aa}
 .bguide.gv{top:0;bottom:0;width:1.5px;margin-left:-.75px}.bguide.gh{left:0;right:0;height:1.5px;margin-top:-.75px}
 .bpage.dragging .bptxt{pointer-events:none}
+.bpdel{position:absolute;left:6px;bottom:4px;z-index:3;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--soft);opacity:.4;display:grid;place-items:center;padding:0}
+.bpdel svg{width:16px;height:16px}.bpdel:active{opacity:1;color:#ff6a48}
 </style>
 </head>
 <body>
@@ -622,7 +624,7 @@ function bpageHTML(b,ts){const pg=bpageSync(b,ts);const ap=$('#app'),cs=getCompu
   const n=pg.pages||1;
   return `<div class="ptools"><button class="btn" data-act="newTab">＋ Onglet</button></div>
   <div class="tiles bpage" id="bpage" style="--k:${k};width:${W}px;height:${n*PH*k+(n-1)*14}px">
-  ${Array.from({length:n},(_,i)=>`<div class="bsheet" style="top:${i*(PH*k+14)}px;height:${PH*k}px"><textarea class="bptxt" data-pi="${i}" aria-label="Texte de la page ${i+1}" >${esc((pg.ptext||[])[i]||'')}</textarea><span class="bpnum">${i+1}</span></div>`).join('')}
+  ${Array.from({length:n},(_,i)=>`<div class="bsheet" style="top:${i*(PH*k+14)}px;height:${PH*k}px"><textarea class="bptxt" data-pi="${i}" aria-label="Texte de la page ${i+1}" >${esc((pg.ptext||[])[i]||'')}</textarea>${n>1?`<button class="bpdel" data-pdel="${i}" aria-label="Supprimer la page ${i+1}" title="Supprimer la page">${I.trash}</button>`:''}<span class="bpnum">${i+1}</span></div>`).join('')}
   <div class="bguide gv" hidden></div><div class="bguide gh" hidden></div>
   ${ts.map(t=>{const p=pg.pos[t.id];return `<div class="bptab" data-pid="${esc(t.id)}" style="${bpBox({x:p.x,y:p.y,w:PT_,h:PT_},k)}">${tabTile(t)}</div>`}).join('')}</div>`}
 const bpY=(y,k)=>y*k+Math.floor(y/PH)*14;
@@ -631,6 +633,10 @@ function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parse
   let tm;const flush=()=>{clearTimeout(tm);pg.ptext=pg.ptext||[];el.querySelectorAll('.bptxt').forEach(x=>{pg.ptext[+x.dataset.pi]=x.value});save(b)};
   onFlush=flush;el.querySelectorAll('.bptxt').forEach(x=>{x.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(flush,400)});x.addEventListener('blur',flush)});
   const grow=bottom=>{const need=Math.ceil((bottom+20)/PH);if(need>(pg.pages||1)){pg.pages=need;return true}return false};
+  el.querySelectorAll('[data-pdel]').forEach(x=>x.onclick=()=>{flush();const i=+x.dataset.pdel;const on=Object.entries(pg.pos).filter(([,p])=>Math.floor(p.y/PH)===i);const txt=((pg.ptext||[])[i]||'').trim();
+    const go=()=>{for(const [id] of on)delete pg.pos[id];for(const p of Object.values(pg.pos))if(Math.floor(p.y/PH)>i)p.y-=PH;(pg.ptext=pg.ptext||[]).splice(i,1);pg.pages=Math.max(1,(pg.pages||1)-1);save(b);render()};
+    if(!on.length&&!txt){go();return}
+    confirmBox(`Supprimer la page ${i+1} ?${txt?' Son texte sera effacé.':''}${on.length?` ${on.length>1?'Ses '+on.length+' onglets seront replacés':'Son onglet sera replacé'} sur une autre page.`:''}`,go)});
   /* onglets : appui long puis glisser, avec repères d'alignement aimantés */
   const gv=el.querySelector('.gv'),gh=el.querySelector('.gh'),SN=24;
   const COLS=Array.from({length:PCOL},(_,c)=>Math.round(c*(PW/PCOL)+(PW/PCOL-PT_)/2));
@@ -666,7 +672,7 @@ function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parse
   document.addEventListener('touchstart',e=>{if(!document.getElementById('bpage')||e.touches.length>1||e.target.closest('.bptab'))return;y0=e.touches[0].clientY;pull=0},{passive:true});
   document.addEventListener('touchmove',e=>{if(y0===null)return;const dy=y0-e.touches[0].clientY;if(!atEnd()){y0=e.touches[0].clientY;pull=0;if(tip){tip.remove();tip=null}return}pull=Math.max(0,dy);if(pull>12)hint()},{passive:true});
   document.addEventListener('touchend',()=>{if(y0===null)return;const ok=pull>=110;clear();if(!ok)return;const b=byId(binders,S.binderId);if(!b||!b.page||S.view!=='binder')return;onFlush&&onFlush();b.page.pages=(b.page.pages||1)+1;save(b);render();
-    try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}setTimeout(()=>{const s=[...document.querySelectorAll('.bsheet')].pop();s&&s.scrollIntoView({behavior:'smooth',block:'start'})},60);toast('Page '+b.page.pages+' ajoutée')});
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}setTimeout(()=>{const s=[...document.querySelectorAll('.bsheet')].pop();s&&s.scrollIntoView({behavior:'smooth',block:'start'})},60)});
   document.addEventListener('touchcancel',clear)}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-bview]');if(!x)return;const b=byId(binders,S.binderId);if(!b)return;onFlush&&onFlush();if(x.dataset.bview==='grid')b.view='grid';else delete b.view;save(b);render()});
 
