@@ -357,6 +357,9 @@ select.btn{padding-right:10px;max-width:100%}
 .vnote{background:#fff;color:#111;text-align:left;padding:28px 24px;font:15px/1.6 Manrope,system-ui,sans-serif;white-space:pre-wrap;box-shadow:0 4px 18px #0008}
 .vnote h2{margin:0 0 10px;font-size:20px;color:#111}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.where{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:rgba(127,127,127,.18)}
+.where button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:11px;padding:10px 8px;font:inherit;font-weight:700;font-size:14px;background:transparent;color:inherit;opacity:.7;cursor:pointer}
+.where button.on{background:var(--paper);opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.15)}.where svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -573,7 +576,7 @@ function renderSearch(app,q){const {f,res}=search(q);
   const cnt={};for(const n of all){const t=byId(tabs,n.tabId);if(t)cnt[t.binderId]=(cnt[t.binderId]||0)+1}
   const homes=Object.keys(cnt);
   const chips=[['photos','Photos'],['pdf','PDF'],['épinglé','Épinglées'],['ce mois','Ce mois-ci'],['récent','30 jours']];
-  app.innerHTML=`<div class="chips"><button class="chip ${!S.scope?'on':''}" data-scope="">Tous les classeurs <b>${all.length}</b></button>${binders.map(b=>{const k=cnt[b.id]||0,on=S.scope===b.id;return `<button class="chip ${on?'on':''}" data-scope="${esc(b.id)}" style="${on||k?`border-color:${esc(b.color)};`:''}${on?`background:${esc(b.color)};color:#fff`:k?`color:${esc(b.color)};font-weight:700`:'opacity:.45'}">${esc(b.name)} <b>${k}</b></button>`}).join('')}</div>
+  app.innerHTML=`${canScan()?`<div class="where"><button class="on" data-where="app">${I.search||''} Dans l'appli</button><button data-where="phone">📱 Sur le téléphone</button></div>`:''}<div class="chips"><button class="chip ${!S.scope?'on':''}" data-scope="">Tous les classeurs <b>${all.length}</b></button>${binders.map(b=>{const k=cnt[b.id]||0,on=S.scope===b.id;return `<button class="chip ${on?'on':''}" data-scope="${esc(b.id)}" style="${on||k?`border-color:${esc(b.color)};`:''}${on?`background:${esc(b.color)};color:#fff`:k?`color:${esc(b.color)};font-weight:700`:'opacity:.45'}">${esc(b.name)} <b>${k}</b></button>`}).join('')}</div>
   <div class="chips">${chips.map(([k,l])=>`<button class="chip ${norm(q).includes(norm(k))?'on':''}" data-chip="${esc(k)}">${l}</button>`).join('')}</div>
   <p class="hint">${res.length} résultat${res.length>1?'s':''}${!S.scope&&homes.length===1&&all.length?' · tout est dans <b>'+esc(byId(binders,homes[0])?.name||'')+'</b>':''}${f.labels.length?' · filtres : '+esc(f.labels.join(', ')):''}${f.tags.length?' · étiquettes : '+esc(f.tags.join(' ')):''}</p>
   <div class="list">${res.length?res.map(n=>cardHTML(n,f.terms,true)).join(''):'<div class="empty">Rien trouvé. Essayez un autre mot, ou moins de mots.</div>'}</div>
@@ -895,7 +898,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='54';
+const WEBV='55';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -991,7 +994,7 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   else{help();m.querySelector('#dlmode').onchange=e=>{LS.set('dlmode',e.target.value);help()}};m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=exp]').onclick=()=>{closeModal();exportAll()};m.querySelector('[data-m=imp]').onclick=()=>{closeModal();$('#pickImport').click()};m.querySelector('#every').onchange=e=>{LS.set('every',+e.target.value);render()}})}
 
 /* ---------- Événements ---------- */
-document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[data-dups],[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope]');if(!el||el.closest('#mbox'))return;
+document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[data-dups],[data-sub],[data-del],[data-dl],[data-fsize],[data-view],[data-bedit],[data-open],[data-binder],[data-tab],[data-act],[data-chip],[data-search],[data-rmfile],[data-scope],[data-where]');if(!el||el.closest('#mbox'))return;
   if(el.dataset.del){const n=byId(notes,el.dataset.del);if(!n)return;const nf=(n.files||[]).length;
     deleteAsk(n,render);return}
   if(el.dataset.dl){const n=noteOfFile(el.dataset.dl);const f=n&&n.files.find(x=>x.id===el.dataset.dl);if(f)downloadFile(f.id,null,f.name);return}
@@ -1005,6 +1008,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-rnote],[d
   if(el.dataset.sub!==undefined){const v=el.dataset.sub||null;if(S.view==='tab'&&v){const t=byId(tabs,S.tabId),x=t&&subsOf(t).find(y=>y.id===v);withPin(x,x&&x.name,()=>go('tab',{sub:v,subTab:S.tabId}));return}if(S.view==='tab'&&!v&&stack.length&&stack[stack.length-1].view==='tab'&&!stack[stack.length-1].sub){back();return}S.sub=v;render();return}
   if(el.dataset.tab){const t=byId(tabs,el.dataset.tab);withPin(t,t&&t.name,()=>{S.lastTab=el.dataset.tab;go('tab',{tabId:el.dataset.tab,sub:null,subTab:el.dataset.tab})});return}
   if(el.dataset.scope!==undefined){S.scope=el.dataset.scope||null;render();return}
+  if(el.dataset.where){if(el.dataset.where==='phone')phoneFromBar(S.q);return}
   if(el.dataset.chip){const k=el.dataset.chip;const has=norm(S.q).includes(norm(k));setQ(has?S.q.replace(new RegExp(k,'i'),'').replace(/\s+/g,' ').trim()||'':(S.q+' '+k).trim());return}
   if(el.dataset.search){setQ(el.dataset.search);return}
   if(el.dataset.rmfile){const n=byId(notes,S.noteId);const id=el.dataset.rmfile;confirmBox('Retirer cette pièce jointe ?',()=>{n.files=n.files.filter(f=>f.id!==id);del('blobs',id);n.updated=Date.now();save(n);render()});return}
@@ -1377,6 +1381,16 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1).replace('.',',')+' Mo':Math.max(1,M
 function b64File(b64,name){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const low=name.toLowerCase();
   const type=low.endsWith('.pdf')?'application/pdf':low.endsWith('.png')?'image/png':low.endsWith('.webp')?'image/webp':'image/jpeg';return new File([u],name,{type})}
 function scanOffer(t,x){modal(`<h3>Chercher les documents « ${esc(x.name)} » ?</h3><p>Orb Note peut fouiller votre téléphone (Téléchargements, Documents, WhatsApp…) et vous proposer les documents qui parlent de « ${esc(x.name)} ». Vous choisissez ensuite lesquels ranger ici.</p><div class="mrow"><button class="btn" data-m="no">Plus tard</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>scanBox(t,x)})}
+/* Barre du haut, choix « Sur le téléphone » : on choisit où ranger, puis on cherche sur le téléphone */
+function phoneFromBar(q){q=(q||'').trim();if(!AND.hasAllFiles())return scanBox(byId(tabs,S.tabId)||tabs[0],null);
+  const list=[];for(const b of binders)if(!isLocked(b))for(const t of tabs.filter(t=>t.binderId===b.id))if(!isLocked(t))list.push([b,t]);
+  if(!list.length){toast("Créez d'abord un onglet pour y ranger les documents");return}
+  const cur=byId(tabs,S.tabId)||byId(tabs,S.lastTab);
+  modal(`<h3>Chercher sur le téléphone</h3><label for="scq">Mots à chercher</label><input type="text" id="scq" value="${esc(q)}" placeholder="ex. MAIF, Swiss Life, EDF…">
+    <label for="scd">Ranger ce que je trouve dans</label><select class="btn" id="scd" style="width:100%">${list.map(([b,t])=>`<option value="${esc(t.id)}" ${cur&&cur.id===t.id?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</select>
+    <label style="display:flex;gap:10px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="scc" style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Chercher aussi à l'intérieur des PDF</b><br><span class="meta">Plus complet mais plus long (jusqu'à une ou deux minutes).</span></span></label>
+    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Chercher</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=ok]').onclick=()=>{const v=m.querySelector('#scq').value.trim();if(!v)return;const t=byId(tabs,m.querySelector('#scd').value);if(t)runScan(t,null,v,m.querySelector('#scc').checked)}})}
 function scanBox(t,x){
   if(!AND.hasAllFiles()){
     window.orbResume=()=>{if(AND.hasAllFiles()){window.orbResume=null;scanBox(t,x)}};
