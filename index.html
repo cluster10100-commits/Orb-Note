@@ -722,8 +722,8 @@ function subEditor(t,x){const ss=subsOf(t);const i=ss.indexOf(x);const k=notes.f
   m.querySelectorAll('[data-pos]').forEach(z=>z.onclick=async()=>{await saveIt();const j=i+ +z.dataset.pos;const a=[...subsOf(t)];[a[i],a[j]]=[a[j],a[i]];t.subs=a;save(t);render();subEditor(t,x)});
 })}
 function tabMenu(tid){const t=byId(tabs,tid);if(!t)return;const k=notesOf(t.id).length;
-  modal(`<div class="tprev">${tileHTML('',t.name,k,t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button><button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
-  m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);
+  modal(`<div class="tprev">${tileHTML('',t.name,k,t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
+  m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=mv]').onclick=()=>moveTabBox(t);const sc=m.querySelector('[data-m=scan]');sc&&(sc.onclick=()=>scanBox(t,null));
   m.querySelector('[data-m=del]').onclick=()=>confirmBox(`Supprimer l'onglet « ${t.name} »${k?` et ses ${k} fiche${k>1?'s':''}`:''} ?`,()=>{removeTab(t);if(S.tabId===t.id)S.tabId=null;render()})})}
 function subMenu(t,x){const k=notes.filter(n=>n.tabId===t.id&&n.subId===x.id).length;
   modal(`<div class="tprev">${tileHTML('',x.name,k,x.color||t.color,[])}</div><div class="icorow"><button class="btn" data-m="mv" aria-label="Déplacer" title="Déplacer">${MOVEI}</button>${canScan()?`<button class="btn" data-m="scan" aria-label="Chercher ses documents sur le téléphone" title="Chercher ses documents sur le téléphone">${I.search||'🔍'}</button>`:''}<button class="btn dan" data-m="del" aria-label="Supprimer" title="Supprimer">${I.trash}</button></div><div class="mrow"><button class="btn" data-m="no">Fermer</button></div>`,m=>{
@@ -807,7 +807,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='40';
+const WEBV='41';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
