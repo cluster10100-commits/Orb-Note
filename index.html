@@ -89,11 +89,11 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .selbar{position:sticky;bottom:-16px;background:var(--paper);padding:10px 0 6px;margin-bottom:-6px;border-top:1px solid var(--line);flex-wrap:wrap}
 .scl{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .scr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.scr:last-child{border-bottom:0}
-.scr label{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}.scr input{width:22px;height:22px;flex:none;margin-top:2px}
+.scr label{display:flex;gap:10px;align-items:flex-start;flex:1 1 100%;min-width:0}.scr [data-r]{margin-left:auto;min-width:110px;justify-content:center}.scr .btn.ico{margin-left:0}.scr input{width:22px;height:22px;flex:none;margin-top:2px}
 .scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
 .scr.done{opacity:.6}.scok{width:22px;flex:none;text-align:center;color:#2ea86b;font-weight:800}.scr .btn{min-height:38px;padding:6px 12px}
 .zv{position:fixed;inset:0;z-index:90;background:#111;display:flex;flex-direction:column;color:#fff}.zvbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#000c}.zvbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.zvx{border:0;background:#ffffff22;color:#fff;width:44px;height:44px;border-radius:12px;font-size:20px}.zvport{flex:1;overflow:hidden;position:relative;touch-action:none}.zvc{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}.zvpg{display:block;width:100%;height:auto;margin:0 0 8px;background:#fff}.zvload{padding:30px;text-align:center;opacity:.8}.zvhint{margin:0;padding:6px;text-align:center;font-size:12px;opacity:.6}
-.scr .btn.ico{width:46px;padding:0;justify-content:center}.scr .btn.ico svg{width:22px;height:22px}.zask{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center}.zaskb{background:var(--paper);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 18px 22px;display:flex;flex-direction:column;gap:6px}.zaskb .btn{justify-content:center}.zaskb .meta{margin:0 0 8px}
+.scr .btn.ico{width:46px;padding:0;justify-content:center}.scr .btn.ico svg{width:22px;height:22px}.zask{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center}.zaskb{background:var(--paper);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 18px 22px;display:flex;flex-direction:column;gap:6px}.zaskb .btn{justify-content:center}.zaskb .meta{margin:0 0 8px}.zaskb select{text-align:left;min-height:48px}.zaskb h3{margin:0 0 4px}.zaskb input{color:var(--ink)}
 .dtile{position:relative}.dchk{position:absolute;top:8px;left:8px;z-index:2;width:28px;height:28px;border-radius:50%;background:#0006;border:2px solid #fff;color:transparent;display:none;place-items:center;font-weight:800;font-size:15px}
 .selmode .dchk{display:grid}.dtile.on .dchk{background:var(--accent);color:#fff}.dtile.on .dpv{outline:3px solid var(--accent);outline-offset:2px}.bghost.dtile .dpv{box-shadow:0 10px 30px #0008}
 #docsel{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:70;background:var(--ink);color:var(--paper);border-radius:16px;display:flex;align-items:center;gap:8px;padding:8px 10px;box-shadow:0 10px 30px #0006}
@@ -145,8 +145,8 @@ select.btn{padding-right:10px;max-width:100%}
 .modal{align-items:flex-start}
 @media(min-width:600px){.modal{align-items:center}.mbox{border-radius:20px}}
 .mbox h3{margin:0 0 12px;font-size:20px}
-.mbox label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
-.mbox input[type=text]{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.mbox label,.zaskb label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+.mbox input[type=text],.zaskb input[type=text]{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
 .sw{width:40px;height:40px;border-radius:12px;border:3px solid transparent;background:var(--c)}
 .sw.on{border-color:var(--ink)}
@@ -1359,7 +1359,7 @@ function browseResults(t,x,all,total,filt,dir){
     <input type="text" id="bfil" data-nofocus value="${esc(filt)}" placeholder="Filtrer : macif, facture, edf…" autocomplete="off">
     <div class="chips" style="margin:8px 0"><button class="chip ${!dir?'on':''}" data-dir="">Tous</button>${dirs.map(d=>`<button class="chip ${dir===d?'on':''}" data-dir="${esc(d)}">${esc(d)}</button>`).join('')}</div>
     <p class="meta" id="scstat">${shown.length} document${shown.length>1?'s':''}${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''} · rangés dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ». « Voir » ouvre l'aperçu ici, la liste reste ouverte.</p>
-    <div class="scl">${shown.length?shown.map(({f,i})=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-s="${i}" ${f.sel?'checked':''}>`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}`}</small></span></label>${f.done?'':`<button class="btn ico" data-v="${i}" aria-label="Voir" title="Voir">${EYEI}</button><button class="btn ico dan" data-x="${i}" aria-label="Supprimer" title="Supprimer">${I.trash}</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join(''):'<div class="empty">Aucun document</div>'}</div>
+    <div class="scl">${shown.length?shown.map(({f,i})=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-s="${i}" ${f.sel?'checked':''}>`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}`}</small></span></label>${f.done?'':`<button class="btn ico" data-v="${i}" aria-label="Voir" title="Voir">${EYEI}</button><button class="btn ico" data-n="${i}" aria-label="Nommer et ranger" title="Nommer et ranger">${penSvg('#f5c542')}</button><button class="btn ico dan" data-x="${i}" aria-label="Supprimer" title="Supprimer">${I.trash}</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join(''):'<div class="empty">Aucun document</div>'}</div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement.</span></span></label>
     <div class="mrow selbar"><button class="btn" data-m="sys">Explorateur Android</button><button class="btn" data-m="selall">Tout cocher</button><button class="btn" data-m="many" disabled>Ranger la sélection</button><button class="btn pri" data-m="no">Terminé</button></div>`,m=>{
     const fi=m.querySelector('#bfil');
@@ -1374,7 +1374,9 @@ function browseResults(t,x,all,total,filt,dir){
     m.querySelector('[data-m=sys]').onclick=()=>{closeModal();$('#pickFile').click()};
     m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(all[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>scanDel(all,+b.dataset.x,()=>browseResults(t,x,all,total,fi.value,dir)));
     m.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const st=$('#scstat');m.querySelectorAll('button').forEach(z=>z.disabled=true);const f=all[+b.dataset.r];if(st)st.innerHTML='<b>Rangement…</b> '+esc(f.name);
-      await fileOne(t,x,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('Rangé dans « '+(x?x.name:t.name)+' »')})})}
+      await fileOne(t,x,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('Rangé dans « '+(x?x.name:t.name)+' »')});
+    m.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>nameSheet(t,x,all[+b.dataset.n],async xx=>{const st=$('#scstat');m.querySelectorAll('button').forEach(z=>z.disabled=true);const f=all[+b.dataset.n];if(st)st.innerHTML='<b>Rangement…</b> '+esc(f.name);
+      await fileOne(t,xx,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('« '+f.name.replace(/\.[a-z0-9]+$/i,'')+' » rangé dans « '+(xx?xx.name:mainName(t))+' »')}))})}
 function finishBrowse(t,x){const n=scanInto&&byId(notes,scanInto);scanInto=null;
   if(n&&!n.title&&!n.body&&!(n.files||[]).length){notes=notes.filter(y=>y!==n);del('items',n.id)}
   if(n){S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;S.noteId=null}render()}
@@ -1408,6 +1410,19 @@ async function zoomView(f,onRange){closeZoom(true);
   let md=null;port.addEventListener('mousedown',e=>{md={cx:e.clientX,cy:e.clientY,x,y}});window.addEventListener('mousemove',e=>{if(md&&ZV&&ZV.el===el){x=md.x+e.clientX-md.cx;y=md.y+e.clientY-md.cy;apply()}});window.addEventListener('mouseup',()=>md=null);
   port.addEventListener('dblclick',e=>{const[px,py]=pt(e);zoomAt(s>1.2?1:2.5,px,py)});
   ZV.zoomAt=zoomAt;ZV.state=()=>({s,x,y})}
+/* Nommer un document trouvé et choisir / créer son sous-dossier */
+function nameSheet(t,x,f,go){if(!f)return;const ext=(f.name.match(/\.[a-z0-9]+$/i)||[''])[0],base=f.name.slice(0,f.name.length-ext.length);const ss=subsOf(t);
+  const el=document.createElement('div');el.className='zask';el.innerHTML=`<form class="zaskb"><h3>Nommer et ranger</h3>
+  <label for="nsn">Nom du document</label><input type="text" id="nsn" value="${esc(base)}" maxlength="80" enterkeyhint="done">
+  <label for="nsd">Ranger dans l'onglet « ${esc(t.name)} »</label><select class="btn" id="nsd" style="width:100%"><option value="">${esc(mainName(t))}</option>${ss.map(y=>`<option value="${esc(y.id)}" ${x&&x.id===y.id?'selected':''}>${esc(y.name)}</option>`).join('')}<option value="+">＋ Nouveau sous-dossier…</option></select>
+  <div id="nsw" hidden><label for="nsx">Nom du nouveau sous-dossier</label><input type="text" id="nsx" maxlength="40" enterkeyhint="done"></div>
+  <div class="mrow"><button type="button" class="btn" data-a="no">Annuler</button><button class="btn pri">Ranger</button></div></form>`;document.body.appendChild(el);
+  const q=k=>el.querySelector(k),sel=q('#nsd'),nx=q('#nsx');const close=()=>el.remove();el.onclick=e=>{if(e.target===el)close()};q('[data-a=no]').onclick=close;
+  const sync=()=>{const nw=sel.value==='+';q('#nsw').hidden=!nw;if(nw&&!nx.value)nx.value=q('#nsn').value.trim().slice(0,40)};sel.onchange=()=>{sync();if(sel.value==='+')nx.focus()};
+  q('form').onsubmit=e=>{e.preventDefault();const nm=q('#nsn').value.trim().replace(/[\\/:*?"<>|]+/g,' ').trim();if(!nm){q('#nsn').focus();return}
+    let xx=null;if(sel.value==='+'){const v=nx.value.trim();if(!v){nx.focus();return}xx=subsOf(t).find(y=>norm(y.name)===norm(v));if(!xx){xx={id:uid(),name:v};t.subs=[...subsOf(t),xx];save(t);index.clear()}}
+    else if(sel.value)xx=subsOf(t).find(y=>y.id===sel.value)||null;
+    f.name=nm+ext;f.where=xx?xx.name:mainName(t);close();go(xx)}}
 /* Corbeille sur un résultat de recherche : supprimer du téléphone ou seulement de l'appli */
 function scanDel(list,i,redraw){const f=list[i];if(!f)return;const canPh=!!(AND&&AND.canDeletePath);
   const el=document.createElement('div');el.className='zask';el.innerHTML=`<div class="zaskb"><h3>Supprimer « ${esc(f.name)} » du téléphone ?</h3>
@@ -1431,7 +1446,7 @@ function scanResults(t,x,found,total,q){
     <form class="scsearch" style="display:flex;gap:8px"><input type="text" id="scq2" data-nofocus value="${esc(q||'')}" placeholder="ex. MAIF, EDF…" style="flex:1"><button class="btn pri">Chercher</button></form>
     <label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px" class="meta"><input type="checkbox" id="scc2" ${S.scanInside?'checked':''} style="width:20px;height:20px">Aussi à l'intérieur des PDF (plus long)</label>
     <p class="meta" id="scstat">${found.length?`${found.length} trouvé${found.length>1?'s':''} parmi ${total} documents${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''}. Touchez l'œil pour vérifier, puis « Ranger ». La liste reste ouverte.`:`Rien trouvé parmi ${total} documents. Essayez un autre mot, ou cochez « Aussi à l'intérieur des PDF ».`}</p>
-    ${found.length?`<div class="scl">${found.map((f,i)=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-i="${i}">`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé dans « '+esc(x?x.name:t.name)+' »':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}`}</small></span></label>${f.done?'':`<button class="btn ico" data-v="${i}" aria-label="Voir" title="Voir">${EYEI}</button><button class="btn ico dan" data-x="${i}" aria-label="Supprimer" title="Supprimer">${I.trash}</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>`:''}
+    ${found.length?`<div class="scl">${found.map((f,i)=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-i="${i}">`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé dans « '+esc(f.where||(x?x.name:t.name))+' »':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}`}</small></span></label>${f.done?'':`<button class="btn ico" data-v="${i}" aria-label="Voir" title="Voir">${EYEI}</button><button class="btn ico" data-n="${i}" aria-label="Nommer et ranger" title="Nommer et ranger">${penSvg('#f5c542')}</button><button class="btn ico dan" data-x="${i}" aria-label="Supprimer" title="Supprimer">${I.trash}</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>`:''}
     ${left?`<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement. Sinon, ils y restent aussi.</span></span></label>`:''}
     <div class="mrow selbar">${left>1?'<button class="btn" data-m="all">Tout cocher</button>':''}${left?'<button class="btn" data-m="ok" disabled>Ranger la sélection</button>':''}<button class="btn pri" data-m="no">Terminé</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=()=>{closeModal();render()};
@@ -1442,16 +1457,17 @@ function scanResults(t,x,found,total,q){
     const mv=()=>{const c=m.querySelector('#scmv');return !!(c&&c.checked)};
     m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(found[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>scanDel(found,+b.dataset.x,()=>scanResults(t,x,found,total,q)));
     m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>fileScanned(t,x,found,[found[+b.dataset.r]],mv(),total,q));
+    m.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>nameSheet(t,x,found[+b.dataset.n],xx=>fileScanned(t,xx,found,[found[+b.dataset.n]],mv(),total,q,x)));
     okb&&(okb.onclick=()=>fileScanned(t,x,found,[...m.querySelectorAll('.scr input:checked')].map(c=>found[+c.dataset.i]),mv(),total,q))})}
-async function fileScanned(t,x,found,pick,mv,total,q){const st=$('#scstat');$('#mbox').querySelectorAll('button').forEach(b=>b.disabled=true);
+async function fileScanned(t,x,found,pick,mv,total,q,xr){const X0=xr===undefined?x:xr;const st=$('#scstat');$('#mbox').querySelectorAll('button').forEach(b=>b.disabled=true);
   let ok=0;const keepNote=S.noteId,keepView=S.view;
   for(let i=0;i<pick.length;i++){const f=pick[i];if(st)st.innerHTML=`<b>Rangement ${i+1} / ${pick.length}</b> : ${esc(f.name)}…`;
     try{const rr=await andCall('readPath',f.path);if(rr.status!=='ok')continue;const file=b64File(rr.info,f.name);
       const n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(x)n.subId=x.id;notes.push(n);save(n);
       S.noteId=n.id;const added=await addFiles([file]);ok++;f.done=true;
       const fr=await andCall('fileToFolder',f.path,notePath(n),mv);if(!mv||fr.info!=='moved'){for(const a of added)a.origPath=f.path;save(n)}if(fr.status==='ok'){for(const a of added)a.saved=Date.now();save(n)}}catch(e){}}
-  S.noteId=keepNote;S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=x?x.id:null;render();
-  scanResults(t,x,found,total,q);toast(ok?`${ok} document${ok>1?'s':''} rangé${ok>1?'s':''} dans « ${x?x.name:t.name} »`:'Rien n\'a pu être rangé')}
+  S.noteId=keepNote;S.view='tab';S.binderId=t.binderId;S.tabId=t.id;S.subTab=t.id;S.sub=X0?X0.id:null;render();
+  scanResults(t,X0,found,total,q);toast(ok?`${ok} document${ok>1?'s':''} rangé${ok>1?'s':''} dans « ${x?x.name:(xr!==undefined?mainName(t):t.name)} »`:'Rien n\'a pu être rangé')}
 
 /* ---------- Glisser pour retirer de « Modifiées récemment » ---------- */
 (()=>{let sw=null,x0=0,y0=0,dx=0,moved=false,lastSwipe=0;
