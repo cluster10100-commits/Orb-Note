@@ -707,6 +707,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean canDeletePath() { return true; }
+
+        @JavascriptInterface
+        public void deletePath(String id, String path) {
+            new Thread(() -> {
+                try {
+                    if (!allFiles()) { cb(id, "noperm", ""); return; }
+                    File f = new File(path);
+                    String root = android.os.Environment.getExternalStorageDirectory().getCanonicalPath();
+                    if (!f.isFile() || !f.getCanonicalPath().startsWith(root + "/")) { cb(id, "error", "fichier introuvable"); return; }
+                    if (!f.delete()) { cb(id, "error", "suppression refusée"); return; }
+                    try { android.media.MediaScannerConnection.scanFile(MainActivity.this, new String[]{path}, null, null); } catch (Exception ignored) {}
+                    cb(id, "ok", "");
+                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
+        }
+
+        @JavascriptInterface
         public void fileToFolder(String id, String path, String destPath, boolean removeOriginal) {
             new Thread(() -> {
                 try {

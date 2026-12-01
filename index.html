@@ -93,6 +93,7 @@ mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
 .scr b{display:block;word-break:break-word;font-size:14px}.scr small{display:block;color:var(--soft);font-size:12px}
 .scr.done{opacity:.6}.scok{width:22px;flex:none;text-align:center;color:#2ea86b;font-weight:800}.scr .btn{min-height:38px;padding:6px 12px}
 .zv{position:fixed;inset:0;z-index:90;background:#111;display:flex;flex-direction:column;color:#fff}.zvbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#000c}.zvbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.zvx{border:0;background:#ffffff22;color:#fff;width:44px;height:44px;border-radius:12px;font-size:20px}.zvport{flex:1;overflow:hidden;position:relative;touch-action:none}.zvc{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}.zvpg{display:block;width:100%;height:auto;margin:0 0 8px;background:#fff}.zvload{padding:30px;text-align:center;opacity:.8}.zvhint{margin:0;padding:6px;text-align:center;font-size:12px;opacity:.6}
+.scr .btn.ico{width:46px;padding:0;justify-content:center}.scr .btn.ico svg{width:22px;height:22px}.zask{position:fixed;inset:0;z-index:95;background:#0008;display:flex;align-items:flex-end;justify-content:center}.zaskb{background:var(--paper);color:var(--ink);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 18px 22px;display:flex;flex-direction:column;gap:6px}.zaskb .btn{justify-content:center}.zaskb .meta{margin:0 0 8px}
 .scv{flex-basis:100%}.scv img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
 .dupb{position:absolute;right:14px;bottom:14px;background:#0006;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700;line-height:1.6}
 .dupg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.dupg small{color:var(--soft)}
@@ -572,6 +573,7 @@ function renderSearch(app,q){const {f,res}=search(q);
   <p class="hint">Astuce : choisissez un classeur ci-dessus, ou tapez son nom avec le mot cherché (« travail site »). La recherche tolère les fautes et les accents, et comprend « photos », « pdf », « épinglé », « ce mois », « 2025 », « mars » ou une étiquette « #travaux ».</p>`}
 
 const penSvg=c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)" stroke="#0004" stroke-width=".6"><rect x="9" y="0.8" width="6" height="3.2" rx="1.2" fill="#f4a3b4"/><rect x="9" y="4" width="6" height="1.8" fill="#cfd3d8"/><rect x="9" y="5.8" width="6" height="10.2" fill="${c}"/><rect x="11.3" y="5.8" width="1.4" height="10.2" fill="#fff" opacity=".35" stroke="none"/><path d="M9 16h6l-3 6z" fill="#f3d3a1"/><path d="M10.9 19.8h2.2L12 22z" fill="${c}"/></g></svg>`;
+const EYEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const MOVEI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>';
 function notePlace(n){const t=byId(tabs,n.tabId),b=t&&byId(binders,t.binderId),sb=subOf(n);return [b&&b.name,t&&t.name,sb?sb.name:(t&&subsOf(t).length?mainName(t):'')].filter(Boolean).join(' › ')}
 function pathBtn(n,act){const fs=n.files||[];const ok=fs.length&&fs.every(f=>f.saved);return `<button class="pathb ${ok?'ok':''}" data-act="${act}" aria-label="Emplacement : ${esc(notePlace(n))}. Toucher pour déplacer">${ok?I.dlok:I.folder}<span>${esc(notePlace(n))}</span><em>${MOVEI}</em></button>`}
@@ -814,7 +816,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='45';
+const WEBV='46';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1308,7 +1310,7 @@ async function runScan(t,x,q,inside){let stop=false;
   const r=await andCall('scan',q);
   if(r.status==='noperm')return scanBox(t,x);
   if(r.status!=='ok'){modal(`<h3>Recherche impossible</h3><p class="meta">${esc(r.info)}</p><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal});return}
-  const d=JSON.parse(r.info);const found=d.matches.map(f=>({...f,why:'nom'}));
+  const d=JSON.parse(r.info);const hid=new Set(LS.get('scanHide',[]));const found=d.matches.filter(f=>!hid.has(f.path)).map(f=>({...f,why:'nom'}));
   if(inside&&d.pdfs.length&&!stop){const terms=q.split(/\s*[,;]\s*/).map(compact).filter(w=>w.length>=2);let lib=null;try{lib=await loadPdfJs()}catch(e){}
     const list=d.pdfs.slice(0,150);
     for(let i=0;i<list.length&&lib&&!stop;i++){const f=list[i];const pe=$('#scp');if(pe)pe.textContent=`Lecture des PDF : ${i+1} / ${list.length}… (${found.length} trouvé${found.length>1?'s':''})`;
@@ -1324,7 +1326,7 @@ async function browseBox(t,x,into){scanInto=into&&!into.title&&!into.body&&!(int
   const r=await andCall('scan','pdf, jpg, jpeg, png, webp');
   if(r.status==='noperm')return scanBox(t,x);
   if(r.status!=='ok'){toast('Lecture du téléphone impossible');closeModal();$('#pickFile').click();return}
-  const d=JSON.parse(r.info);browseResults(t,x,d.matches.map(f=>({...f})),d.total,'','')}
+  const d=JSON.parse(r.info);const hid=new Set(LS.get('scanHide',[]));browseResults(t,x,d.matches.filter(f=>!hid.has(f.path)).map(f=>({...f})),d.total,'','')}
 function browseResults(t,x,all,total,filt,dir){
   const dirs=[...new Set(all.map(f=>(f.dir||'').split('/')[0]))].filter(Boolean).slice(0,12);
   const cf=compact(filt);const shown=all.map((f,i)=>({f,i})).filter(({f})=>(!dir||(f.dir||'').split('/')[0]===dir)&&(!cf||compact(f.name+' '+f.dir).includes(cf))).slice(0,200);
@@ -1333,7 +1335,7 @@ function browseResults(t,x,all,total,filt,dir){
     <input type="text" id="bfil" data-nofocus value="${esc(filt)}" placeholder="Filtrer : macif, facture, edf…" autocomplete="off">
     <div class="chips" style="margin:8px 0"><button class="chip ${!dir?'on':''}" data-dir="">Tous</button>${dirs.map(d=>`<button class="chip ${dir===d?'on':''}" data-dir="${esc(d)}">${esc(d)}</button>`).join('')}</div>
     <p class="meta" id="scstat">${shown.length} document${shown.length>1?'s':''}${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''} · rangés dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ». « Voir » ouvre l'aperçu ici, la liste reste ouverte.</p>
-    <div class="scl">${shown.length?shown.map(({f,i})=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-s="${i}" ${f.sel?'checked':''}>`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}`}</small></span></label>${f.done?'':`<button class="btn" data-v="${i}">Voir</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join(''):'<div class="empty">Aucun document</div>'}</div>
+    <div class="scl">${shown.length?shown.map(({f,i})=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-s="${i}" ${f.sel?'checked':''}>`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}`}</small></span></label>${f.done?'':`<button class="btn ico" data-v="${i}" aria-label="Voir" title="Voir">${EYEI}</button><button class="btn ico dan" data-x="${i}" aria-label="Supprimer" title="Supprimer">${I.trash}</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join(''):'<div class="empty">Aucun document</div>'}</div>
     <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement.</span></span></label>
     <div class="mrow selbar"><button class="btn" data-m="sys">Explorateur Android</button><button class="btn" data-m="selall">Tout cocher</button><button class="btn" data-m="many" disabled>Ranger la sélection</button><button class="btn pri" data-m="no">Terminé</button></div>`,m=>{
     const fi=m.querySelector('#bfil');
@@ -1346,7 +1348,7 @@ function browseResults(t,x,all,total,filt,dir){
     m.querySelectorAll('[data-dir]').forEach(c=>c.onclick=()=>browseResults(t,x,all,total,fi.value,c.dataset.dir));
     m.querySelector('[data-m=no]').onclick=()=>{closeModal();finishBrowse(t,x)};
     m.querySelector('[data-m=sys]').onclick=()=>{closeModal();$('#pickFile').click()};
-    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(all[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(all[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>scanDel(all,+b.dataset.x,()=>browseResults(t,x,all,total,fi.value,dir)));
     m.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const st=$('#scstat');m.querySelectorAll('button').forEach(z=>z.disabled=true);const f=all[+b.dataset.r];if(st)st.innerHTML='<b>Rangement…</b> '+esc(f.name);
       await fileOne(t,x,f,!!(m.querySelector('#scmv')||{}).checked);browseResults(t,x,all,total,fi.value,dir);toast('Rangé dans « '+(x?x.name:t.name)+' »')})})}
 function finishBrowse(t,x){const n=scanInto&&byId(notes,scanInto);scanInto=null;
@@ -1382,6 +1384,14 @@ async function zoomView(f,onRange){closeZoom(true);
   let md=null;port.addEventListener('mousedown',e=>{md={cx:e.clientX,cy:e.clientY,x,y}});window.addEventListener('mousemove',e=>{if(md&&ZV&&ZV.el===el){x=md.x+e.clientX-md.cx;y=md.y+e.clientY-md.cy;apply()}});window.addEventListener('mouseup',()=>md=null);
   port.addEventListener('dblclick',e=>{const[px,py]=pt(e);zoomAt(s>1.2?1:2.5,px,py)});
   ZV.zoomAt=zoomAt;ZV.state=()=>({s,x,y})}
+/* Corbeille sur un résultat de recherche : supprimer du téléphone ou seulement de l'appli */
+function scanDel(list,i,redraw){const f=list[i];if(!f)return;const canPh=!!(AND&&AND.canDeletePath);
+  const el=document.createElement('div');el.className='zask';el.innerHTML=`<div class="zaskb"><h3>Supprimer « ${esc(f.name)} » du téléphone ?</h3>
+  <button class="btn dan" data-a="ph" ${canPh?'':'disabled'}>${I.trash}Supprimer du téléphone</button>${canPh?'<p class="meta">Le fichier est effacé définitivement du téléphone ('+esc(f.dir||'Stockage interne')+'). Ce qui est déjà rangé dans Orb Note n\'est pas touché.</p>':'<p class="meta">Mettez à jour l\'appli Android pour pouvoir effacer du téléphone.</p>'}
+  <div class="mrow"><button class="btn" data-a="no">Annuler</button></div></div>`;document.body.appendChild(el);
+  const close=()=>el.remove();el.onclick=e=>{if(e.target===el)close()};el.querySelector('[data-a=no]').onclick=close;
+  el.querySelector('[data-a=ph]').onclick=async()=>{el.querySelectorAll('button').forEach(b=>b.disabled=true);const r=await andCall('deletePath',f.path);close();
+    if(r.status==='ok'){list.splice(i,1);redraw();toast('Supprimé du téléphone')}else toast('Suppression impossible'+(r.info?' : '+r.info:''))}}
 async function previewRow(m,list,i,b){const box=m.querySelector('#scv'+i);if(!box.hidden){box.hidden=true;b.textContent='Voir';return}box.hidden=false;b.textContent='Masquer';box.textContent='Chargement…';
   try{const f=list[i];const rr=await andCall('readPath',f.path);if(rr.status!=='ok')throw 0;const file=b64File(rr.info,f.name);let url;
     if(file.type==='application/pdf'){const doc=await openPdf('scan'+i+f.path,file);const c=await renderPage(doc,1,700);url=c.toDataURL('image/jpeg',.8)}else url=URL.createObjectURL(file);
@@ -1396,8 +1406,8 @@ function scanResults(t,x,found,total,q){
   modal(`<h3>Chercher sur le téléphone</h3>
     <form class="scsearch" style="display:flex;gap:8px"><input type="text" id="scq2" data-nofocus value="${esc(q||'')}" placeholder="ex. MAIF, EDF…" style="flex:1"><button class="btn pri">Chercher</button></form>
     <label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px" class="meta"><input type="checkbox" id="scc2" ${S.scanInside?'checked':''} style="width:20px;height:20px">Aussi à l'intérieur des PDF (plus long)</label>
-    <p class="meta" id="scstat">${found.length?`${found.length} trouvé${found.length>1?'s':''} parmi ${total} documents${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''}. Touchez « Voir » pour vérifier, puis « Ranger ». La liste reste ouverte.`:`Rien trouvé parmi ${total} documents. Essayez un autre mot, ou cochez « Aussi à l'intérieur des PDF ».`}</p>
-    ${found.length?`<div class="scl">${found.map((f,i)=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-i="${i}">`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé dans « '+esc(x?x.name:t.name)+' »':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}`}</small></span></label>${f.done?'':`<button class="btn" data-v="${i}">Voir</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>`:''}
+    <p class="meta" id="scstat">${found.length?`${found.length} trouvé${found.length>1?'s':''} parmi ${total} documents${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''}. Touchez l'œil pour vérifier, puis « Ranger ». La liste reste ouverte.`:`Rien trouvé parmi ${total} documents. Essayez un autre mot, ou cochez « Aussi à l'intérieur des PDF ».`}</p>
+    ${found.length?`<div class="scl">${found.map((f,i)=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-i="${i}">`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé dans « '+esc(x?x.name:t.name)+' »':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}`}</small></span></label>${f.done?'':`<button class="btn ico" data-v="${i}" aria-label="Voir" title="Voir">${EYEI}</button><button class="btn ico dan" data-x="${i}" aria-label="Supprimer" title="Supprimer">${I.trash}</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>`:''}
     ${left?`<label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="scmv" ${LS.get('moveOrig',false)?'checked':''} style="width:22px;height:22px;flex:none;margin-top:2px"><span><b>Déplacer les originaux</b><br><span class="meta">Ils sont retirés de leur ancien emplacement. Sinon, ils y restent aussi.</span></span></label>`:''}
     <div class="mrow selbar">${left>1?'<button class="btn" data-m="all">Tout cocher</button>':''}${left?'<button class="btn" data-m="ok" disabled>Ranger la sélection</button>':''}<button class="btn pri" data-m="no">Terminé</button></div>`,m=>{
     m.querySelector('[data-m=no]').onclick=()=>{closeModal();render()};
@@ -1406,7 +1416,7 @@ function scanResults(t,x,found,total,q){
     m.querySelectorAll('.scr input').forEach(c=>c.onchange=upd);upd();
     const all=m.querySelector('[data-m=all]');all&&(all.onclick=()=>{m.querySelectorAll('.scr input').forEach(c=>c.checked=true);upd()});
     const mv=()=>{const c=m.querySelector('#scmv');return !!(c&&c.checked)};
-    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(found[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});
+    m.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=+b.dataset.v;zoomView(found[i],()=>{const r=m.querySelector('[data-r="'+i+'"]');r&&r.click()})});m.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>scanDel(found,+b.dataset.x,()=>scanResults(t,x,found,total,q)));
     m.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>fileScanned(t,x,found,[found[+b.dataset.r]],mv(),total,q));
     okb&&(okb.onclick=()=>fileScanned(t,x,found,[...m.querySelectorAll('.scr input:checked')].map(c=>found[+c.dataset.i]),mv(),total,q))})}
 async function fileScanned(t,x,found,pick,mv,total,q){const st=$('#scstat');$('#mbox').querySelectorAll('button').forEach(b=>b.disabled=true);

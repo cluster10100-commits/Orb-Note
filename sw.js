@@ -1,4 +1,4 @@
-const C='classeur-v45';const CORE=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
+const C='classeur-v46';const CORE=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png'];
 // Toujours prendre les fichiers frais au moment de l'installation (pas le cache HTTP du navigateur).
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>fetch(new Request(u,{cache:'reload'})).then(res=>{if(res.ok)return c.put(u,res)}).catch(()=>{})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='classeur-share').map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
