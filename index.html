@@ -400,6 +400,8 @@ select.btn{padding-right:10px;max-width:100%}
 .bptab .tile{width:100%;height:100%;aspect-ratio:auto}
 .bptab.bpdrag{z-index:9;transform:scale(1.06);filter:drop-shadow(0 12px 18px #0006);transition:none}
 .btxt{z-index:1}
+.pullpg{position:fixed;left:50%;bottom:28px;z-index:50;padding:9px 16px;border-radius:999px;background:#2b1f3dee;color:#fff;font-size:13.5px;font-weight:600;box-shadow:0 0 0 1px #ff7a5a40,0 6px 20px #0005;pointer-events:none;transition:background .2s}
+.pullpg.ok{background:#ff5a36ee}
 </style>
 </head>
 <body>
@@ -610,7 +612,7 @@ function bpageSync(b,ts){const pg=b.page||(b.page={pos:{},texts:[],pages:1});let
   const low=Math.max(0,...Object.values(pg.pos).map(p=>p.y+PT_),...pg.texts.map(q=>q.y+q.h));const need=Math.max(1,Math.ceil(low/PH));if((pg.pages||1)<need){pg.pages=need;ch=true}
   if(ch)save(b);return pg}
 function bpageHTML(b,ts){const pg=bpageSync(b,ts);const ap=$('#app'),cs=getComputedStyle(ap);const W=Math.min((ap.clientWidth||innerWidth)-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0),860)-2,k=W/PW;
-  return `<div class="ptools"><button class="btn" data-bp="text">＋ Texte</button><button class="btn" data-act="newTab">＋ Onglet</button><button class="btn" data-bp="page">＋ Page</button></div>
+  return `<div class="ptools"><button class="btn" data-bp="text">＋ Texte</button><button class="btn" data-act="newTab">＋ Onglet</button></div>
   <div class="tiles bpage" id="bpage" style="--k:${k};width:${W}px;height:${(pg.pages||1)*PH*k+((pg.pages||1)-1)*14}px">
   ${Array.from({length:pg.pages||1},(_,i)=>`<div class="bsheet" style="top:${i*(PH*k+14)}px;height:${PH*k}px"><span class="bpnum">${i+1}</span></div>`).join('')}
   ${pg.texts.map(q=>`<div class="fblk ftxt btxt" data-tid="${esc(q.id)}" style="${bpBox(q,k)}"><div class="fbar"><span class="fmv" aria-label="Déplacer">⠿</span><button class="fdel" data-tdel="${esc(q.id)}" aria-label="Supprimer la zone">✕</button></div><textarea placeholder="Écrivez ici…">${esc(q.text||'')}</textarea><span class="frs" aria-label="Agrandir"></span></div>`).join('')}
@@ -648,7 +650,16 @@ function bpageWire(b){const el=$('#bpage');if(!el)return;const pg=b.page,k=parse
   const tb=$('#app').querySelector('[data-bp=text]');tb&&(tb.onclick=()=>{flush();const low=Math.max(0,...pg.texts.map(q=>q.y+q.h),...Object.values(pg.pos).map(p=>p.y+PT_));
     let y=low+30;if(Math.floor(y/PH)!==Math.floor((y+220)/PH))y=Math.ceil(y/PH)*PH+30;const q={id:uid(),x:40,y:Math.round(y),w:920,h:220,text:''};
     pg.texts.push(q);grow(q.y+q.h);save(b);render();setTimeout(()=>{const a=document.querySelector(`.btxt[data-tid="${q.id}"] textarea`);a&&(a.focus(),a.scrollIntoView({block:'center'}))},60)});
-  const pb=$('#app').querySelector('[data-bp=page]');pb&&(pb.onclick=()=>{flush();pg.pages=(pg.pages||1)+1;save(b);render();setTimeout(()=>{const s=[...document.querySelectorAll('.bsheet')].pop();s&&s.scrollIntoView({behavior:'smooth',block:'start'})},60)})}
+}
+/* Tirer la page vers le haut, une fois en bas : une nouvelle page s'ajoute */
+{let y0=null,pull=0,tip=null;const atEnd=()=>innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+  const hint=()=>{if(!tip){tip=document.createElement('div');tip.className='pullpg';document.body.appendChild(tip)}const r=Math.min(1,pull/110);tip.style.opacity=Math.min(1,r*1.4);tip.style.transform=`translate(-50%,${-r*40}px) scale(${.85+r*.15})`;tip.textContent=r>=1?'↑ Relâchez pour ajouter une page':'↑ Tirez pour ajouter une page';tip.classList.toggle('ok',r>=1)};
+  const clear=()=>{if(tip){tip.remove();tip=null}y0=null;pull=0};
+  document.addEventListener('touchstart',e=>{if(!document.getElementById('bpage')||e.touches.length>1||e.target.closest('.bptab,.fbar,.frs,textarea'))return;y0=e.touches[0].clientY;pull=0},{passive:true});
+  document.addEventListener('touchmove',e=>{if(y0===null)return;const dy=y0-e.touches[0].clientY;if(!atEnd()){y0=e.touches[0].clientY;pull=0;if(tip){tip.remove();tip=null}return}pull=Math.max(0,dy);if(pull>12)hint()},{passive:true});
+  document.addEventListener('touchend',()=>{if(y0===null)return;const ok=pull>=110;clear();if(!ok)return;const b=byId(binders,S.binderId);if(!b||!b.page||S.view!=='binder')return;onFlush&&onFlush();b.page.pages=(b.page.pages||1)+1;save(b);render();
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}setTimeout(()=>{const s=[...document.querySelectorAll('.bsheet')].pop();s&&s.scrollIntoView({behavior:'smooth',block:'start'})},60);toast('Page '+b.page.pages+' ajoutée')});
+  document.addEventListener('touchcancel',clear)}
 document.addEventListener('click',e=>{const x=e.target.closest('[data-bview]');if(!x)return;const b=byId(binders,S.binderId);if(!b)return;onFlush&&onFlush();if(x.dataset.bview==='grid')b.view='grid';else delete b.view;save(b);render()});
 
 /* Plateau « Trouvés sur le téléphone » dans un classeur : on glisse chaque fichier sur un onglet */
