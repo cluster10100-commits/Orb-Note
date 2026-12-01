@@ -672,7 +672,11 @@ function toast(m,act,fn,ms){const t=$('#toast');t.textContent=m;t.classList.togg
 function setQ(v,silent){S.q=v;$('#q').value=v;if(!silent)render()}
 
 {const vv=window.visualViewport;const upd=()=>document.documentElement.style.setProperty('--vvh',(vv?vv.height:innerHeight)+'px');upd();vv&&vv.addEventListener('resize',upd);addEventListener('resize',upd)}
-function modal(html,bind){if(!$('#modal').classList.contains('open')){try{history.pushState({ov:1},'')}catch(e){}}$('#mbox').innerHTML=html;$('#mbox').scrollTop=0;$('#modal').classList.add('open');bind&&bind($('#mbox'));const f=$('#mbox input[type=text]:not([data-nofocus])');f&&setTimeout(()=>f.focus(),50)}
+function modal(html,bind){const was=$('#modal').classList.contains('open');if(!was){try{history.pushState({ov:1},'')}catch(e){}}
+  const mb=$('#mbox'),same=was&&mb.firstElementChild&&mb.querySelector('h3')&&html.includes(mb.querySelector('h3').outerHTML),st=mb.scrollTop,sl=mb.querySelector('.scl'),slt=sl?sl.scrollTop:0;
+  if(was&&document.activeElement&&mb.contains(document.activeElement))document.activeElement.blur();
+  mb.innerHTML=html;mb.scrollTop=same?st:0;const sl2=same&&mb.querySelector('.scl');if(sl2)sl2.scrollTop=slt;$('#modal').classList.add('open');bind&&bind(mb);
+  if(same)return;const f=mb.querySelector('input[type=text]:not([data-nofocus])');f&&setTimeout(()=>f.focus(),50)}
 function closeModal(){$('#modal').classList.remove('open')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 function confirmBox(msg,ok){modal(`<h3>${esc(msg)}</h3><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Confirmer</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=ok]').onclick=()=>{closeModal();ok()}})}
@@ -1324,7 +1328,7 @@ function browseResults(t,x,all,total,filt,dir){
   const cf=compact(filt);const shown=all.map((f,i)=>({f,i})).filter(({f})=>(!dir||(f.dir||'').split('/')[0]===dir)&&(!cf||compact(f.name+' '+f.dir).includes(cf))).slice(0,200);
   const doneN=all.filter(f=>f.done).length;
   modal(`<h3>Documents du téléphone</h3>
-    <input type="text" id="bfil" value="${esc(filt)}" placeholder="Filtrer : macif, facture, edf…" autocomplete="off">
+    <input type="text" id="bfil" data-nofocus value="${esc(filt)}" placeholder="Filtrer : macif, facture, edf…" autocomplete="off">
     <div class="chips" style="margin:8px 0"><button class="chip ${!dir?'on':''}" data-dir="">Tous</button>${dirs.map(d=>`<button class="chip ${dir===d?'on':''}" data-dir="${esc(d)}">${esc(d)}</button>`).join('')}</div>
     <p class="meta" id="scstat">${shown.length} document${shown.length>1?'s':''}${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''} · rangés dans « ${esc(t.name)}${x?' › '+esc(x.name):''} ». « Voir » ouvre l'aperçu ici, la liste reste ouverte.</p>
     <div class="scl">${shown.length?shown.map(({f,i})=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-s="${i}" ${f.sel?'checked':''}>`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}`}</small></span></label>${f.done?'':`<button class="btn" data-v="${i}">Voir</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join(''):'<div class="empty">Aucun document</div>'}</div>
@@ -1358,7 +1362,7 @@ async function fileOne(t,x,f,mv){try{const rr=await andCall('readPath',f.path);i
 function scanResults(t,x,found,total,q){
   const left=found.filter(f=>!f.done).length,doneN=found.length-left;
   modal(`<h3>Chercher sur le téléphone</h3>
-    <form class="scsearch" style="display:flex;gap:8px"><input type="text" id="scq2" value="${esc(q||'')}" placeholder="ex. MAIF, EDF…" style="flex:1"><button class="btn pri">Chercher</button></form>
+    <form class="scsearch" style="display:flex;gap:8px"><input type="text" id="scq2" data-nofocus value="${esc(q||'')}" placeholder="ex. MAIF, EDF…" style="flex:1"><button class="btn pri">Chercher</button></form>
     <label style="display:flex;gap:8px;align-items:center;margin:6px 0 10px" class="meta"><input type="checkbox" id="scc2" ${S.scanInside?'checked':''} style="width:20px;height:20px">Aussi à l'intérieur des PDF (plus long)</label>
     <p class="meta" id="scstat">${found.length?`${found.length} trouvé${found.length>1?'s':''} parmi ${total} documents${doneN?` · <b>${doneN} rangé${doneN>1?'s':''}</b>`:''}. Touchez « Voir » pour vérifier, puis « Ranger ». La liste reste ouverte.`:`Rien trouvé parmi ${total} documents. Essayez un autre mot, ou cochez « Aussi à l'intérieur des PDF ».`}</p>
     ${found.length?`<div class="scl">${found.map((f,i)=>`<div class="scr ${f.done?'done':''}"><label>${f.done?'<span class="scok">✓</span>':`<input type="checkbox" data-i="${i}">`}<span><b>${esc(f.name)}</b><small>${f.done?'Rangé dans « '+esc(x?x.name:t.name)+' »':`${esc(f.dir||'Stockage interne')} · ${fmtDate(f.mtime)} · ${kb(f.size)}${f.why==='contenu'?' · trouvé dans le texte':''}`}</small></span></label>${f.done?'':`<button class="btn" data-v="${i}">Voir</button><button class="btn pri" data-r="${i}">Ranger</button>`}<div class="scv" id="scv${i}" hidden></div></div>`).join('')}</div>`:''}
