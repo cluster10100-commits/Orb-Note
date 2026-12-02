@@ -863,6 +863,7 @@ public class MainActivity extends Activity {
                         if (i.resolveActivity(getPackageManager()) == null || !hasPkg("com.google.android.googlequicksearchbox")) i = new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS);
                         break;
                     case "lock": i = new Intent(Settings.ACTION_SECURITY_SETTINGS); break;
+                    case "voicein": i = new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS); break;
                     case "defaults": i = new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS); break;
                     case "install":
                         i = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())) : new Intent(Settings.ACTION_SECURITY_SETTINGS);
@@ -884,13 +885,18 @@ public class MainActivity extends Activity {
 
         /** Ouvre la dictée d'Android et renvoie le texte reconnu. */
         @JavascriptInterface
-        public void voice(String id) {
+        public void voice(String id) { voiceOpts(id, false); }
+
+        /** offline = demander une reconnaissance sur le téléphone uniquement (si le service vocal le permet). */
+        @JavascriptInterface
+        public void voiceOpts(String id, boolean offline) {
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
-                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dites ce que vous cherchez");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Parlez");
+                    if (offline) i.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                     voiceId = id;
                     startActivityForResult(i, REQ_VOICE);
                 } catch (Exception e) { voiceId = null; cb(id, "error", "dictée indisponible"); }
