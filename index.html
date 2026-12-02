@@ -329,6 +329,12 @@ select.btn{padding-right:10px;max-width:100%}
   @page{margin:10mm}
 }
 
+.memo{position:relative;border-radius:16px;margin:2px 0 6px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 6px 18px -12px #0008;overflow:hidden}
+.memoh{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0 16px}.memoh b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);opacity:.9}
+.memomic{border:0;background:transparent;color:var(--ink);opacity:.6;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:opacity .2s,color .2s}.memomic svg{width:19px;height:19px}
+.memomic.rec{opacity:1;color:#ff8a6a;filter:drop-shadow(0 0 6px #ff5a3699)}
+#memot{display:block;width:100%;height:148px;border:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:26px;padding:2px 16px 12px;outline:none;background-image:repeating-linear-gradient(transparent 0 25px,color-mix(in srgb,var(--ink) 6%,transparent) 25px 26px);background-position:0 0;background-attachment:local}
+#memot::placeholder{color:var(--soft);opacity:.7}
 .reader{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:12px 14px;margin:2px 0 4px;color:inherit}
 .reader>svg{width:30px;height:30px;flex:none;color:var(--accent)}
 .reader span{display:flex;flex-direction:column}
@@ -605,7 +611,7 @@ function render(){relockLeft();try{paintWhere()}catch(e){}if(S.view!=='tab'&&SEL
 function backupBanner(){const every=LS.get('every',7),last=LS.get('lastBackup',0),ch=LS.get('changes',0);if(!every||!ch||!notes.length)return '';if(last&&Date.now()-last<every*864e5)return '';
   return `<div class="list" style="padding:12px 14px;margin-bottom:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:5px solid var(--accent)"><span style="flex:1;min-width:12em"><b>Pensez à sauvegarder</b><br><span class="meta">Dernière sauvegarde : ${ago(last)} · ${ch} modification${ch>1?'s':''} depuis</span></span><button class="btn pri" data-act="backup">Sauvegarder</button></div>`}
 function renderHome(app){const pinned=notes.filter(n=>n.pinned&&!noteHidden(n)).sort((a,b)=>b.updated-a.updated);const recent=notes.filter(n=>!n.noRecent&&!noteHidden(n)).sort((a,b)=>b.updated-a.updated).slice(0,6);const hiddenN=notes.filter(n=>n.noRecent).length;
-  app.innerHTML=`${apkBanner()}${backupBanner()}<button class="reader" data-act="readPdf">${I.book}<span><b>Lecteur PDF : ouvrir un document</b><small>Sans publicité, sans le ranger. Vous pourrez l'imprimer ou le ranger ensuite.</small></span></button><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bdots" data-bdots="${esc(b.id)}" aria-label="Options de ${esc(b.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button><button class="bedit" data-bedit="${esc(b.id)}" aria-label="Personnaliser ${esc(b.name)}">${penSvg('#fff')}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
+  app.innerHTML=`${apkBanner()}${backupBanner()}<div class="memo"><div class="memoh"><b>Mémo</b><button type="button" class="memomic" id="memomic" aria-label="Dicter dans le mémo" title="Dicter" ${canMic()?'':'hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button></div><textarea id="memot" placeholder="Une idée, une tâche à ne pas oublier…" spellcheck="true">${esc(LS.get('memo',''))}</textarea></div><div class="hrow2"><h2>Mes classeurs</h2>${binders.length>1?`<button class="btn ${S.reorder?'pri':''}" data-act="reorder">${S.reorder?'Terminé':'Réorganiser'}</button>`:''}</div>${S.reorder?'<p class="hint">Faites glisser les classeurs pour les ranger, puis touchez « Terminé ».</p>':''}<div class="binders ${S.reorder?'reorder':''}" id="binders">${binders.sort((a,b)=>a.order-b.order).map(b=>`<div class="bwrap" data-bid="${esc(b.id)}">${binderCard(b)}${S.reorder?`<span class="grip"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></span>`:`<button class="bdots" data-bdots="${esc(b.id)}" aria-label="Options de ${esc(b.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button><button class="bedit" data-bedit="${esc(b.id)}" aria-label="Personnaliser ${esc(b.name)}">${penSvg('#fff')}</button>`}</div>`).join('')}<button class="binder add" data-act="newBinder">+ Nouveau classeur</button></div>
   ${pinned.length?`<h2>Épinglées</h2><div class="list">${pinned.map(n=>cardHTML(n,[],true)).join('')}</div>`:''}
   <h2>Modifiées récemment</h2><div class="list">${recent.length?recent.map(n=>`<div class="swipe" data-swipe="${esc(n.id)}">${cardHTML(n,[],true)}</div>`).join(''):`<div class="empty">${notes.length?'Rien à afficher ici.':'Aucune fiche pour l\'instant. Appuyez sur + pour en créer une.'}</div>`}</div>
   <p class="hint">${recent.length?'Glissez une fiche vers la droite pour la retirer de cet aperçu (elle n\'est pas supprimée).':''}</p>${hiddenN?`<p style="text-align:center;margin:10px 0 0"><button class="btn" data-act="unhideRecent" style="color:var(--accent);font-size:14px">${hiddenN>1?'Réafficher les '+hiddenN+' fiches masquées':'Réafficher la fiche masquée'}</button></p>`:''}<p class="hint" style="text-align:center;opacity:.55;margin-top:24px">Orb Note · version ${WEBV}${AND?' · appli '+esc((AND.appVersion&&AND.appVersion())||'ancienne'):''}</p>${AND?`<p style="text-align:center;margin:6px 0 30px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">${apkButtons()}</p>`:''}<div style="height:90px"></div>`}
@@ -1159,7 +1165,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='81';
+const WEBV='82';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1463,15 +1469,22 @@ window.__orbCb=(id,status,info)=>{const f=orbCb[id];delete orbCb[id];f&&f({statu
 function andCall(fn,...args){return new Promise(r=>{const id='r'+(++orbSeq);orbCb[id]=r;try{AND[fn](id,...args)}catch(e){delete orbCb[id];r({status:'error',info:String(e)})}})}
 /* Micro : dicter la recherche (dictée d'Android dans l'appli, sinon celle du navigateur) */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const canMic=()=>!!((AND&&AND.canVoice&&AND.canVoice())||SR);
+function canMic(){const A=window.OrbAndroid;return !!((A&&A.canVoice&&A.canVoice())||window.SpeechRecognition||window.webkitSpeechRecognition)}
 if(canMic()){$('#qmic').hidden=false;$('.search').classList.add('hasmic')}
 function micText(t){t=(t||'').trim();if(!t)return;const q=$('#q');q.value=t;q.dispatchEvent(new Event('input'));const c=$('#qclear');if(c)c.hidden=false;$('#qgo').click()}
 $('#qmic').addEventListener('mousedown',e=>e.preventDefault());
-$('#qmic').onclick=async()=>{const m=$('#qmic');if(m.classList.contains('rec'))return;
-  if(AND&&AND.canVoice&&AND.canVoice()){m.classList.add('rec');const r=await andCall('voice');m.classList.remove('rec');if(r.status==='ok')micText(r.info);else if(r.status==='error')toast('Dictée indisponible');return}
+async function dictate(m,onText){if(m.classList.contains('rec'))return;
+  if(AND&&AND.canVoice&&AND.canVoice()){m.classList.add('rec');const r=await andCall('voice');m.classList.remove('rec');if(r.status==='ok')onText(r.info);else if(r.status==='error')toast('Dictée indisponible');return}
   if(!SR)return;const rec=new SR();rec.lang='fr-FR';rec.interimResults=false;rec.maxAlternatives=1;
-  rec.onresult=e=>micText(e.results[0][0].transcript);rec.onerror=()=>toast('Micro indisponible');rec.onend=()=>m.classList.remove('rec');
-  m.classList.add('rec');try{rec.start()}catch(e){m.classList.remove('rec')}};
+  rec.onresult=e=>onText(e.results[0][0].transcript);rec.onerror=()=>toast('Micro indisponible');rec.onend=()=>m.classList.remove('rec');
+  m.classList.add('rec');try{rec.start()}catch(e){m.classList.remove('rec')}}
+$('#qmic').onclick=()=>dictate($('#qmic'),micText);
+document.addEventListener('input',e=>{if(e.target.id==='memot')LS.set('memo',e.target.value)});
+document.addEventListener('mousedown',e=>{if(e.target.closest('#memomic'))e.preventDefault()});
+document.addEventListener('click',e=>{const m=e.target.closest('#memomic');if(!m)return;const ta=$('#memot');
+  dictate(m,t=>{t=(t||'').trim();if(!t||!ta)return;const v=ta.value,a=ta.selectionStart??v.length,b=ta.selectionEnd??v.length;
+    const pre=v.slice(0,a),sep=pre&&!/\s$/.test(pre)?' ':'';const ins=sep+t.charAt(0).toUpperCase()+t.slice(1);
+    ta.value=pre+ins+v.slice(b);const k=a+ins.length;ta.setSelectionRange(k,k);LS.set('memo',ta.value);ta.focus()})});
 const blobB64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(blob)});
 window.orbIncoming=(name,mime,b64)=>{try{const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);openTemp(new File([u],name||'document',{type:mime||''}))}catch(e){toast('Impossible d\'ouvrir ce fichier')}};
 /* Choisir le dossier : sélecteur de fichiers si le navigateur le permet, sinon menu Partager d'Android. null = pas possible, on retombe sur Téléchargements. */
