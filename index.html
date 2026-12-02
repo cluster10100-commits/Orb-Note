@@ -9,9 +9,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* Police Manrope intégrée à l'appli (aucune connexion nécessaire) */
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400 800;font-display:swap;src:url(lib/fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400 800;font-display:swap;src:url(lib/fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /*
 VOICE: calme, net, pratique ; un outil personnel qu'on ouvre vingt fois par jour.
 IDEA: un vrai classeur à intercalaires : couverture couleur, onglets qui dépassent, fiches blanches.
@@ -1146,7 +1147,7 @@ function removeTab(t){notesOf(t.id).forEach(removeNote);tabs=tabs.filter(x=>x!==
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{res(im);URL.revokeObjectURL(u)};im.onerror=rej;im.src=u})}
 async function shrink(im,max,q){const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
 let pdfjs=null;
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS='lib/pdfjs/'; /* pdf.js 3.11.174 intégré à l'appli : lecture sans Internet */
 const loadScript=src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
 function loadPdfJs(){if(pdfjs)return pdfjs;pdfjs=(async()=>{await loadScript(PDFJS+'pdf.min.js');try{await loadScript(PDFJS+'pdf.worker.min.js')}catch(e){}window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return window.pdfjsLib})();pdfjs.catch(()=>{pdfjs=null});return pdfjs}
 const pdfDocs=new Map();
@@ -1182,9 +1183,9 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='89';
+const WEBV='90';
 /* Notice : à compléter à chaque nouvelle version (NEWS en tête, et la rubrique concernée) */
-const NEWS=[['89','Le bouton + se cache quand le clavier est ouvert. Les dictées du Mémo ne se collent plus.'],['88','Dictée simplifiée : Privé, Google ou Assistant IA. Gardez le doigt sur le micro pour choisir.'],['87','Micro : choix du service de dictée du téléphone (Samsung s\'il est disponible). S\'il n\'y en a aucun, le micro guide vers celui du clavier.'],['86','Orb Note s\'appelle maintenant Or Note To Be.'],['85','Aide : rubrique « Micro et confidentialité », et option de dictée hors ligne.'],['84','Aide : ce qui dépend du téléphone est souligné en bleu, avec un lien vers le bon réglage.'],['83','Aide : ce guide, ouvert par le petit livre en haut de l\'écran.'],['82','Mémo sur l\'accueil : une page pour noter vite, au clavier ou au micro.'],['81','Micro dans la barre de recherche pour dicter.'],['80','Barre de recherche plus fine, bouton Go.'],['73','« Parcourir » ouvre l\'explorateur du téléphone.'],['70','Sous-dossiers posés sur des pages, comme les onglets.']];
+const NEWS=[['90','Lecteur PDF et police intégrés à l\'appli : tout fonctionne sans Internet.'],['89','Le bouton + se cache quand le clavier est ouvert. Les dictées du Mémo ne se collent plus.'],['88','Dictée simplifiée : Privé, Google ou Assistant IA. Gardez le doigt sur le micro pour choisir.'],['87','Micro : choix du service de dictée du téléphone (Samsung s\'il est disponible). S\'il n\'y en a aucun, le micro guide vers celui du clavier.'],['86','Orb Note s\'appelle maintenant Or Note To Be.'],['85','Aide : rubrique « Micro et confidentialité », et option de dictée hors ligne.'],['84','Aide : ce qui dépend du téléphone est souligné en bleu, avec un lien vers le bon réglage.'],['83','Aide : ce guide, ouvert par le petit livre en haut de l\'écran.'],['82','Mémo sur l\'accueil : une page pour noter vite, au clavier ou au micro.'],['81','Micro dans la barre de recherche pour dicter.'],['80','Barre de recherche plus fine, bouton Go.'],['73','« Parcourir » ouvre l\'explorateur du téléphone.'],['70','Sous-dossiers posés sur des pages, comme les onglets.']];
 /* <u class="tel"> = passage qui dépend du téléphone (autorisation, réglage). fix() = lien « Touchez ici » vers le bon réglage */
 const tel=t=>`<u class="tel">${t}</u>`;
 const fix=(k,t)=>`<button type="button" class="nfix" data-fix="${k}">${t}</button>`;
@@ -1196,6 +1197,7 @@ const NOTICE=[
  ['🎙️','Micro : choisir sa dictée',['Gardez le doigt sur un <b>micro</b> (recherche ou Mémo) pour choisir, ou choisissez ici :','<div data-modebox></div>',tel('La dictée est faite par le téléphone, pas par Or Note To Be, qui reçoit seulement le texte.'),tel('Si votre téléphone ne propose aucune dictée, le micro ouvre le clavier : dictez avec son micro (par exemple celui du clavier Samsung).')+fix('voice','Le micro ne marche pas ? Touchez ici')]],
  ['⧉','Doublons',['Le signe <b>⧉</b> sur une tuile indique un document en double. Touchez-le pour comparer les deux et choisir lequel garder.']],
  ['🔒','Verrouiller',['Les <b>•••</b> d\'un classeur, d\'un onglet ou d\'un sous-dossier permettent de le verrouiller.',tel('On l\'ouvre avec son empreinte ou le code du téléphone : il faut qu\'un verrouillage d\'écran soit réglé sur le téléphone.')+fix('lock','L\'empreinte n\'est pas proposée ? Touchez ici'),'Il se reverrouille dès qu\'on en sort.']],
+ ['📖','Lire les documents',['La lecture des <b>PDF, photos et documents</b> se fait <b>entièrement dans l\'appli</b> : sans Internet, sans appli externe, sans publicité. Rien n\'est envoyé ailleurs.','Le lecteur permet d\'agrandir, d\'imprimer, de partager ou de déplacer le document.']],
  ['📎','Ouvrir les PDF du téléphone',[tel('Dans l\'explorateur du téléphone, « Ouvrir avec » puis <b>Or Note To Be</b> lit un PDF sans le ranger. Choisissez « Toujours » pour qu\'Or Note To Be les ouvre à chaque fois.')+fix('defaults','Changer l\'appli qui ouvre les PDF ? Touchez ici'),'Vous pourrez ensuite l\'imprimer ou le ranger.']],
  ['💾','Sauvegarde et mises à jour',['Le menu <b>⋮</b> en haut à droite permet de sauvegarder tout le contenu dans un fichier, ou de le restaurer.','Le bouton <b>↻</b> recharge l\'appli pour obtenir la dernière version.',tel('Quand une nouvelle appli Android est disponible, Or Note To Be propose de l\'installer. Android demande d\'autoriser l\'installation depuis le navigateur ou les fichiers.')+fix('install','L\'installation est bloquée ? Touchez ici'),fix('app','Voir toutes les autorisations d\'Or Note To Be')]],
 ];
