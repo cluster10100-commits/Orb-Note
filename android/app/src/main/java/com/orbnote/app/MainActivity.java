@@ -513,6 +513,10 @@ public class MainActivity extends Activity {
 
     /* ---------- Outils ---------- */
 
+    boolean hasPkg(String p) {
+        try { getPackageManager().getPackageInfo(p, 0); return true; } catch (Exception e) { return false; }
+    }
+
     void cb(String id, String status, String info) {
         final String js = "window.__orbCb&&window.__orbCb(" + JSONObject.quote(id) + "," + JSONObject.quote(status)
                 + "," + JSONObject.quote(info == null ? "" : info) + ")";
@@ -846,6 +850,30 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 toast("Impression impossible");
             }
+        }
+
+        /** Ouvre le réglage Android voulu (aide : autorisations). */
+        @JavascriptInterface
+        public void openSettings(String what) {
+            runOnUiThread(() -> {
+                Intent i;
+                switch (what == null ? "" : what) {
+                    case "voice":
+                        i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:com.google.android.googlequicksearchbox"));
+                        if (i.resolveActivity(getPackageManager()) == null || !hasPkg("com.google.android.googlequicksearchbox")) i = new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS);
+                        break;
+                    case "lock": i = new Intent(Settings.ACTION_SECURITY_SETTINGS); break;
+                    case "defaults": i = new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS); break;
+                    case "install":
+                        i = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())) : new Intent(Settings.ACTION_SECURITY_SETTINGS);
+                        break;
+                    default: i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                }
+                try { startActivity(i); }
+                catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception e2) { toast("Ouvrez les Paramètres du téléphone"); }
+                }
+            });
         }
 
         /** Dictée vocale disponible ? */
