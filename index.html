@@ -1543,8 +1543,7 @@ async function dictate(m,onText){if(m.classList.contains('rec'))return;
     m.classList.add('rec');let r;
     const tag=x.svc&&x.svc.pkg==='ondevice'?'🔒 hors ligne, sur le téléphone':x.k==='ia'?'🌐 en ligne, '+x.t:x.k==='private'?'🔒 hors ligne demandé':'🌐 en ligne possible (Google)';
     if(x.svc&&A.voiceWith){toast('Parlez… · '+tag);r=await andCall('voiceWith',x.svc.pkg,x.svc.cls,!!x.off)}
-    else toast('Dictée · '+tag);
-    else r=x.off&&A.voiceOpts?await andCall('voiceOpts',true):await andCall('voice');
+    else{toast('Dictée · '+tag);r=x.off&&A.voiceOpts?await andCall('voiceOpts',true):await andCall('voice')}
     m.classList.remove('rec');
     if(r.status==='ok')onText(r.info);
     else if(r.status==='noperm')toast('Autorisez le micro pour Or Note To Be');
