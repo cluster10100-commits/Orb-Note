@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
     static final String HOST = "cluster10100-commits.github.io";
     static final int REQ_FILE = 1, REQ_FOLDER = 2, REQ_CAMERA = 3, REQ_VOICE = 4;
     String voiceId;
+    android.speech.SpeechRecognizer recog;
+    String[] pendingVoice;
 
     WebView web;
     SharedPreferences prefs;
@@ -513,6 +515,52 @@ public class MainActivity extends Activity {
 
     /* ---------- Outils ---------- */
 
+    /* ---------- Dictée avec un service vocal choisi (ex. Samsung) ---------- */
+    void voiceStart(String id, String pkg, String cls, boolean offline) {
+        try {
+            if (recog != null) { try { recog.destroy(); } catch (Exception e) {} recog = null; }
+            recog = android.speech.SpeechRecognizer.createSpeechRecognizer(this, new android.content.ComponentName(pkg, cls));
+            final boolean[] done = {false};
+            recog.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onResults(Bundle b) {
+                    if (done[0]) return; done[0] = true;
+                    ArrayList<String> r = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    String t = r != null && !r.isEmpty() ? r.get(0) : "";
+                    cb(id, t.isEmpty() ? "cancel" : "ok", t);
+                    try { recog.destroy(); } catch (Exception e) {} recog = null;
+                }
+                public void onError(int err) {
+                    if (done[0]) return; done[0] = true;
+                    cb(id, err == android.speech.SpeechRecognizer.ERROR_NO_MATCH || err == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "cancel" : "error", "code " + err);
+                    try { recog.destroy(); } catch (Exception e) {} recog = null;
+                }
+                public void onReadyForSpeech(Bundle b) {}
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float v) {}
+                public void onBufferReceived(byte[] b) {}
+                public void onEndOfSpeech() {}
+                public void onPartialResults(Bundle b) {}
+                public void onEvent(int t, Bundle b) {}
+            });
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            if (offline) i.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            recog.startListening(i);
+        } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 11 && pendingVoice != null) {
+            String[] p = pendingVoice; pendingVoice = null;
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) voiceStart(p[0], p[1], p[2], "1".equals(p[3]));
+            else cb(p[0], "noperm", "");
+        }
+    }
+
     boolean hasPkg(String p) {
         try { getPackageManager().getPackageInfo(p, 0); return true; } catch (Exception e) { return false; }
     }
@@ -874,6 +922,38 @@ public class MainActivity extends Activity {
                 catch (Exception e) {
                     try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception e2) { toast("Ouvrez les Paramètres du téléphone"); }
                 }
+            });
+        }
+
+        /** Services de reconnaissance vocale présents sur le téléphone (JSON). */
+        @JavascriptInterface
+        public String voiceList() {
+            JSONArray a = new JSONArray();
+            try {
+                PackageManager pm = getPackageManager();
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentServices(new Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)) {
+                    JSONObject o = new JSONObject();
+                    o.put("pkg", ri.serviceInfo.packageName);
+                    o.put("cls", ri.serviceInfo.name);
+                    String app = String.valueOf(ri.serviceInfo.applicationInfo.loadLabel(pm));
+                    String svc = String.valueOf(ri.loadLabel(pm));
+                    o.put("label", svc.equals(app) ? app : app + " · " + svc);
+                    a.put(o);
+                }
+            } catch (Exception e) {}
+            return a.toString();
+        }
+
+        /** Dictée avec un service précis (demande l'accès au micro si besoin). */
+        @JavascriptInterface
+        public void voiceWith(String id, String pkg, String cls, boolean offline) {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    pendingVoice = new String[]{id, pkg, cls, offline ? "1" : "0"};
+                    requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 11);
+                    return;
+                }
+                voiceStart(id, pkg, cls, offline);
             });
         }
 
