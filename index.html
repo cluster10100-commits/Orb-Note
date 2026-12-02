@@ -373,11 +373,15 @@ select.btn{padding-right:10px;max-width:100%}
 .ptpick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ptpick .btn{border-width:2px;font-weight:700}
 .qwhere{max-width:760px;margin:8px auto 0;display:flex;gap:4px;padding:3px;border-radius:12px;background:#0000001f}
 .qwhere button{flex:1;border:0;border-radius:9px;padding:6px 6px;font:inherit;font-size:13px;font-weight:600;background:transparent;color:var(--headink);opacity:.55;cursor:pointer;transition:all .25s}
-.qwhere button.on{opacity:1;background:linear-gradient(180deg,#ffffff2b,#ffffff14);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -3px #ff5a3680}
+.qwhere button.on,.qwhere button[data-w].on{opacity:1;background:linear-gradient(180deg,#ffffff2b,#ffffff14);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -3px #ff5a3680}
 .qopt{max-width:760px;margin:6px auto 0;display:flex;align-items:center;gap:10px;font-size:12.5px;opacity:.85}
 .qopt label{flex:1;display:flex;align-items:center;gap:7px}.qopt small{opacity:.7}.qopt input{width:15px;height:15px;flex:none;accent-color:#ff6a48}
 .qwhere button{display:flex;align-items:center;justify-content:center;gap:7px}.qwi{width:17px;height:17px;flex:none}
-.qgo.qbr{background:transparent;color:var(--headink);box-shadow:inset 0 0 0 1px #ffffff26}
+.qwhere{position:relative;align-items:stretch;background:transparent;padding:0;gap:6px}.qwhere button[data-w]{background:#0000001f}
+.qwhere #qgo{flex:none;width:60px;margin:-8px 0 0;padding:10px 0 6px;border-radius:0 0 14px 14px;background:linear-gradient(180deg,#ffffff1c,#ff5a3633);color:#ffd9cc;opacity:1;font-weight:800;letter-spacing:.04em;box-shadow:inset 0 -1px 0 #ff7a5a55,0 6px 16px -8px #ff5a36aa;position:relative;z-index:1}
+.qwhere #qgo:active{background:linear-gradient(180deg,#ffffff22,#ff5a3655)}
+.qbr{flex:none;border:0;border-radius:9px;padding:5px 14px;font:inherit;font-size:13px;font-weight:600}
+.qbr{background:transparent;color:var(--headink);box-shadow:inset 0 0 0 1px #ffffff26}
 .qgo{flex:none;border:0;border-radius:9px;padding:5px 14px;font:inherit;font-size:13px;font-weight:600;background:#ff5a3626;color:#ffc2b1;box-shadow:inset 0 0 0 1px #ff7a5a40}
 .lsw{display:flex;gap:4px;margin:0 0 10px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.lsw button{flex:1;border:0;border-radius:9px;padding:7px;font:inherit;font-weight:600;font-size:13.5px;background:transparent;color:var(--ink);opacity:.55;transition:all .25s}
 .lsw button.on{opacity:1;background:var(--paper);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -4px #ff5a3670}
@@ -440,8 +444,8 @@ select.btn{padding-right:10px;max-width:100%}
     <input id="q" type="text" placeholder="Rechercher… ex. facture edf 2025" autocomplete="off" enterkeyhint="search">
     <button class="ib" id="qclear" aria-label="Effacer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="3" fill="#ff5a36"/><rect x="5" y="3" width="5" height="26" rx="2" fill="#0003"/><rect x="25" y="7" width="4" height="6" rx="1.5" fill="#ffd23f"/><rect x="25" y="15" width="4" height="6" rx="1.5" fill="#3ec1d3"/></svg>Dans l'appli</button><button type="button" data-w="phone"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h6.2l2.6 2.8h12.2A2.5 2.5 0 0 1 29 11.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#6f6890"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#a49dc4"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3v.9H3z" fill="#fff" opacity=".18"/></svg>Sur le téléphone</button></div>
-  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des documents</label><button type="button" class="qgo qbr" id="qbr" hidden title="Voir les documents du téléphone sans chercher">Parcourir</button><button type="button" class="qgo" id="qgo">Chercher</button></div>
+  <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="3" fill="#ff5a36"/><rect x="5" y="3" width="5" height="26" rx="2" fill="#0003"/><rect x="25" y="7" width="4" height="6" rx="1.5" fill="#ffd23f"/><rect x="25" y="15" width="4" height="6" rx="1.5" fill="#3ec1d3"/></svg>Dans l'appli</button><button type="button" class="qgo" id="qgo" aria-label="Lancer la recherche">Go</button><button type="button" data-w="phone"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h6.2l2.6 2.8h12.2A2.5 2.5 0 0 1 29 11.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#6f6890"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#a49dc4"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3v.9H3z" fill="#fff" opacity=".18"/></svg>Sur le téléphone</button></div>
+  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des documents</label><button type="button" class="qbr" id="qbr" hidden title="Voir les documents du téléphone sans chercher">Parcourir</button></div>
 </header>
 <main id="app"></main>
 <button class="fab" id="fab" aria-label="Nouveau classeur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabl" hidden></span></button>
@@ -763,6 +767,7 @@ function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$(
   if(S.view==='tab'){const t=byId(tabs,S.tabId);if(t){const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;runScan(t,x||null,q,inside);return}}
   phoneFromBar(q,inside)}
 $('#qwhere').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;QW=b.dataset.w;if(QW==='phone'&&S.q){S.q='';render()}else if(QW==='app'&&$('#q').value.trim()){S.q=$('#q').value;render()}paintWhere();$('#q').focus()});
+$('#qgo').addEventListener('pointerdown',e=>e.preventDefault());$('#qgo').addEventListener('mousedown',e=>e.preventDefault());
 $('#qgo').onclick=()=>{if(QW==='phone')return phoneGo();const v=$('#q').value.trim();if(!v){$('#q').focus();return}$('#q').blur();S.q=v;render()};
 $('#qbr').onclick=()=>phoneBrowse();
 /* « Parcourir » : ouvre l'explorateur de fichiers du téléphone, puis range ce qui est choisi */
@@ -1148,7 +1153,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='73';
+const WEBV='74';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
