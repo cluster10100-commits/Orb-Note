@@ -30,5 +30,5 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk OrbNote.apk
           gh release delete android --yes --cleanup-tag || true
-          gh release create android OrbNote.apk --title "Orb Note pour Android" --latest \
-            --notes "Appli Android Orb Note (version 1.0.${{ github.run_number }}). Sur le téléphone : touchez OrbNote.apk pour la télécharger, puis ouvrez-la pour l'installer."
+          gh release create android OrbNote.apk --title "Or Note To Be pour Android" --latest \
+            --notes "Appli Android Or Note To Be (version 1.0.${{ github.run_number }}). Sur le téléphone : touchez OrbNote.apk pour la télécharger, puis ouvrez-la pour l'installer."

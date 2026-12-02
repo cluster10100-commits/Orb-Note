@@ -23,7 +23,7 @@
     </queries>
 
     <application
-        android:label="Orb Note"
+        android:label="Or Note To Be"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/OrbTheme"
@@ -47,10 +47,10 @@
             android:name=".ViewerActivity"
             android:exported="true"
             android:launchMode="standard"
-            android:label="Orb Note"
+            android:label="Or Note To Be"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
-            <!-- « Ouvrir avec Orb Note » pour les PDF -->
+            <!-- « Ouvrir avec Or Note To Be » pour les PDF -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -61,7 +61,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="file" android:mimeType="application/pdf" />
             </intent-filter>
-            <!-- « Partager vers Orb Note » pour les PDF et les photos -->
+            <!-- « Partager vers Or Note To Be » pour les PDF et les photos -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

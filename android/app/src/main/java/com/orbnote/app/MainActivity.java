@@ -50,7 +50,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 
 /**
- * Orb Note pour Android : ouvre l'appli web (mise à jour en ligne) et lui donne
+ * Or Note To Be pour Android : ouvre l'appli web (mise à jour en ligne) et lui donne
  * les fonctions du téléphone : dossier d'enregistrement retenu, impression,
  * partage, ouverture des PDF reçus.
  */
@@ -324,7 +324,7 @@ public class MainActivity extends Activity {
             } catch (Exception e) { }
         }
         try {
-            toast("Choisissez le dossier où ranger les fichiers d'Orb Note");
+            toast("Choisissez le dossier où ranger les fichiers d'Or Note To Be");
             startActivityForResult(i, REQ_FOLDER);
         } catch (ActivityNotFoundException e) {
             if (folderReqId != null) { cb(folderReqId, "error", "choix de dossier indisponible"); folderReqId = null; }
@@ -374,7 +374,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /* ---------- Déplacer les originaux dans le dossier Orb Note ---------- */
+    /* ---------- Déplacer les originaux dans le dossier Or Note To Be ---------- */
 
     void moveNow(String id, String path) {
         Uri tree = savedFolder();
@@ -386,7 +386,7 @@ public class MainActivity extends Activity {
         for (Uri u : list) {
             try {
                 String name = displayName(u);
-                if (!name.startsWith("Orb Note - ")) name = "Orb Note - " + name;
+                if (!name.startsWith("Or Note To Be - ")) name = "Or Note To Be - " + name;
                 name = safe(name);
                 String mime = getContentResolver().getType(u);
                 byte[] data = readAll(u);
@@ -544,7 +544,7 @@ public class MainActivity extends Activity {
         public void downloadUpdate(String id, String url) {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
                 runOnUiThread(() -> {
-                    toast("Autorisez Orb Note à installer des applis, puis revenez et touchez à nouveau Mettre à jour");
+                    toast("Autorisez Or Note To Be à installer des applis, puis revenez et touchez à nouveau Mettre à jour");
                     try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { }
                 });
                 cb(id, "perm", "");
@@ -700,7 +700,7 @@ public class MainActivity extends Activity {
                         requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE,
                                 android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 9);
                     }
-                } catch (Exception e) { toast("Ouvrez Paramètres › Applis › Orb Note › Autorisations"); }
+                } catch (Exception e) { toast("Ouvrez Paramètres › Applis › Or Note To Be › Autorisations"); }
             });
         }
 
@@ -748,7 +748,7 @@ public class MainActivity extends Activity {
                     if (tree == null) { cb(id, "nofolder", ""); return; }
                     File src = new File(path);
                     String name = src.getName();
-                    if (!name.startsWith("Orb Note - ")) name = "Orb Note - " + name;
+                    if (!name.startsWith("Or Note To Be - ")) name = "Or Note To Be - " + name;
                     name = safe(name);
                     DocumentFile dir = subDir(tree, destPath);
                     DocumentFile f = dir.findFile(name);
@@ -831,7 +831,7 @@ public class MainActivity extends Activity {
         public void printPage(String name) {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
-                String n = name == null || name.isEmpty() ? "Orb Note" : name;
+                String n = name == null || name.isEmpty() ? "Or Note To Be" : name;
                 pm.print(n, web.createPrintDocumentAdapter(n), new PrintAttributes.Builder().build());
             });
         }
@@ -845,7 +845,7 @@ public class MainActivity extends Activity {
                 try (OutputStream out = new FileOutputStream(f)) {
                     out.write(Base64.decode(b64, Base64.DEFAULT));
                 }
-                String n = name == null || name.isEmpty() ? "Orb Note" : name;
+                String n = name == null || name.isEmpty() ? "Or Note To Be" : name;
                 runOnUiThread(() -> printPdfFile(n, f));
             } catch (Exception e) {
                 toast("Impression impossible");
@@ -918,7 +918,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
-                        .setTitle(title == null || title.isEmpty() ? "Orb Note" : title)
+                        .setTitle(title == null || title.isEmpty() ? "Or Note To Be" : title)
                         .setSubtitle("Empreinte ou code du téléphone");
                     if (Build.VERSION.SDK_INT >= 30)
                         b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
