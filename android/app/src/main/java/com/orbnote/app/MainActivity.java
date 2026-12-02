@@ -519,7 +519,7 @@ public class MainActivity extends Activity {
     void voiceStart(String id, String pkg, String cls, boolean offline) {
         try {
             if (recog != null) { try { recog.destroy(); } catch (Exception e) {} recog = null; }
-            recog = android.speech.SpeechRecognizer.createSpeechRecognizer(this, new android.content.ComponentName(pkg, cls));
+            recog = "ondevice".equals(pkg) && Build.VERSION.SDK_INT >= 31 ? android.speech.SpeechRecognizer.createOnDeviceSpeechRecognizer(this) : android.speech.SpeechRecognizer.createSpeechRecognizer(this, new android.content.ComponentName(pkg, cls));
             final boolean[] done = {false};
             recog.setRecognitionListener(new android.speech.RecognitionListener() {
                 public void onResults(Bundle b) {
@@ -923,6 +923,12 @@ public class MainActivity extends Activity {
                     try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception e2) { toast("Ouvrez les Paramètres du téléphone"); }
                 }
             });
+        }
+
+        /** Reconnaissance 100 % sur le téléphone disponible (Android 12+) ? */
+        @JavascriptInterface
+        public boolean canOnDevice() {
+            return Build.VERSION.SDK_INT >= 31 && android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(MainActivity.this);
         }
 
         /** Services de reconnaissance vocale présents sur le téléphone (JSON). */

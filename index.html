@@ -338,7 +338,11 @@ select.btn{padding-right:10px;max-width:100%}
 .ntc details[open] summary::after{transform:rotate(225deg)}.ntc summary span{font-size:18px;width:24px;text-align:center}
 .ntc u.tel{text-decoration:underline;text-decoration-color:#5aa9ff88;text-decoration-thickness:1px;text-underline-offset:3px;color:light-dark(#1f6fd1,#8cc4ff)}
 .ntc .nfix{display:block;margin:6px 0 2px;padding:0;border:0;background:none;font:inherit;font-size:13.5px;color:light-dark(#1a63c4,#5aa9ff);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
-.ntc .ntl{margin:-2px 0 8px}.ntc .nchk{display:flex;gap:9px;align-items:center;margin:2px 0;font-weight:600;font-size:15px;color:var(--ink);opacity:1}.ntc .nchk input{width:18px;height:18px;flex:none;accent-color:#ff6a48}
+.ntc .ntl{margin:-2px 0 8px}
+.mmodes{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.mmode{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:14px;padding:10px 12px;background:#ffffff0d;color:var(--ink);font:inherit;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:all .2s}
+.mmode .mmi{font-size:20px;width:26px;text-align:center;flex:none}.mmode span{display:flex;flex-direction:column}.mmode b{font-size:15px}.mmode small{font-size:12.5px;color:var(--soft);margin-top:2px}
+.mmode.on{background:linear-gradient(180deg,#ffffff1a,#ffffff0d);box-shadow:inset 0 0 0 1px #ff7a5a66,0 0 16px -3px #ff5a3680}.mmode:disabled{opacity:.4;cursor:default}.ntc .nchk{display:flex;gap:9px;align-items:center;margin:2px 0;font-weight:600;font-size:15px;color:var(--ink);opacity:1}.ntc .nchk input{width:18px;height:18px;flex:none;accent-color:#ff6a48}
 .ntc ul.nl{margin:0 0 10px;padding-left:20px}.ntc ul.nl li{margin:5px 0;line-height:1.45}
 .memo{position:relative;border-radius:16px;margin:2px 0 6px;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 6px 18px -12px #0008;overflow:hidden}
 .memoh{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0 16px}.memoh b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);opacity:.9}
@@ -1177,9 +1181,9 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='87';
+const WEBV='88';
 /* Notice : à compléter à chaque nouvelle version (NEWS en tête, et la rubrique concernée) */
-const NEWS=[['87','Micro : choix du service de dictée du téléphone (Samsung s\'il est disponible). S\'il n\'y en a aucun, le micro guide vers celui du clavier.'],['86','Orb Note s\'appelle maintenant Or Note To Be.'],['85','Aide : rubrique « Micro et confidentialité », et option de dictée hors ligne.'],['84','Aide : ce qui dépend du téléphone est souligné en bleu, avec un lien vers le bon réglage.'],['83','Aide : ce guide, ouvert par le petit livre en haut de l\'écran.'],['82','Mémo sur l\'accueil : une page pour noter vite, au clavier ou au micro.'],['81','Micro dans la barre de recherche pour dicter.'],['80','Barre de recherche plus fine, bouton Go.'],['73','« Parcourir » ouvre l\'explorateur du téléphone.'],['70','Sous-dossiers posés sur des pages, comme les onglets.']];
+const NEWS=[['88','Dictée simplifiée : Privé, Google ou Assistant IA. Gardez le doigt sur le micro pour choisir.'],['87','Micro : choix du service de dictée du téléphone (Samsung s\'il est disponible). S\'il n\'y en a aucun, le micro guide vers celui du clavier.'],['86','Orb Note s\'appelle maintenant Or Note To Be.'],['85','Aide : rubrique « Micro et confidentialité », et option de dictée hors ligne.'],['84','Aide : ce qui dépend du téléphone est souligné en bleu, avec un lien vers le bon réglage.'],['83','Aide : ce guide, ouvert par le petit livre en haut de l\'écran.'],['82','Mémo sur l\'accueil : une page pour noter vite, au clavier ou au micro.'],['81','Micro dans la barre de recherche pour dicter.'],['80','Barre de recherche plus fine, bouton Go.'],['73','« Parcourir » ouvre l\'explorateur du téléphone.'],['70','Sous-dossiers posés sur des pages, comme les onglets.']];
 /* <u class="tel"> = passage qui dépend du téléphone (autorisation, réglage). fix() = lien « Touchez ici » vers le bon réglage */
 const tel=t=>`<u class="tel">${t}</u>`;
 const fix=(k,t)=>`<button type="button" class="nfix" data-fix="${k}">${t}</button>`;
@@ -1188,7 +1192,7 @@ const NOTICE=[
  ['📄','Les pages',['Dans un classeur, les onglets sont posés sur des pages. Dans un onglet, ce sont les sous-dossiers. Le choix <b>Page / Grille</b> change l\'affichage.','Gardez le doigt sur un onglet ou un dossier pour le <b>déplacer</b> : il s\'aligne tout seul sur les autres (trait orange).','Touchez la page pour <b>écrire</b> n\'importe où.','Gardez le doigt sur un endroit vide pour <b>importer</b> un document, une photo ou un fichier à cet endroit. Agrandissez-le avec l\'angle orange ou en pinçant à deux doigts. Les <b>•••</b> d\'un document proposent Partager et Imprimer.','Tirez la dernière page vers le haut pour <b>ajouter une page</b>. La petite corbeille en bas d\'une page la supprime.']],
  ['🔎','Rechercher',['Tapez dans la barre du haut, puis <b>Go</b>.','<b>Dans l\'appli</b> cherche ce qui est déjà rangé dans Or Note To Be.',tel('<b>Sur le téléphone</b> cherche les fichiers rangés ailleurs sur le téléphone. Android demande une fois l\'accès à tous les fichiers.')+fix('files','La recherche sur le téléphone ne marche pas ? Touchez ici'),'« Aussi dans le texte des documents » cherche aussi à l\'intérieur des PDF et des notes.',tel('Le <b>micro</b> à droite de la barre permet de dicter la recherche (voir la rubrique « Micro et confidentialité »).')+fix('voice','Le micro ne marche pas ? Touchez ici'),tel('<b>Parcourir</b> (avec « Sur le téléphone ») ouvre l\'explorateur du téléphone pour choisir un fichier et le ranger.'),'Dans un classeur, les fichiers trouvés sur le téléphone s\'affichent sous les onglets : glissez-les sur l\'onglet voulu.']],
  ['📝','Mémo',['Sur l\'accueil, le Mémo sert de pense-bête. Touchez la page pour écrire.',tel('Touchez le micro du Mémo pour dicter (mêmes réglages que le micro de la recherche, voir « Micro et confidentialité »).')+fix('voice','Le micro ne marche pas ? Touchez ici'),'Il est gardé tout seul.']],
- ['🎙️','Micro et confidentialité',[tel('La dictée n\'est pas faite par Or Note To Be mais par la <b>reconnaissance vocale de Google</b>, installée sur la plupart des téléphones Android. Or Note To Be reçoit seulement le texte et ne garde pas la voix.'),tel('Selon les réglages de Google, <b>la voix peut être envoyée sur Internet</b> pour être transcrite.'),'Pour que la voix <b>reste sur le téléphone</b> :',`<label class="nchk"><input type="checkbox" data-micoff ${LS.get('micOffline',false)?'checked':''}> Dictée sur le téléphone uniquement (hors ligne)</label>`,tel('Il faut aussi installer le <b>français hors ligne</b> : appli Google › Paramètres › Voix › Reconnaissance vocale hors connexion › Français. Sans ce pack, la dictée ne reconnaîtra rien en mode hors ligne.'),tel('<b>Attention</b> : dans les réglages du téléphone, la liste « Assistant » ou « Saisie vocale » peut proposer ChatGPT, Claude, DuckDuckGo… Ce sont des assistants en ligne : leur choix ne change pas la dictée d\'Or Note To Be, et eux envoient la voix sur leurs serveurs.'),'<b>Service de dictée</b> utilisé par le micro d\'Or Note To Be :<div data-svcbox></div>','Chaque marque de téléphone est différente : Or Note To Be cherche lui-même ce qui est disponible. S\'il ne trouve aucune dictée, le micro vous propose d\'utiliser celui du clavier.',tel('Si <b>Samsung</b> n\'apparaît pas dans cette liste, c\'est que le téléphone ne le partage pas avec les autres applis. Vous pouvez alors utiliser la dictée Samsung avec le <b>micro du clavier Samsung</b> : touchez la zone de texte, puis le micro du clavier.'),fix('voice','Le micro ne marche pas ? Touchez ici')]],
+ ['🎙️','Micro : choisir sa dictée',['Gardez le doigt sur un <b>micro</b> (recherche ou Mémo) pour choisir, ou choisissez ici :','<div data-modebox></div>',tel('La dictée est faite par le téléphone, pas par Or Note To Be, qui reçoit seulement le texte.'),tel('Si votre téléphone ne propose aucune dictée, le micro ouvre le clavier : dictez avec son micro (par exemple celui du clavier Samsung).')+fix('voice','Le micro ne marche pas ? Touchez ici')]],
  ['⧉','Doublons',['Le signe <b>⧉</b> sur une tuile indique un document en double. Touchez-le pour comparer les deux et choisir lequel garder.']],
  ['🔒','Verrouiller',['Les <b>•••</b> d\'un classeur, d\'un onglet ou d\'un sous-dossier permettent de le verrouiller.',tel('On l\'ouvre avec son empreinte ou le code du téléphone : il faut qu\'un verrouillage d\'écran soit réglé sur le téléphone.')+fix('lock','L\'empreinte n\'est pas proposée ? Touchez ici'),'Il se reverrouille dès qu\'on en sort.']],
  ['📎','Ouvrir les PDF du téléphone',[tel('Dans l\'explorateur du téléphone, « Ouvrir avec » puis <b>Or Note To Be</b> lit un PDF sans le ranger. Choisissez « Toujours » pour qu\'Or Note To Be les ouvre à chaque fois.')+fix('defaults','Changer l\'appli qui ouvre les PDF ? Touchez ici'),'Vous pourrez ensuite l\'imprimer ou le ranger.']],
@@ -1205,11 +1209,20 @@ function showNotice(){modal(`<div class="ntc"><h3>Aide d'Or Note To Be</h3><p cl
   <div class="nnew"><b>Nouveautés</b><ul>${NEWS.map(([v,t])=>`<li><span class="meta">v${v}</span> · ${t}</li>`).join('')}</ul></div>
   <p class="meta ntl"><u class="tel">Souligné en bleu</u> : ce qui dépend d'un réglage ou d'une autorisation du téléphone.</p>
   ${NOTICE.map(([ic,t,l])=>`<details><summary><span>${ic}</span>${t}</summary><ul class="nl">${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
-  <div class="mrow"><button class="btn pri" data-m="no">Fermer</button></div></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelectorAll('[data-micoff]').forEach(c=>c.checked=LS.get('micOffline',false));m.querySelectorAll('[data-svcbox]').forEach(svcBox)})}
-function svcBox(box){const A=window.OrbAndroid;if(!A||!A.voiceList){box.innerHTML='<p class="meta">Disponible avec la dernière appli Android.</p>';return}
-  let list=[];try{list=JSON.parse(A.voiceList())}catch(e){}const cur=LS.get('micSvc',null);
-  box.innerHTML=`<select class="btn" data-svc style="width:100%;margin:6px 0"><option value="">Par défaut (dictée Google)</option>${list.map((x,i)=>`<option value="${i}" ${cur&&cur.pkg===x.pkg&&cur.cls===x.cls?'selected':''}>${esc(x.label)}</option>`).join('')}</select><p class="meta">${list.length?`${list.length} service${list.length>1?'s':''} trouvé${list.length>1?'s':''} sur ce téléphone.`:'Aucun service trouvé sur ce téléphone : utilisez le micro du clavier.'}</p>`;
-  box.querySelector('[data-svc]').onchange=e=>{const v=e.target.value;if(v===''){LS.set('micSvc',null);toast('Dictée Google par défaut')}else{LS.set('micSvc',list[+v]);toast('Dictée : '+list[+v].label)}}}
+  <div class="mrow"><button class="btn pri" data-m="no">Fermer</button></div></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelectorAll('[data-modebox]').forEach(b=>modeBox(b))})}
+/* Dictée : trois choix simples. L'appli trouve elle-même le bon service du téléphone. */
+const IA_PKG=/anthropic|openai|chatgpt|perplexity|copilot|mistral|gemini|bard/i;
+function micMode(){return LS.get('micMode',LS.get('micOffline',false)?'private':'google')}
+function micOpts(){const l=voiceSvcs(),A=window.OrbAndroid,intent=!!(A&&A.canVoice&&A.canVoice());
+  const asi=(A&&A.canOnDevice&&A.canOnDevice())?{pkg:'ondevice',cls:'',label:'Sur le téléphone'}:l.find(x=>x.pkg==='com.google.android.as'),ia=l.find(x=>IA_PKG.test(x.pkg+' '+x.label));
+  return [
+   {k:'private',ic:'🔒',t:'Privé, sur le téléphone',d:'La voix ne quitte pas le téléphone.',ok:!!(asi||intent),svc:asi,off:true},
+   {k:'google',ic:'🌐',t:'Google',d:'Le plus précis. La voix peut passer par Internet.',ok:!!(intent||l.length),svc:intent?null:l[0],off:false},
+   {k:'ia',ic:'✨',t:'Assistant IA'+(ia?' ('+String(ia.label).split(' · ')[0]+')':''),d:ia?'La voix est envoyée à cet assistant, en ligne.':'Aucun assistant IA de dictée sur ce téléphone.',ok:!!ia,svc:ia,off:false}]}
+function modeBox(box,after){const cur=micMode(),o=micOpts();
+  box.innerHTML=`<div class="mmodes">${o.map(x=>`<button type="button" class="mmode ${x.k===cur?'on':''}" data-mode="${x.k}" ${x.ok?'':'disabled'}><span class="mmi">${x.ic}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div>`;
+  box.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{LS.set('micMode',b.dataset.mode);box.querySelectorAll('[data-mode]').forEach(z=>z.classList.toggle('on',z===b));toast('Dictée : '+b.querySelector('b').textContent);after&&after()})}
+function micChooser(){modal(`<h3>Choisir la dictée</h3><div data-modebox></div><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;modeBox(m.querySelector('[data-modebox]'),()=>setTimeout(closeModal,350))})}
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1524,20 +1537,31 @@ function noVoice(m){const old=!(AND&&AND.voiceList);
 function micText(t){t=(t||'').trim();if(!t)return;const q=$('#q');q.value=t;q.dispatchEvent(new Event('input'));const c=$('#qclear');if(c)c.hidden=false;$('#qgo').click()}
 $('#qmic').addEventListener('mousedown',e=>e.preventDefault());
 async function dictate(m,onText){if(m.classList.contains('rec'))return;
-  let svc=LS.get('micSvc',null);const hasIntent=!!(AND&&AND.canVoice&&AND.canVoice());
-  if(svc&&!voiceSvcs().some(x=>x.pkg===svc.pkg&&x.cls===svc.cls)){LS.set('micSvc',null);svc=null}
-  if(!svc&&!hasIntent&&AND&&AND.voiceWith){const l=voiceSvcs();if(l.length)svc=l[0]}
-  if(!svc&&!hasIntent&&!SR){noVoice(m);return}
-  if(svc&&AND&&AND.voiceWith){m.classList.add('rec');toast('Parlez…');const r=await andCall('voiceWith',svc.pkg,svc.cls,!!LS.get('micOffline',false));m.classList.remove('rec');
-    if(r.status==='ok')onText(r.info);else if(r.status==='noperm')toast('Autorisez le micro pour Or Note To Be (Aide › Micro)');else if(r.status==='error')toast('« '+svc.label+' » ne répond pas. Choisissez un autre service dans Aide › Micro.');else toast('Rien reconnu');return}
-  if(AND&&AND.canVoice&&AND.canVoice()){m.classList.add('rec');const off=LS.get('micOffline',false);const r=off&&AND.voiceOpts?await andCall('voiceOpts',true):await andCall('voice');m.classList.remove('rec');if(r.status==='ok')onText(r.info);else if(r.status==='error')toast('Dictée indisponible');else if(off)toast('Rien reconnu. En hors ligne, le pack français doit être installé (voir Aide › Micro).');return}
+  const A=AND,hasIntent=!!(A&&A.canVoice&&A.canVoice());
+  if(A&&A.voiceList){const o=micOpts();let x=o.find(z=>z.k===micMode());if(!x||!x.ok)x=o.find(z=>z.k==='google'&&z.ok)||o.find(z=>z.ok);
+    if(!x){noVoice(m);return}
+    m.classList.add('rec');let r;
+    if(x.svc&&A.voiceWith){toast('Parlez…');r=await andCall('voiceWith',x.svc.pkg,x.svc.cls,!!x.off)}
+    else r=x.off&&A.voiceOpts?await andCall('voiceOpts',true):await andCall('voice');
+    m.classList.remove('rec');
+    if(r.status==='ok')onText(r.info);
+    else if(r.status==='noperm')toast('Autorisez le micro pour Or Note To Be');
+    else if(r.status==='error')toast('Cette dictée ne répond pas : gardez le doigt sur le micro pour en choisir une autre.');
+    else if(x.k==='private'&&!x.svc)toast('Rien reconnu. En mode privé, installez le français hors ligne : appli Google › Paramètres › Voix.');
+    return}
+  if(hasIntent){m.classList.add('rec');const r=await andCall('voice');m.classList.remove('rec');if(r.status==='ok')onText(r.info);else if(r.status==='error')toast('Dictée indisponible');return}
+  if(!SR&&A){noVoice(m);return}
   if(!SR)return;const rec=new SR();rec.lang='fr-FR';rec.interimResults=false;rec.maxAlternatives=1;
   rec.onresult=e=>onText(e.results[0][0].transcript);rec.onerror=()=>toast('Micro indisponible');rec.onend=()=>m.classList.remove('rec');
   m.classList.add('rec');try{rec.start()}catch(e){m.classList.remove('rec')}}
-$('#qmic').onclick=()=>dictate($('#qmic'),micText);
+let micLP=0,micLPt=null;
+document.addEventListener('pointerdown',e=>{const m=e.target.closest('#qmic,#memomic');if(!m)return;clearTimeout(micLPt);micLPt=setTimeout(()=>{micLP=Date.now();navigator.vibrate&&navigator.vibrate(15);micChooser()},550)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,()=>clearTimeout(micLPt)));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#qmic,#memomic'))e.preventDefault()});
+$('#qmic').onclick=()=>{if(Date.now()-micLP<800)return;dictate($('#qmic'),micText)};
 document.addEventListener('input',e=>{if(e.target.id==='memot')LS.set('memo',e.target.value)});
 document.addEventListener('mousedown',e=>{if(e.target.closest('#memomic'))e.preventDefault()});
-document.addEventListener('click',e=>{const m=e.target.closest('#memomic');if(!m)return;const ta=$('#memot');
+document.addEventListener('click',e=>{const m=e.target.closest('#memomic');if(!m||Date.now()-micLP<800)return;const ta=$('#memot');
   dictate(m,t=>{t=(t||'').trim();if(!t||!ta)return;const v=ta.value,a=ta.selectionStart??v.length,b=ta.selectionEnd??v.length;
     const pre=v.slice(0,a),sep=pre&&!/\s$/.test(pre)?' ':'';const ins=sep+t.charAt(0).toUpperCase()+t.slice(1);
     ta.value=pre+ins+v.slice(b);const k=a+ins.length;ta.setSelectionRange(k,k);LS.set('memo',ta.value);ta.focus()})});
