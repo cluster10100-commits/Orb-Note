@@ -1546,6 +1546,7 @@ async function dictate(m,onText){if(m.classList.contains('rec'))return;
     m.classList.remove('rec');
     if(r.status==='ok')onText(r.info);
     else if(r.status==='noperm')toast('Autorisez le micro pour Or Note To Be');
+    else if(r.status==='download')toast('Le téléphone télécharge le français pour la dictée privée. Réessayez dans un instant.');
     else if(r.status==='error')toast('Cette dictée ne répond pas : gardez le doigt sur le micro pour en choisir une autre.');
     else if(x.k==='private'&&!x.svc)toast('Rien reconnu. En mode privé, installez le français hors ligne : appli Google › Paramètres › Voix.');
     return}

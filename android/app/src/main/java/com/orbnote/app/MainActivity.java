@@ -531,6 +531,15 @@ public class MainActivity extends Activity {
                 }
                 public void onError(int err) {
                     if (done[0]) return; done[0] = true;
+                    if ("ondevice".equals(pkg) && (err == 12 || err == 13) && Build.VERSION.SDK_INT >= 33) {
+                        try {
+                            Intent d = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                            d.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+                            recog.triggerModelDownload(d);
+                            cb(id, "download", "");
+                        } catch (Exception e) { cb(id, "error", "code " + err); }
+                        return;
+                    }
                     cb(id, err == android.speech.SpeechRecognizer.ERROR_NO_MATCH || err == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "cancel" : "error", "code " + err);
                     try { recog.destroy(); } catch (Exception e) {} recog = null;
                 }
