@@ -376,6 +376,8 @@ select.btn{padding-right:10px;max-width:100%}
 .qwhere button.on{opacity:1;background:linear-gradient(180deg,#ffffff2b,#ffffff14);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -3px #ff5a3680}
 .qopt{max-width:760px;margin:6px auto 0;display:flex;align-items:center;gap:10px;font-size:12.5px;opacity:.85}
 .qopt label{flex:1;display:flex;align-items:center;gap:7px}.qopt small{opacity:.7}.qopt input{width:15px;height:15px;flex:none;accent-color:#ff6a48}
+.qwhere button{display:flex;align-items:center;justify-content:center;gap:7px}.qwi{width:17px;height:17px;flex:none}
+.qgo.qbr{background:transparent;color:var(--headink);box-shadow:inset 0 0 0 1px #ffffff26}
 .qgo{flex:none;border:0;border-radius:9px;padding:5px 14px;font:inherit;font-size:13px;font-weight:600;background:#ff5a3626;color:#ffc2b1;box-shadow:inset 0 0 0 1px #ff7a5a40}
 .lsw{display:flex;gap:4px;margin:0 0 10px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.lsw button{flex:1;border:0;border-radius:9px;padding:7px;font:inherit;font-weight:600;font-size:13.5px;background:transparent;color:var(--ink);opacity:.55;transition:all .25s}
 .lsw button.on{opacity:1;background:var(--paper);box-shadow:inset 0 0 0 1px #ff7a5a40,0 0 16px -4px #ff5a3670}
@@ -438,8 +440,8 @@ select.btn{padding-right:10px;max-width:100%}
     <input id="q" type="text" placeholder="Rechercher… ex. facture edf 2025" autocomplete="off" enterkeyhint="search">
     <button class="ib" id="qclear" aria-label="Effacer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app">🗂️ Dans l'appli</button><button type="button" data-w="phone">📱 Sur le téléphone</button></div>
-  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des documents</label><button type="button" class="qgo" id="qgo">Chercher</button></div>
+  <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="3" fill="#ff5a36"/><rect x="5" y="3" width="5" height="26" rx="2" fill="#0003"/><rect x="25" y="7" width="4" height="6" rx="1.5" fill="#ffd23f"/><rect x="25" y="15" width="4" height="6" rx="1.5" fill="#3ec1d3"/></svg>Dans l'appli</button><button type="button" data-w="phone"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h6.2l2.6 2.8h12.2A2.5 2.5 0 0 1 29 11.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#6f6890"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#a49dc4"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3v.9H3z" fill="#fff" opacity=".18"/></svg>Sur le téléphone</button></div>
+  <div class="qopt" id="qopt" hidden><label><input type="checkbox" id="qinside"> Aussi dans le texte des documents</label><button type="button" class="qgo qbr" id="qbr" hidden title="Voir les documents du téléphone sans chercher">Parcourir</button><button type="button" class="qgo" id="qgo">Chercher</button></div>
 </header>
 <main id="app"></main>
 <button class="fab" id="fab" aria-label="Nouveau classeur"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span id="fabl" hidden></span></button>
@@ -744,7 +746,7 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-bview]');i
 /* Plateau « Trouvés sur le téléphone » dans un classeur : on glisse chaque fichier sur un onglet */
 let PT=null;
 function trayHTML(b){if(!PT||PT.bid!==b.id)return '';const left=PT.found.filter(f=>!f.done).length;
-  return `<div class="ptray"><div class="pthead"><b>📱 Trouvés sur le téléphone · « ${esc(PT.q)} »</b><button class="btn ico" data-act="trayClose" aria-label="Fermer" title="Fermer">✕</button></div>
+  return `<div class="ptray"><div class="pthead"><b>${PT.all?'Documents du téléphone':`Trouvés sur le téléphone · « ${esc(PT.q)} »`}</b><button class="btn ico" data-act="trayClose" aria-label="Fermer" title="Fermer">✕</button></div>
   <p class="meta">${PT.found.length?(left?`${left} à ranger. Gardez le doigt sur un fichier puis glissez-le sur un onglet, ou touchez-le pour choisir.`:'Tout est rangé 👍'):'Rien trouvé sur le téléphone.'}</p>
   <div class="ptl">${PT.found.map((f,i)=>`<div class="pfile ${f.done?'done':''}" ${f.done?'':`data-pf="${i}"`}><span class="pfi">${/\.pdf$/i.test(f.name)?'PDF':/\.(jpe?g|png|webp|heic|gif)$/i.test(f.name)?'IMG':'DOC'}</span><span class="pfn"><b>${esc(f.name)}</b><small>${f.done?'✓ rangé dans « '+esc(f.done)+' »':esc(f.dir||'')}</small></span>${f.done?'':`<button class="btn ico" data-pv="${i}" aria-label="Voir" title="Voir">${EYEI}</button>`}</div>`).join('')}</div></div>`}
 function trayRun(b,q,inside){runScan(null,null,q,inside,found=>{PT={bid:b.id,q,found};render();setTimeout(()=>{const t=document.querySelector('.ptray');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})},80)})}
@@ -752,6 +754,7 @@ function trayRun(b,q,inside){runScan(null,null,q,inside,found=>{PT={bid:b.id,q,f
 let QW='app';
 function paintWhere(){const ok=canScan();$('#qwhere').hidden=!ok;if(!ok)QW='app';
   $('#qwhere').querySelectorAll('[data-w]').forEach(b=>b.classList.toggle('on',b.dataset.w===QW));$('#qopt').hidden=false;$('#qinside').checked=LS.get('qInside',true);
+  $('#qbr').hidden=QW!=='phone';
   $('#q').placeholder=QW==='phone'?(S.view==='binder'?'Sur le téléphone… puis glissez sur un onglet':'Chercher sur le téléphone… ex. MAIF'):'Rechercher… ex. facture edf 2025'}
 function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$('#q').blur();const inside=$('#qinside').checked;
   if(!AND.hasAllFiles()){const t=byId(tabs,S.tabId)||tabs[0];if(t)scanBox(t,null);return}
@@ -760,6 +763,22 @@ function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$(
   phoneFromBar(q,inside)}
 $('#qwhere').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;QW=b.dataset.w;if(QW==='phone'&&S.q){S.q='';render()}else if(QW==='app'&&$('#q').value.trim()){S.q=$('#q').value;render()}paintWhere();$('#q').focus()});
 $('#qgo').onclick=()=>{if(QW==='phone')return phoneGo();const v=$('#q').value.trim();if(!v){$('#q').focus();return}$('#q').blur();S.q=v;render()};
+$('#qbr').onclick=()=>phoneBrowse();
+async function phoneBrowse(){$('#q').blur();
+  if(!AND.hasAllFiles()){const t=byId(tabs,S.tabId)||tabs[0];if(t)scanBox(t,null);return}
+  if(S.view==='binder'){const b=byId(binders,S.binderId);if(!b)return;
+    modal(`<h3>Documents du téléphone</h3><p id="scp">Je rassemble vos PDF et photos…</p>`,()=>{});
+    const r=await andCall('scan','pdf, jpg, jpeg, png, webp');closeModal();
+    if(r.status!=='ok'){toast('Lecture du téléphone impossible');return}
+    const d=JSON.parse(r.info);const hid=new Set(LS.get('scanHide',[]));
+    PT={bid:b.id,q:'',all:1,found:d.matches.filter(f=>!hid.has(f.path))};render();setTimeout(()=>{const t=document.querySelector('.ptray');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})},80);return}
+  if(S.view==='tab'){const t=byId(tabs,S.tabId);if(t){const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;browseBox(t,x||null);return}}
+  const list=[];for(const b of binders)if(!isLocked(b))for(const t of tabs.filter(t=>t.binderId===b.id))if(!isLocked(t))list.push([b,t]);
+  if(!list.length){toast("Créez d'abord un onglet pour y ranger les documents");return}
+  const cur=byId(tabs,S.tabId)||byId(tabs,S.lastTab);
+  modal(`<h3>Documents du téléphone</h3><label for="scd">Ranger ce que je choisis dans</label><select class="btn" id="scd" style="width:100%">${list.map(([b,t])=>`<option value="${esc(t.id)}" ${cur&&cur.id===t.id?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</select>
+    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Parcourir</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
+    m.querySelector('[data-m=ok]').onclick=()=>{const t=byId(tabs,m.querySelector('#scd').value);if(t)browseBox(t,null)}})}
 $('#qinside').onchange=e=>{LS.set('qInside',e.target.checked);if(QW==='app'&&S.q)render()};
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&QW==='phone'){e.preventDefault();phoneGo()}});
 function trayAsk(){const b=byId(binders,S.binderId);if(!b)return;if(!AND.hasAllFiles())return scanBox(tabsOf(b.id)[0]||tabs[0],null);
@@ -1128,7 +1147,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='71';
+const WEBV='72';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
