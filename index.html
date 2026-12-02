@@ -45,6 +45,8 @@ header .hrow{gap:2px}header .hrow>.ib{width:40px}header .brand{font-size:18px;ga
 .search input{transition:box-shadow .25s,background .25s}.search input:focus{background:#ffffff22;color:var(--headink);outline:none;box-shadow:0 0 0 1px #ff7a5a40,0 0 16px -3px #ff5a3680}
 .search>svg{position:absolute;left:14px;top:11px;width:20px;height:20px;opacity:.8;pointer-events:none}
 .search .ib{position:absolute;right:2px;top:50%;transform:translateY(-50%);color:inherit}
+.search #qmic{background:transparent;box-shadow:none;opacity:.75;transition:opacity .2s,color .2s}.search #qmic svg{width:20px;height:20px}.search #qmic.rec{opacity:1;color:#ff8a6a;filter:drop-shadow(0 0 6px #ff5a3699)}
+.search.hasmic input{padding-right:84px}.search.hasmic #qclear{right:40px}
 
 main{max-width:760px;margin:0 auto;padding:16px 16px 120px}
 h2{font-size:13px;font-weight:700;color:var(--soft);margin:22px 4px 10px}
@@ -445,6 +447,7 @@ select.btn{padding-right:10px;max-width:100%}
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" type="text" placeholder="Rechercher… ex. facture edf 2025" autocomplete="off" enterkeyhint="search">
+    <button class="ib" id="qmic" aria-label="Dicter la recherche" title="Dicter" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
     <button class="ib" id="qclear" aria-label="Effacer" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="qwhere" id="qwhere" hidden><button type="button" class="on" data-w="app"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="3" fill="#ff5a36"/><rect x="5" y="3" width="5" height="26" rx="2" fill="#0003"/><rect x="25" y="7" width="4" height="6" rx="1.5" fill="#ffd23f"/><rect x="25" y="15" width="4" height="6" rx="1.5" fill="#3ec1d3"/></svg>Dans l'appli</button><button type="button" class="qgo" id="qgo" aria-label="Lancer la recherche">Go</button><button type="button" data-w="phone"><svg class="qwi" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h6.2l2.6 2.8h12.2A2.5 2.5 0 0 1 29 11.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#6f6890"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3V24a2.5 2.5 0 0 1-2.5 2.5h-21A2.5 2.5 0 0 1 3 24z" fill="#a49dc4"/><path d="M3 13.3A2.3 2.3 0 0 1 5.3 11h21.4a2.3 2.3 0 0 1 2.3 2.3v.9H3z" fill="#fff" opacity=".18"/></svg>Sur le téléphone</button></div>
@@ -1156,7 +1159,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='80';
+const WEBV='81';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
@@ -1458,6 +1461,17 @@ const AND=window.OrbAndroid||null;
 const orbCb={};let orbSeq=0;
 window.__orbCb=(id,status,info)=>{const f=orbCb[id];delete orbCb[id];f&&f({status,info:info||''})};
 function andCall(fn,...args){return new Promise(r=>{const id='r'+(++orbSeq);orbCb[id]=r;try{AND[fn](id,...args)}catch(e){delete orbCb[id];r({status:'error',info:String(e)})}})}
+/* Micro : dicter la recherche (dictée d'Android dans l'appli, sinon celle du navigateur) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const canMic=()=>!!((AND&&AND.canVoice&&AND.canVoice())||SR);
+if(canMic()){$('#qmic').hidden=false;$('.search').classList.add('hasmic')}
+function micText(t){t=(t||'').trim();if(!t)return;const q=$('#q');q.value=t;q.dispatchEvent(new Event('input'));const c=$('#qclear');if(c)c.hidden=false;$('#qgo').click()}
+$('#qmic').addEventListener('mousedown',e=>e.preventDefault());
+$('#qmic').onclick=async()=>{const m=$('#qmic');if(m.classList.contains('rec'))return;
+  if(AND&&AND.canVoice&&AND.canVoice()){m.classList.add('rec');const r=await andCall('voice');m.classList.remove('rec');if(r.status==='ok')micText(r.info);else if(r.status==='error')toast('Dictée indisponible');return}
+  if(!SR)return;const rec=new SR();rec.lang='fr-FR';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=e=>micText(e.results[0][0].transcript);rec.onerror=()=>toast('Micro indisponible');rec.onend=()=>m.classList.remove('rec');
+  m.classList.add('rec');try{rec.start()}catch(e){m.classList.remove('rec')}};
 const blobB64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=rej;fr.readAsDataURL(blob)});
 window.orbIncoming=(name,mime,b64)=>{try{const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);openTemp(new File([u],name||'document',{type:mime||''}))}catch(e){toast('Impossible d\'ouvrir ce fichier')}};
 /* Choisir le dossier : sélecteur de fichiers si le navigateur le permet, sinon menu Partager d'Android. null = pas possible, on retombe sur Téléchargements. */

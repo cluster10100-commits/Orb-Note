@@ -57,7 +57,8 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     static final String URL = "https://cluster10100-commits.github.io/Orb-Note/";
     static final String HOST = "cluster10100-commits.github.io";
-    static final int REQ_FILE = 1, REQ_FOLDER = 2, REQ_CAMERA = 3;
+    static final int REQ_FILE = 1, REQ_FOLDER = 2, REQ_CAMERA = 3, REQ_VOICE = 4;
+    String voiceId;
 
     WebView web;
     SharedPreferences prefs;
@@ -250,6 +251,17 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_VOICE) {
+            String id = voiceId; voiceId = null;
+            if (id == null) return;
+            String txt = "";
+            if (res == RESULT_OK && data != null) {
+                ArrayList<String> r = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) txt = r.get(0);
+            }
+            cb(id, txt.isEmpty() ? "cancel" : "ok", txt);
+            return;
+        }
         if (req == REQ_FILE) {
             Uri[] out = null;
             if (res == RESULT_OK && data != null) {
@@ -834,6 +846,27 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 toast("Impression impossible");
             }
+        }
+
+        /** Dictée vocale disponible ? */
+        @JavascriptInterface
+        public boolean canVoice() {
+            return new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).resolveActivity(getPackageManager()) != null;
+        }
+
+        /** Ouvre la dictée d'Android et renvoie le texte reconnu. */
+        @JavascriptInterface
+        public void voice(String id) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dites ce que vous cherchez");
+                    voiceId = id;
+                    startActivityForResult(i, REQ_VOICE);
+                } catch (Exception e) { voiceId = null; cb(id, "error", "dictée indisponible"); }
+            });
         }
 
         /** Empreinte (ou code du téléphone) disponible ? */
