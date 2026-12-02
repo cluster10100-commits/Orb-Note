@@ -42,7 +42,7 @@ header .hrow{gap:2px}header .hrow>.ib{width:40px}header .brand{font-size:18px;ga
 .search{max-width:760px;margin:10px auto 0;position:relative}
 .search input{width:100%;height:48px;border-radius:14px;border:0;padding:0 44px 0 46px;background:#ffffff1c;color:var(--headink);font-size:16px}
 .search input::placeholder{color:#e6dcef99}
-.search input{transition:box-shadow .25s,background .25s}.search input:focus{background:#ffffff22;color:var(--headink);outline:none;box-shadow:0 0 0 1px #ff7a5a55,0 0 22px -2px #ff5a3655}
+.search input{transition:box-shadow .25s,background .25s}.search input:focus{background:#ffffff22;color:var(--headink);outline:none;box-shadow:0 0 0 1px #ff7a5a40,0 0 16px -3px #ff5a3680}
 .search>svg{position:absolute;left:14px;top:13px;width:22px;height:22px;opacity:.8;pointer-events:none}
 .search .ib{position:absolute;right:2px;top:2px;color:inherit}
 
@@ -378,11 +378,11 @@ select.btn{padding-right:10px;max-width:100%}
 .qopt label{flex:1;display:flex;align-items:center;gap:7px}.qopt small{opacity:.7}.qopt input{width:15px;height:15px;flex:none;accent-color:#ff6a48}
 .qwhere button{display:flex;align-items:center;justify-content:center;gap:7px}.qwi{width:17px;height:17px;flex:none}
 .qwhere{position:relative;align-items:stretch;background:transparent;padding:0;gap:8px}.qwhere button[data-w]{background:#0000001f}
-.qwhere #qgo{flex:none;width:62px;margin:-8px 0 0;padding:8px 0 0;border-radius:0 0 9px 9px;background:linear-gradient(180deg,#ffffff1c 0,#ffffff1c 17px,#ff5a3633);color:#ffd9cc;opacity:1;font-weight:800;letter-spacing:.04em;box-shadow:inset 0 -1px 0 #ff7a5a40,0 0 16px -3px #ff5a3680;clip-path:inset(0 -24px -24px -24px);position:relative;z-index:1;overflow:visible}
+.qwhere #qgo{flex:none;width:62px;margin:-8px 0 0;padding:8px 0 0;border-radius:0 0 9px 9px;background:#ffffff1c;color:#ffd9cc;opacity:1;font-weight:800;letter-spacing:.04em;box-shadow:inset 0 -1px 0 #ff7a5a40,0 0 16px -3px #ff5a3680;clip-path:inset(0 -24px -24px -24px);position:relative;z-index:1;overflow:visible}
 .qwhere #qgo::before,.qwhere #qgo::after{content:"";position:absolute;top:0;width:17px;height:17px;pointer-events:none}
 .qwhere #qgo::before{left:-17px;background:radial-gradient(circle at 0 100%,transparent 16.5px,#ffffff1c 17px)}
 .qwhere #qgo::after{right:-17px;background:radial-gradient(circle at 100% 100%,transparent 16.5px,#ffffff1c 17px)}
-.qwhere #qgo:active{background:linear-gradient(180deg,#ffffff22,#ff5a3655)}
+.qwhere #qgo:active{background:#ffffff2b}
 .qbr{flex:none;border:0;border-radius:9px;padding:5px 14px;font:inherit;font-size:13px;font-weight:600}
 .qbr{background:transparent;color:var(--headink);box-shadow:inset 0 0 0 1px #ffffff26}
 .qgo{flex:none;border:0;border-radius:9px;padding:5px 14px;font:inherit;font-size:13px;font-weight:600;background:#ff5a3626;color:#ffc2b1;box-shadow:inset 0 0 0 1px #ff7a5a40}
@@ -1156,7 +1156,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='78';
+const WEBV='79';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
