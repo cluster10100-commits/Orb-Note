@@ -453,6 +453,7 @@ select.btn{padding-right:10px;max-width:100%}
 <div class="bpanel" id="bpanel" hidden></div>
 <button class="selbtn" id="selbtn" hidden></button>
 <input type="file" id="pickPhoto" accept="image/*" capture="environment" hidden>
+<input type="file" id="pickPhone" accept="image/*,application/pdf,.pdf,.txt" multiple hidden>
 <input type="file" id="pickFile" accept="image/*,application/pdf,.pdf,.txt" multiple hidden>
 <input type="file" id="pickRead" accept="application/pdf,.pdf,image/*" hidden>
 <input type="file" id="pickImport" accept="application/json,.json" hidden>
@@ -764,21 +765,21 @@ function phoneGo(){const q=$('#q').value.trim();if(!q){$('#q').focus();return}$(
 $('#qwhere').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;QW=b.dataset.w;if(QW==='phone'&&S.q){S.q='';render()}else if(QW==='app'&&$('#q').value.trim()){S.q=$('#q').value;render()}paintWhere();$('#q').focus()});
 $('#qgo').onclick=()=>{if(QW==='phone')return phoneGo();const v=$('#q').value.trim();if(!v){$('#q').focus();return}$('#q').blur();S.q=v;render()};
 $('#qbr').onclick=()=>phoneBrowse();
-async function phoneBrowse(){$('#q').blur();
-  if(!AND.hasAllFiles()){const t=byId(tabs,S.tabId)||tabs[0];if(t)scanBox(t,null);return}
-  if(S.view==='binder'){const b=byId(binders,S.binderId);if(!b)return;
-    modal(`<h3>Documents du téléphone</h3><p id="scp">Je rassemble vos PDF et photos…</p>`,()=>{});
-    const r=await andCall('scan','pdf, jpg, jpeg, png, webp');closeModal();
-    if(r.status!=='ok'){toast('Lecture du téléphone impossible');return}
-    const d=JSON.parse(r.info);const hid=new Set(LS.get('scanHide',[]));
-    PT={bid:b.id,q:'',all:1,found:d.matches.filter(f=>!hid.has(f.path))};render();setTimeout(()=>{const t=document.querySelector('.ptray');t&&t.scrollIntoView({behavior:'smooth',block:'nearest'})},80);return}
-  if(S.view==='tab'){const t=byId(tabs,S.tabId);if(t){const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;browseBox(t,x||null);return}}
-  const list=[];for(const b of binders)if(!isLocked(b))for(const t of tabs.filter(t=>t.binderId===b.id))if(!isLocked(t))list.push([b,t]);
+/* « Parcourir » : ouvre l'explorateur de fichiers du téléphone, puis range ce qui est choisi */
+function phoneBrowse(){$('#q').blur();$('#pickPhone').click()}
+$('#pickPhone').addEventListener('change',e=>{const fl=[...e.target.files];e.target.value='';if(!fl.length)return;
+  if(S.view==='tab'){const t=byId(tabs,S.tabId);if(t){const x=S.sub&&S.subTab===t.id?subsOf(t).find(y=>y.id===S.sub):null;importInto(t,x||null,fl);return}}
+  const b=S.view==='binder'?byId(binders,S.binderId):null;const list=[];
+  for(const bb of (b?[b]:binders))if(!isLocked(bb))for(const t of tabs.filter(t=>t.binderId===bb.id))if(!isLocked(t))list.push([bb,t]);
   if(!list.length){toast("Créez d'abord un onglet pour y ranger les documents");return}
+  if(list.length===1)return importInto(list[0][1],null,fl);
   const cur=byId(tabs,S.tabId)||byId(tabs,S.lastTab);
-  modal(`<h3>Documents du téléphone</h3><label for="scd">Ranger ce que je choisis dans</label><select class="btn" id="scd" style="width:100%">${list.map(([b,t])=>`<option value="${esc(t.id)}" ${cur&&cur.id===t.id?'selected':''}>${esc(b.name)} › ${esc(t.name)}</option>`).join('')}</select>
-    <div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Parcourir</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;
-    m.querySelector('[data-m=ok]').onclick=()=>{const t=byId(tabs,m.querySelector('#scd').value);if(t)browseBox(t,null)}})}
+  modal(`<h3>Ranger ${fl.length>1?'ces '+fl.length+' fichiers':'« '+esc(fl[0].name)+' »'}</h3><p class="meta">Dans quel onglet ?</p><div class="ptpick">${list.map(([bb,t])=>`<button class="btn" data-pt="${esc(t.id)}" style="border-color:${esc(t.color)}">${b?'':esc(bb.name)+' › '}${esc(t.name)}</button>`).join('')}</div><div class="mrow"><button class="btn" data-m="no">Annuler</button></div>`,
+    m=>{m.querySelector('[data-m=no]').onclick=closeModal;m.querySelectorAll('[data-pt]').forEach(z=>z.onclick=()=>{closeModal();importInto(byId(tabs,z.dataset.pt),null,fl)})})});
+async function importInto(t,x,fl){if(!t)return;const keep=S.noteId;let ok=0;
+  try{for(const f of fl){const n={id:uid(),kind:'note',tabId:t.id,title:'',body:'',pinned:false,created:Date.now(),updated:Date.now(),files:[]};if(x)n.subId=x.id;notes.push(n);save(n);
+    S.noteId=n.id;if((await addFiles([f])).length)ok++}}finally{S.noteId=keep}
+  index.clear();render();toast(ok>1?`${ok} documents rangés dans « ${t.name} »`:`« ${fl[0].name} » rangé dans « ${t.name} »`)}
 $('#qinside').onchange=e=>{LS.set('qInside',e.target.checked);if(QW==='app'&&S.q)render()};
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&QW==='phone'){e.preventDefault();phoneGo()}});
 function trayAsk(){const b=byId(binders,S.binderId);if(!b)return;if(!AND.hasAllFiles())return scanBox(tabsOf(b.id)[0]||tabs[0],null);
@@ -1147,7 +1148,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   if(binderId){const tids=new Set(items.filter(x=>x.kind==='tab'&&x.binderId===binderId).map(x=>x.id));items=items.filter(x=>x.id===binderId||tids.has(x.id)||(x.kind==='note'&&tids.has(x.tabId)));const fids=new Set(items.flatMap(x=>(x.files||[]).map(f=>f.id)));blobs=blobs.filter(x=>fids.has(x.id))}
   const out={app:'classeur',v:2,partial:!!binderId,date:new Date().toISOString(),counts:{binders:items.filter(x=>x.kind==='binder').length,tabs:items.filter(x=>x.kind==='tab').length,notes:items.filter(x=>x.kind==='note').length,files:blobs.length},items,blobs:[]};
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
-const WEBV='72';
+const WEBV='73';
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
 function apkButtons(big){if(!AND)return '';const out=apkOutdated();
