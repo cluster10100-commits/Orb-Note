@@ -454,7 +454,7 @@ select.btn{padding-right:10px;max-width:100%}
     <button class="ib" id="back" aria-label="Retour" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <button class="ib" id="homeBtn" data-act="home" aria-label="Accueil" title="Accueil" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
     <div class="brand"><svg viewBox="0 0 32 32"><rect x="5" y="3" width="20" height="26" rx="3" fill="#ff5a36"/><rect x="5" y="3" width="5" height="26" rx="2" fill="#0003"/><rect x="25" y="7" width="4" height="6" rx="1.5" fill="#ffd23f"/><rect x="25" y="15" width="4" height="6" rx="1.5" fill="#3ec1d3"/></svg><span>Orb Note</span></div>
-    <button class="ib" id="notice" aria-label="Notice" title="Notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg></button>
+    <button class="ib" id="notice" aria-label="Aide" title="Aide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/></svg></button>
     <button class="ib" id="refresh" aria-label="Rafraîchir" title="Rafraîchir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     <button class="ib" id="menu" aria-label="Sauvegarde et réglages"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
   </div>
@@ -1175,7 +1175,7 @@ async function buildBackup(binderId){let blobs=await getAll('blobs');let items=a
   for(const x of blobs)out.blobs.push({id:x.id,blob:await b64(x.blob),thumb:x.thumb?await b64(x.thumb):null});return out}
 const WEBV='83';
 /* Notice : à compléter à chaque nouvelle version (NEWS en tête, et la rubrique concernée) */
-const NEWS=[['83','Notice : ce guide, ouvert par le petit livre en haut de l\'écran.'],['82','Mémo sur l\'accueil : une page pour noter vite, au clavier ou au micro.'],['81','Micro dans la barre de recherche pour dicter.'],['80','Barre de recherche plus fine, bouton Go.'],['73','« Parcourir » ouvre l\'explorateur du téléphone.'],['70','Sous-dossiers posés sur des pages, comme les onglets.']];
+const NEWS=[['83','Aide : ce guide, ouvert par le petit livre en haut de l\'écran.'],['82','Mémo sur l\'accueil : une page pour noter vite, au clavier ou au micro.'],['81','Micro dans la barre de recherche pour dicter.'],['80','Barre de recherche plus fine, bouton Go.'],['73','« Parcourir » ouvre l\'explorateur du téléphone.'],['70','Sous-dossiers posés sur des pages, comme les onglets.']];
 const NOTICE=[
  ['📒','Classeurs, onglets et sous-dossiers',['Le <b>+</b> rond en bas crée un classeur, un onglet ou un document selon l\'endroit où vous êtes.','Le <b>crayon</b> d\'une tuile change son nom, sa couleur et son icône. Les <b>•••</b> ouvrent ses options (verrou, suppression…).','« Réorganiser » sur l\'accueil permet de changer l\'ordre des classeurs.']],
  ['📄','Les pages',['Dans un classeur, les onglets sont posés sur des pages. Dans un onglet, ce sont les sous-dossiers. Le choix <b>Page / Grille</b> change l\'affichage.','Gardez le doigt sur un onglet ou un dossier pour le <b>déplacer</b> : il s\'aligne tout seul sur les autres (trait orange).','Touchez la page pour <b>écrire</b> n\'importe où.','Gardez le doigt sur un endroit vide pour <b>importer</b> un document, une photo ou un fichier à cet endroit. Agrandissez-le avec l\'angle orange ou en pinçant à deux doigts. Les <b>•••</b> d\'un document proposent Partager et Imprimer.','Tirez la dernière page vers le haut pour <b>ajouter une page</b>. La petite corbeille en bas d\'une page la supprime.']],
@@ -1186,7 +1186,7 @@ const NOTICE=[
  ['📎','Ouvrir les PDF du téléphone',['Dans l\'explorateur du téléphone, « Ouvrir avec » puis <b>Orb Note</b> lit un PDF sans le ranger. Vous pourrez ensuite l\'imprimer ou le ranger.']],
  ['💾','Sauvegarde et mises à jour',['Le menu <b>⋮</b> en haut à droite permet de sauvegarder tout le contenu dans un fichier, ou de le restaurer.','Le bouton <b>↻</b> recharge l\'appli pour obtenir la dernière version.','Quand une nouvelle appli Android est disponible, Orb Note propose de l\'installer.']],
 ];
-function showNotice(){modal(`<div class="ntc"><h3>Notice d'Orb Note</h3><p class="meta">Version ${WEBV}</p>
+function showNotice(){modal(`<div class="ntc"><h3>Aide d'Orb Note</h3><p class="meta">Version ${WEBV}</p>
   <div class="nnew"><b>Nouveautés</b><ul>${NEWS.map(([v,t])=>`<li><span class="meta">v${v}</span> · ${t}</li>`).join('')}</ul></div>
   ${NOTICE.map(([ic,t,l])=>`<details><summary><span>${ic}</span>${t}</summary><ul class="nl">${l.map(x=>`<li>${x}</li>`).join('')}</ul></details>`).join('')}
   <div class="mrow"><button class="btn pri" data-m="no">Fermer</button></div></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal})}
@@ -1263,7 +1263,7 @@ async function settings(){let persisted=null,est=null;try{persisted=navigator.st
   <label for="every" class="meta">Me rappeler de sauvegarder</label><select class="btn" id="every">${[[1,'chaque jour'],[3,'tous les 3 jours'],[7,'chaque semaine'],[30,'chaque mois'],[0,'jamais']].map(([v,l])=>`<option value="${v}" ${v===every?'selected':''}>${l}</option>`).join('')}</select>
   <p class="meta">La sauvegarde est un seul fichier .json qui contient tout : classeurs, fiches, photos et PDF. Gardez-le hors du téléphone (Drive, mail, ordinateur).</p>
   <p class="meta">${binders.length} classeurs · ${tabs.length} onglets · ${notes.length} fiches</p>
-  <p class="meta" id="vers"><button class="btn" data-m="notice" style="float:right;margin:-6px 0 0 8px">Notice</button><b>Version</b> : page ${WEBV}${AND?' · appli Android '+esc((AND.appVersion&&AND.appVersion())||'ancienne (avant 1.0.13)'):''}</p>${AND?`<div class="bar">${apkButtons()}</div>`:''}
+  <p class="meta" id="vers"><button class="btn" data-m="notice" style="float:right;margin:-6px 0 0 8px">Aide</button><b>Version</b> : page ${WEBV}${AND?' · appli Android '+esc((AND.appVersion&&AND.appVersion())||'ancienne (avant 1.0.13)'):''}</p>${AND?`<div class="bar">${apkButtons()}</div>`:''}
   <h3 style="margin-top:18px">Apparence</h3>
   <label class="meta" for="theme">Thème</label>
   <label class="chk"><input type="checkbox" id="pvc" ${LS.get('pvContent',false)?'checked':''}> Montrer le contenu des documents dans les aperçus (première page, texte)</label>
