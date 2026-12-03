@@ -581,7 +581,20 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> web.evaluateJavascript(js, null));
     }
 
-    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
+    static boolean appEn = false;
+    static final java.util.Map<String,String> EN = new java.util.HashMap<>();
+    static {
+        EN.put("Impossible d'ouvrir ce fichier", "Can't open this file");
+        EN.put("Aucune appli ne peut ouvrir ce choix", "No app can open this choice");
+        EN.put("Choisissez le dossier où ranger les fichiers d'Or Note To Be", "Choose the folder for Or Note To Be files");
+        EN.put("Autorisez Or Note To Be à installer des applis, puis revenez et touchez à nouveau Mettre à jour", "Allow Or Note To Be to install apps, then come back and tap Update again");
+        EN.put("Ouvrez Paramètres › Applis › Or Note To Be › Autorisations", "Open Settings › Apps › Or Note To Be › Permissions");
+        EN.put("Impression impossible", "Can't print");
+        EN.put("Ouvrez les Paramètres du téléphone", "Open the phone's Settings");
+        EN.put("Empreinte ou code du téléphone", "Fingerprint or phone code");
+    }
+    static String tr(String s) { if (!appEn || s == null) return s; String e = EN.get(s); return e == null ? s : e; }
+    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, tr(s), Toast.LENGTH_LONG).show()); }
 
     static String safe(String n) {
         String s = n == null ? "fichier" : n.replaceAll("[\\\\/:*?\"<>|]+", " ").trim();
@@ -976,6 +989,8 @@ public class MainActivity extends Activity {
         /** Langue de la dictée : "fr-FR" ou "en-US". */
         @JavascriptInterface
         public void setVoiceLang(String l) { if (l != null && l.matches("[a-z]{2}-[A-Z]{2}")) voiceLang = l; }
+        @JavascriptInterface
+        public void setAppLang(String l) { appEn = "en".equals(l); }
 
         /** Dictée vocale disponible ? */
         @JavascriptInterface
@@ -1019,7 +1034,7 @@ public class MainActivity extends Activity {
                 try {
                     android.hardware.biometrics.BiometricPrompt.Builder b = new android.hardware.biometrics.BiometricPrompt.Builder(MainActivity.this)
                         .setTitle(title == null || title.isEmpty() ? "Or Note To Be" : title)
-                        .setSubtitle("Empreinte ou code du téléphone");
+                        .setSubtitle(tr("Empreinte ou code du téléphone"));
                     if (Build.VERSION.SDK_INT >= 30)
                         b.setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK
                             | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL);
