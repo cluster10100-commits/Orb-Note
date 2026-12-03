@@ -434,6 +434,7 @@ select.btn{padding-right:10px;max-width:100%}
 .bpage{display:block!important;position:relative;margin:0 auto 24px;grid-template-columns:none}
 .bsheet{position:absolute;left:0;right:0;background:var(--paper);border-radius:6px;box-shadow:0 2px 14px #0003,0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
 .putrow{display:flex;justify-content:flex-end;padding:4px 14px 12px}.putpg{display:inline-flex;align-items:center;gap:7px;border:1px solid #ff7a5a66;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;box-shadow:0 0 12px -5px #ff5a3680;cursor:pointer}.putpg svg{width:16px;height:16px;color:#ff8a6a}.putpg:active{background:#ff5a3618}
+.hint.srh{margin:6px 4px 10px}
 .bsheet.bdrop{outline:none;transform:none;box-shadow:inset 0 0 0 1.5px #ff7a5a99,0 0 18px -6px #ff5a3680}
 .bsheet.ghost{opacity:.6;box-shadow:inset 0 0 0 1px #ff7a5a55,0 0 16px -6px #ff5a3655;animation:pmin .25s ease-out}
 .bpnum{position:absolute;right:10px;bottom:6px;font-size:11px;color:var(--soft);opacity:.7}
@@ -878,16 +879,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-put]
   const before=new Set((pg.docs||[]).map(d=>d.id));await pageImport(H,files,40,uy);
   setTimeout(()=>{const nd=(H.o.page.docs||[]).find(d=>!before.has(d.id));const el=nd&&document.querySelector('#bpage [data-did="'+nd.id+'"]');if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('fresh');setTimeout(()=>el.classList.remove('fresh'),1800)}},120);
   toast(files.length>1?files.length+' fichiers posés sur la page':'Posé sur la page · l\'original reste à sa place')},true);
-function renderSearch(app,q){const {f,res}=search(q);
-  const sc=S.scope;S.scope=null;const all=search(q).res;S.scope=sc;
-  const cnt={};for(const n of all){const t=byId(tabs,n.tabId);if(t)cnt[t.binderId]=(cnt[t.binderId]||0)+1}
-  const homes=Object.keys(cnt);
-  const chips=[['photos','Photos'],['pdf','PDF'],['épinglé','Épinglées'],['ce mois','Ce mois-ci'],['récent','30 jours']];
-  app.innerHTML=`<div class="chips"><button class="chip ${!S.scope?'on':''}" data-scope="">Tous les classeurs <b>${all.length}</b></button>${binders.map(b=>{const k=cnt[b.id]||0,on=S.scope===b.id;return `<button class="chip ${on?'on':''}" data-scope="${esc(b.id)}" style="${on||k?`border-color:${esc(b.color)};`:''}${on?`background:${esc(b.color)};color:#fff`:k?`color:${esc(b.color)};font-weight:700`:'opacity:.45'}">${esc(b.name)} <b>${k}</b></button>`}).join('')}</div>
-  <div class="chips">${chips.map(([k,l])=>`<button class="chip ${norm(q).includes(norm(k))?'on':''}" data-chip="${esc(k)}">${l}</button>`).join('')}</div>
-  <p class="hint">${res.length} résultat${res.length>1?'s':''}${!S.scope&&homes.length===1&&all.length?' · tout est dans <b>'+esc(byId(binders,homes[0])?.name||'')+'</b>':''}${f.labels.length?' · filtres : '+esc(f.labels.join(', ')):''}${f.tags.length?' · étiquettes : '+esc(f.tags.join(' ')):''}</p>
-  <div class="list">${res.length?res.map(n=>cardHTML(n,f.terms,true)+putBtn(n)).join(''):'<div class="empty">Rien trouvé. Essayez un autre mot, ou moins de mots.</div>'}</div>
-  <p class="hint">Astuce : choisissez un classeur ci-dessus, ou tapez son nom avec le mot cherché (« travail site »). La recherche tolère les fautes et les accents, et comprend « photos », « pdf », « épinglé », « ce mois », « 2025 », « mars » ou une étiquette « #travaux ».</p>`}
+function renderSearch(app,q){S.scope=null;const {f,res}=search(q);
+  const where=[...new Set(res.map(n=>{const t=byId(tabs,n.tabId);return t&&t.binderId}).filter(Boolean))].map(id=>(byId(binders,id)||{}).name).filter(Boolean);
+  const wl=where.length?(where.length>3?where.slice(0,3).join(', ')+'…':where.length>1?where.slice(0,-1).join(', ')+' et '+where[where.length-1]:where[0]):'';
+  app.innerHTML=`<p class="hint srh">${res.length} résultat${res.length>1?'s':''}${wl?` · ${res.length>1?'présents':'présent'} dans <b>${esc(wl)}</b>`:''}${f.labels.length?' · '+esc(f.labels.join(', ')):''}${f.tags.length?' · '+esc(f.tags.join(' ')):''}</p>
+  <div class="list">${res.length?res.map(n=>cardHTML(n,f.terms,true)+putBtn(n)).join(''):'<div class="empty">Rien trouvé. Essayez un autre mot, ou moins de mots.</div>'}</div>`}
 
 const penSvg=c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(45 12 12)" stroke="#0004" stroke-width=".6"><rect x="9" y="0.8" width="6" height="3.2" rx="1.2" fill="#f4a3b4"/><rect x="9" y="4" width="6" height="1.8" fill="#cfd3d8"/><rect x="9" y="5.8" width="6" height="10.2" fill="${c}"/><rect x="11.3" y="5.8" width="1.4" height="10.2" fill="#fff" opacity=".35" stroke="none"/><path d="M9 16h6l-3 6z" fill="#f3d3a1"/><path d="M10.9 19.8h2.2L12 22z" fill="${c}"/></g></svg>`;
 const LOCKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',UNLOCKI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg>';
