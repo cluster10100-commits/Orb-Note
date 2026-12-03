@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     String voiceId;
     android.speech.SpeechRecognizer recog;
     String[] pendingVoice;
+    String voiceLang = "fr-FR";
 
     WebView web;
     SharedPreferences prefs;
@@ -534,7 +535,7 @@ public class MainActivity extends Activity {
                     if ("ondevice".equals(pkg) && (err == 12 || err == 13) && Build.VERSION.SDK_INT >= 33) {
                         try {
                             Intent d = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-                            d.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+                            d.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, voiceLang);
                             recog.triggerModelDownload(d);
                             cb(id, "download", "");
                         } catch (Exception e) { cb(id, "error", "code " + err); }
@@ -553,7 +554,7 @@ public class MainActivity extends Activity {
             });
             Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, voiceLang);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
             if (offline) i.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
             recog.startListening(i);
@@ -972,6 +973,10 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Langue de la dictée : "fr-FR" ou "en-US". */
+        @JavascriptInterface
+        public void setVoiceLang(String l) { if (l != null && l.matches("[a-z]{2}-[A-Z]{2}")) voiceLang = l; }
+
         /** Dictée vocale disponible ? */
         @JavascriptInterface
         public boolean canVoice() {
@@ -989,8 +994,8 @@ public class MainActivity extends Activity {
                 try {
                     Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
-                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Parlez");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, voiceLang);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, voiceLang.startsWith("en") ? "Speak" : "Parlez");
                     if (offline) i.putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
                     voiceId = id;
                     startActivityForResult(i, REQ_VOICE);
