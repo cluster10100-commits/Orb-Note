@@ -587,7 +587,6 @@ public class MainActivity extends Activity {
         EN.put("Impossible d'ouvrir ce fichier", "Can't open this file");
         EN.put("Aucune appli ne peut ouvrir ce choix", "No app can open this choice");
         EN.put("Choisissez le dossier où ranger les fichiers d'Or Note To Be", "Choose the folder for Or Note To Be files");
-        EN.put("Autorisez Or Note To Be à installer des applis, puis revenez et touchez à nouveau Mettre à jour", "Allow Or Note To Be to install apps, then come back and tap Update again");
         EN.put("Ouvrez Paramètres › Applis › Or Note To Be › Autorisations", "Open Settings › Apps › Or Note To Be › Permissions");
         EN.put("Impression impossible", "Can't print");
         EN.put("Ouvrez les Paramètres du téléphone", "Open the phone's Settings");
@@ -609,49 +608,6 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isViewer() { return viewerMode(); }
-
-        /** Télécharge la dernière appli et lance l'installation, sans passer par un navigateur. */
-        @JavascriptInterface
-        public void downloadUpdate(String id, String url) {
-            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                runOnUiThread(() -> {
-                    toast("Autorisez Or Note To Be à installer des applis, puis revenez et touchez à nouveau Mettre à jour");
-                    try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { }
-                });
-                cb(id, "perm", "");
-                return;
-            }
-            new Thread(() -> {
-                try {
-                    File dir = new File(getCacheDir(), "update");
-                    dir.mkdirs();
-                    File f = new File(dir, "OrbNote.apk");
-                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-                    c.setInstanceFollowRedirects(true);
-                    c.setConnectTimeout(20000);
-                    c.setReadTimeout(60000);
-                    int code = c.getResponseCode();
-                    for (int k = 0; k < 5 && (code == 301 || code == 302 || code == 303 || code == 307 || code == 308); k++) {
-                        String loc = c.getHeaderField("Location");
-                        c.disconnect();
-                        c = (java.net.HttpURLConnection) new java.net.URL(loc).openConnection();
-                        code = c.getResponseCode();
-                    }
-                    if (code != 200) { cb(id, "error", "HTTP " + code); return; }
-                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
-                        byte[] buf = new byte[65536];
-                        int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    }
-                    Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
-                    Intent i = new Intent(Intent.ACTION_VIEW);
-                    i.setDataAndType(u, "application/vnd.android.package-archive");
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    runOnUiThread(() -> startActivity(i));
-                    cb(id, "ok", "");
-                } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
-            }).start();
-        }
 
         @JavascriptInterface
         public String appVersion() {
@@ -937,7 +893,7 @@ public class MainActivity extends Activity {
                     case "voicein": i = new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS); break;
                     case "defaults": i = new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS); break;
                     case "install":
-                        i = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())) : new Intent(Settings.ACTION_SECURITY_SETTINGS);
+                        i = Build.VERSION.SDK_INT >= 26 ? new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES) : new Intent(Settings.ACTION_SECURITY_SETTINGS);
                         break;
                     default: i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
                 }
