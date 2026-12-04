@@ -1128,6 +1128,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isBubble() { return bubbleMode(); }
 
+        /** Ranger l'appli (comme le bouton Accueil) : la bulle reste à l'écran. */
+        @JavascriptInterface
+        public void toBack() { runOnUiThread(() -> { if (findMode()) finish(); else moveTaskToBack(true); }); }
+
         /** Couleur de la barre d'état et de la barre de navigation selon le thème de l'appli */
         @JavascriptInterface
         public void setBars(String top, String bottom) {
