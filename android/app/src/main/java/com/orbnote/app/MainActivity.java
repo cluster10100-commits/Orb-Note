@@ -769,7 +769,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(MainActivity.this, MainActivity.class);
-                    i.putExtra("openNote", noteId);
+                    if (noteId != null && !noteId.isEmpty()) i.putExtra("openNote", noteId);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                     startActivity(i);
                     if (findMode()) finish();
@@ -1127,6 +1127,29 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isBubble() { return bubbleMode(); }
+
+        /** 📌 : la recherche seule, dans une petite fenêtre flottante (vue contextuelle) par-dessus les autres applis. */
+        @JavascriptInterface
+        public boolean canPop() { return Build.VERSION.SDK_INT >= 24; }
+
+        @JavascriptInterface
+        public void popOut() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(MainActivity.this, PopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                    android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+                    int w = dm.widthPixels, h = dm.heightPixels;
+                    o.setLaunchBounds(new android.graphics.Rect(w / 14, h / 12, w - w / 14, h / 12 + (int) (h * 0.5)));
+                    try {
+                        java.lang.reflect.Method m = android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class);
+                        m.invoke(o, 5);
+                    } catch (Throwable t) { }
+                    startActivity(i, o.toBundle());
+                    if (!findMode()) moveTaskToBack(true);
+                } catch (Exception e) { toast("Petite fenêtre impossible sur ce téléphone"); }
+            });
+        }
 
         /** Ranger l'appli (comme le bouton Accueil) : la bulle reste à l'écran. */
         @JavascriptInterface

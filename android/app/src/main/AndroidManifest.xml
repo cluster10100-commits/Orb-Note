@@ -47,6 +47,17 @@
             </intent-filter>
         </activity>
 
+        <!-- 📌 La recherche seule en petite fenêtre flottante -->
+        <activity
+            android:name=".PopActivity"
+            android:exported="false"
+            android:label="Or Note To Be"
+            android:taskAffinity="com.orbnote.app.pop"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density" />
+
         <!-- Fenêtre de la bulle Android -->
         <activity
             android:name=".BubbleActivity"
