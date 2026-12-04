@@ -486,6 +486,32 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* Fouille du dossier propre d'Or Note To Be (celui choisi pour les téléchargements) */
+    void scanOrbNow(String id, String query) {
+        try {
+            String p = orbFolderPath();
+            if (p == null) { cb(id, "nofolder", ""); return; }
+            File root = new File(p);
+            ArrayList<File> all = new ArrayList<>();
+            walk(root, 1, null, all);
+            all.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            ArrayList<String> words = new ArrayList<>();
+            for (String t : query.split("[\\s,;]+")) { String n = normName(t); if (n.length() >= 2) words.add(n); }
+            JSONArray matches = new JSONArray();
+            for (File f : all) {
+                String n = normName(f.getName() + " " + (f.getParentFile() == null ? "" : f.getParentFile().getName()));
+                boolean ok = !words.isEmpty();
+                for (String w : words) if (!n.contains(w)) { ok = false; break; }
+                if (ok && matches.length() < 200) matches.put(fileJson(f, root));
+            }
+            JSONObject res = new JSONObject();
+            res.put("matches", matches);
+            res.put("total", all.size());
+            res.put("folder", root.getName());
+            cb(id, "ok", res.toString());
+        } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+    }
+
     /* ---------- Impression ---------- */
 
     void printPdfFile(String name, File f) {
@@ -729,6 +755,12 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception e) { toast("Ouvrez Paramètres › Applis › Or Note To Be › Autorisations"); }
             });
+        }
+
+        @JavascriptInterface
+        public void scanOrb(String id, String query) {
+            if (!allFiles()) { cb(id, "noperm", ""); return; }
+            new Thread(() -> scanOrbNow(id, query == null ? "" : query)).start();
         }
 
         @JavascriptInterface
