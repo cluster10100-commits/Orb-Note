@@ -81,6 +81,15 @@ public class MainActivity extends Activity {
     /** Vrai pour la fenêtre ouverte depuis une autre appli. */
     protected boolean viewerMode() { return false; }
 
+    /** Vrai pour la petite fenêtre de recherche ouverte depuis un texte sélectionné dans une autre appli. */
+    protected boolean findMode() { return false; }
+
+    /** Adresse chargée au démarrage. */
+    protected String startUrl() { return URL; }
+
+    /** Fiche à ouvrir, demandée depuis la fenêtre de recherche. */
+    String pendingNote;
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -121,7 +130,7 @@ public class MainActivity extends Activity {
 
         handleIntent(getIntent());
         if (saved != null) web.restoreState(saved);
-        else web.loadUrl(URL);
+        else web.loadUrl(startUrl());
     }
 
     @Override
@@ -154,6 +163,8 @@ public class MainActivity extends Activity {
 
     void handleIntent(Intent i) {
         if (i == null) return;
+        String nid = i.getStringExtra("openNote");
+        if (nid != null && nid.matches("[A-Za-z0-9_-]{1,64}")) pendingNote = nid;
         String a = i.getAction();
         if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) incoming = i.getData();
         else if (Intent.ACTION_SEND.equals(a)) {
@@ -163,6 +174,10 @@ public class MainActivity extends Activity {
     }
 
     void deliverIncoming() {
+        if (pageReady && pendingNote != null) {
+            final String n = pendingNote; pendingNote = null;
+            web.evaluateJavascript("setTimeout(function(){window.orbOpenNote&&window.orbOpenNote(" + JSONObject.quote(n) + ")},400)", null);
+        }
         if (!pageReady || incoming == null) return;
         final Uri u = incoming;
         incoming = null;
@@ -695,7 +710,24 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void closeApp() { runOnUiThread(() -> { if (viewerMode()) finish(); }); }
+        public void closeApp() { runOnUiThread(() -> { if (viewerMode() || findMode()) finish(); }); }
+
+        @JavascriptInterface
+        public boolean isFind() { return findMode(); }
+
+        /** Depuis la fenêtre de recherche : ouvrir la fiche dans l'appli complète. */
+        @JavascriptInterface
+        public void openInApp(String noteId) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(MainActivity.this, MainActivity.class);
+                    i.putExtra("openNote", noteId);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(i);
+                    if (findMode()) finish();
+                } catch (Exception e) { }
+            });
+        }
 
         @JavascriptInterface
         public String folderName() {

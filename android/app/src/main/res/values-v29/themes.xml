@@ -9,4 +9,12 @@
         <item name="android:navigationBarColor">@color/orb_dark</item>
         <item name="android:windowBackground">@color/orb_dark</item>
     </style>
+    <style name="OrbFind" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+    </style>
 </resources>

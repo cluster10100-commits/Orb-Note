@@ -46,6 +46,29 @@
             </intent-filter>
         </activity>
 
+        <!-- Texte sélectionné dans une autre appli › « Or Note To Be » : petite fenêtre de recherche -->
+        <activity
+            android:name=".FindActivity"
+            android:exported="true"
+            android:label="Or Note To Be"
+            android:theme="@style/OrbFind"
+            android:taskAffinity="com.orbnote.app.find"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
+            <intent-filter android:label="Chercher dans Or Note To Be">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="Chercher dans Or Note To Be">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".ViewerActivity"
             android:exported="true"
