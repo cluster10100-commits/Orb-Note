@@ -28,7 +28,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk OrbNote.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Or-Note-To-Be.apk
+          cp Or-Note-To-Be.apk OrbNote.apk
           gh release delete android --yes --cleanup-tag || true
-          gh release create android OrbNote.apk --title "Or Note To Be pour Android" --latest \
-            --notes "Appli Android Or Note To Be (version 1.0.${{ github.run_number }}). Sur le téléphone : touchez OrbNote.apk pour la télécharger, puis ouvrez-la pour l'installer."
+          gh release create android Or-Note-To-Be.apk OrbNote.apk --title "Or Note To Be pour Android" --latest \
+            --notes "Appli Android Or Note To Be (version 1.0.${{ github.run_number }}). Sur le téléphone : touchez Or-Note-To-Be.apk pour la télécharger, puis ouvrez-la pour l'installer."
