@@ -635,6 +635,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isViewer() { return viewerMode(); }
 
+        /** Mise à jour : le gestionnaire de téléchargement d'Android récupère l'APK ; toucher la notification lance l'installation (analyse Play Protect comprise). */
+        @JavascriptInterface
+        public void dmUpdate(String id, String url) {
+            try {
+                File old = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Or-Note-To-Be.apk");
+                try { if (old.exists()) old.delete(); } catch (Exception e) { }
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                android.app.DownloadManager.Request r = new android.app.DownloadManager.Request(Uri.parse(url));
+                r.setTitle("Or Note To Be");
+                r.setDescription(appEn ? "New version · tap to install" : "Nouvelle version · touchez pour installer");
+                r.setMimeType("application/vnd.android.package-archive");
+                r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Or-Note-To-Be.apk");
+                dm.enqueue(r);
+                cb(id, "ok", "");
+            } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
