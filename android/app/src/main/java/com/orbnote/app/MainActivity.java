@@ -997,6 +997,16 @@ public class MainActivity extends Activity {
         public void setVoiceLang(String l) { if (l != null && l.matches("[a-z]{2}-[A-Z]{2}")) voiceLang = l; }
         @JavascriptInterface
         public void setAppLang(String l) { appEn = "en".equals(l); }
+        /** Couleur de la barre d'état et de la barre de navigation selon le thème de l'appli */
+        @JavascriptInterface
+        public void setBars(String top, String bottom) {
+            runOnUiThread(() -> {
+                try {
+                    if (top != null && top.matches("#[0-9a-fA-F]{6}")) getWindow().setStatusBarColor(android.graphics.Color.parseColor(top));
+                    if (bottom != null && bottom.matches("#[0-9a-fA-F]{6}")) getWindow().setNavigationBarColor(android.graphics.Color.parseColor(bottom));
+                } catch (Exception e) { }
+            });
+        }
 
         /** Dictée vocale disponible ? */
         @JavascriptInterface
