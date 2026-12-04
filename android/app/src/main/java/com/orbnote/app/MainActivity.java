@@ -611,6 +611,9 @@ public class MainActivity extends Activity {
     static final java.util.Map<String,String> EN = new java.util.HashMap<>();
     static {
         EN.put("Impossible d'ouvrir ce fichier", "Can't open this file");
+        EN.put("Téléchargement de la mise à jour impossible. Réessayez.", "The update could not be downloaded. Try again.");
+        EN.put("Touchez Or-Note-To-Be.apk puis « Mettre à jour »", "Tap Or-Note-To-Be.apk then “Update”");
+        EN.put("Ouvrez l'appli Mes fichiers › Téléchargements", "Open the Files app › Downloads");
         EN.put("Aucune appli ne peut ouvrir ce choix", "No app can open this choice");
         EN.put("Choisissez le dossier où ranger les fichiers d'Or Note To Be", "Choose the folder for Or Note To Be files");
         EN.put("Ouvrez Paramètres › Applis › Or Note To Be › Autorisations", "Open Settings › Apps › Or Note To Be › Permissions");
@@ -618,6 +621,33 @@ public class MainActivity extends Activity {
         EN.put("Ouvrez les Paramètres du téléphone", "Open the phone's Settings");
         EN.put("Empreinte ou code du téléphone", "Fingerprint or phone code");
     }
+    /** Quand la mise à jour est téléchargée, ouvrir tout seul la liste des téléchargements :
+     *  il ne reste qu'à toucher Or-Note-To-Be.apk puis « Mettre à jour ». */
+    void watchDownload(android.app.DownloadManager dm, long dl) {
+        android.content.BroadcastReceiver rc = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, Intent i) {
+                long got = i.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+                if (got != dl) return;
+                try { unregisterReceiver(this); } catch (Exception e) { }
+                boolean ok = false;
+                try (Cursor q = dm.query(new android.app.DownloadManager.Query().setFilterById(dl))) {
+                    if (q != null && q.moveToFirst()) ok = q.getInt(q.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS)) == android.app.DownloadManager.STATUS_SUCCESSFUL;
+                } catch (Exception e) { }
+                if (!ok) { toast("Téléchargement de la mise à jour impossible. Réessayez."); return; }
+                toast("Touchez Or-Note-To-Be.apk puis « Mettre à jour »");
+                openDownloadsList();
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(rc, f, android.content.Context.RECEIVER_EXPORTED);
+        else registerReceiver(rc, f);
+    }
+
+    void openDownloadsList() {
+        try { startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception e) { }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { toast("Ouvrez l'appli Mes fichiers › Téléchargements"); }
+    }
+
     static String tr(String s) { if (!appEn || s == null) return s; String e = EN.get(s); return e == null ? s : e; }
     void toast(String s) { runOnUiThread(() -> Toast.makeText(this, tr(s), Toast.LENGTH_LONG).show()); }
 
@@ -648,10 +678,15 @@ public class MainActivity extends Activity {
                 r.setMimeType("application/vnd.android.package-archive");
                 r.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                 r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Or-Note-To-Be.apk");
-                dm.enqueue(r);
+                final long dl = dm.enqueue(r);
+                watchDownload(dm, dl);
                 cb(id, "ok", "");
             } catch (Exception e) { cb(id, "error", String.valueOf(e.getMessage())); }
         }
+
+        /** Ouvre la liste des téléchargements du téléphone (pour toucher Or-Note-To-Be.apk) */
+        @JavascriptInterface
+        public void openDownloads() { runOnUiThread(() -> openDownloadsList()); }
 
         @JavascriptInterface
         public String appVersion() {
