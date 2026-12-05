@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Pour chercher les documents du téléphone (accordé une fois par la personne) -->
@@ -44,51 +43,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- 📌 La recherche seule en petite fenêtre flottante -->
-        <activity
-            android:name=".PopActivity"
-            android:exported="false"
-            android:label="Or Note To Be"
-            android:taskAffinity="com.orbnote.app.pop"
-            android:launchMode="singleTask"
-            android:resizeableActivity="true"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density" />
-
-        <!-- Fenêtre de la bulle Android -->
-        <activity
-            android:name=".BubbleActivity"
-            android:exported="false"
-            android:label="Or Note To Be"
-            android:allowEmbedded="true"
-            android:resizeableActivity="true"
-            android:documentLaunchMode="always"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density" />
-
-        <!-- Texte sélectionné dans une autre appli › « Or Note To Be » : petite fenêtre de recherche -->
-        <activity
-            android:name=".FindActivity"
-            android:exported="true"
-            android:label="Or Note To Be"
-            android:theme="@style/OrbFind"
-            android:taskAffinity="com.orbnote.app.find"
-            android:excludeFromRecents="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density">
-            <intent-filter android:label="Chercher dans Or Note To Be">
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter android:label="Chercher dans Or Note To Be">
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

@@ -663,53 +663,6 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { toast("Ouvrez l'appli Mes fichiers › Téléchargements"); }
     }
 
-    /** Vrai pour la fenêtre ouverte depuis la bulle Android. */
-    protected boolean bubbleMode() { return false; }
-
-    static final int BUBBLE_ID = 4711;
-    String bubbleInfo = "";
-
-    boolean postBubble() {
-        bubbleInfo = "";
-        if (Build.VERSION.SDK_INT < 30) { bubbleInfo = "android"; return false; }
-        try {
-            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
-                bubbleInfo = "notif"; return false;
-            }
-            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-            android.app.NotificationChannel ch = new android.app.NotificationChannel("bulle", appEn ? "Search bubble" : "Bulle de recherche", android.app.NotificationManager.IMPORTANCE_HIGH);
-            ch.setAllowBubbles(true);
-            ch.setSound(null, null);
-            ch.enableVibration(false);
-            nm.createNotificationChannel(ch);
-            android.graphics.drawable.Icon ic = android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher);
-            android.app.Person me = new android.app.Person.Builder().setName("Or Note To Be").setIcon(ic).setImportant(true).build();
-            Intent open = new Intent(this, BubbleActivity.class).setAction(Intent.ACTION_VIEW);
-            android.content.pm.ShortcutInfo sc = new android.content.pm.ShortcutInfo.Builder(this, "bulle")
-                    .setShortLabel(appEn ? "Search" : "Recherche").setLongLived(true).setIcon(ic)
-                    .setIntent(new Intent(this, MainActivity.class).setAction(Intent.ACTION_VIEW)).setPerson(me).build();
-            getSystemService(android.content.pm.ShortcutManager.class).pushDynamicShortcut(sc);
-            int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
-            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(this, 0, open, fl);
-            android.app.Notification.BubbleMetadata bm = new android.app.Notification.BubbleMetadata.Builder(pi, ic)
-                    .setDesiredHeight(640).setAutoExpandBubble(false).setSuppressNotification(true).build();
-            android.app.Notification.MessagingStyle ms = new android.app.Notification.MessagingStyle(me)
-                    .addMessage(appEn ? "Tap the bubble to search your notes" : "Touchez la bulle pour chercher dans vos fiches", System.currentTimeMillis(), me);
-            android.app.Notification n = new android.app.Notification.Builder(this, "bulle")
-                    .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("Or Note To Be")
-                    .setContentText(appEn ? "Search bubble" : "Bulle de recherche")
-                    .setContentIntent(pi).setShortcutId("bulle").addPerson(me).setStyle(ms)
-                    .setBubbleMetadata(bm).setOngoing(false).setCategory(android.app.Notification.CATEGORY_MESSAGE).build();
-            nm.notify(BUBBLE_ID, n);
-            boolean allowed = Build.VERSION.SDK_INT >= 31 ? nm.getBubblePreference() != android.app.NotificationManager.BUBBLE_PREFERENCE_NONE : nm.areBubblesAllowed();
-            if (!allowed) {
-                bubbleInfo = "off";
-                try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); } catch (Exception e) { }
-            }
-            return true;
-        } catch (Exception e) { bubbleInfo = String.valueOf(e.getMessage()); return false; }
-    }
 
     static String tr(String s) { if (!appEn || s == null) return s; String e = EN.get(s); return e == null ? s : e; }
     void toast(String s) { runOnUiThread(() -> Toast.makeText(this, tr(s), Toast.LENGTH_LONG).show()); }
@@ -1112,49 +1065,6 @@ public class MainActivity extends Activity {
         public void setVoiceLang(String l) { if (l != null && l.matches("[a-z]{2}-[A-Z]{2}")) voiceLang = l; }
         @JavascriptInterface
         public void setAppLang(String l) { appEn = "en".equals(l); }
-        /** La bulle Android (comme Messages) : reste par-dessus les autres applis et ouvre la recherche. */
-        @JavascriptInterface
-        public boolean canBubble() { return Build.VERSION.SDK_INT >= 30; }
-
-        @JavascriptInterface
-        public void startBubble(String id) { runOnUiThread(() -> cb(id, postBubble() ? "ok" : "error", bubbleInfo)); }
-
-        @JavascriptInterface
-        public void stopBubble() {
-            try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(BUBBLE_ID); } catch (Exception e) { }
-            runOnUiThread(() -> { if (findMode()) finish(); });
-        }
-
-        @JavascriptInterface
-        public boolean isBubble() { return bubbleMode(); }
-
-        /** 📌 : la recherche seule, dans une petite fenêtre flottante (vue contextuelle) par-dessus les autres applis. */
-        @JavascriptInterface
-        public boolean canPop() { return Build.VERSION.SDK_INT >= 24; }
-
-        @JavascriptInterface
-        public void popOut() {
-            runOnUiThread(() -> {
-                try {
-                    Intent i = new Intent(MainActivity.this, PopActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
-                    android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-                    int w = dm.widthPixels, h = dm.heightPixels;
-                    o.setLaunchBounds(new android.graphics.Rect(w / 14, h / 12, w - w / 14, h / 12 + (int) (h * 0.5)));
-                    try {
-                        java.lang.reflect.Method m = android.app.ActivityOptions.class.getMethod("setLaunchWindowingMode", int.class);
-                        m.invoke(o, 5);
-                    } catch (Throwable t) { }
-                    startActivity(i, o.toBundle());
-                    if (!findMode()) moveTaskToBack(true);
-                } catch (Exception e) { toast("Petite fenêtre impossible sur ce téléphone"); }
-            });
-        }
-
-        /** Ranger l'appli (comme le bouton Accueil) : la bulle reste à l'écran. */
-        @JavascriptInterface
-        public void toBack() { runOnUiThread(() -> { if (findMode()) finish(); else moveTaskToBack(true); }); }
-
         /** Couleur de la barre d'état et de la barre de navigation selon le thème de l'appli */
         @JavascriptInterface
         public void setBars(String top, String bottom) {
