@@ -32,7 +32,8 @@
         android:theme="@style/OrbTheme"
         android:allowBackup="true"
         android:usesCleartextTraffic="false"
-        android:requestLegacyExternalStorage="true">
+        android:requestLegacyExternalStorage="true"
+        android:enableOnBackInvokedCallback="true">
 
         <activity
             android:name=".MainActivity"
