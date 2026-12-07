@@ -1581,7 +1581,7 @@ function apkButtons(big){if(!AND||STORE)return '';const out=apkOutdated();
   if(AND.dmUpdate||AND.downloadUpdate)return `<button class="btn ${out?'pri':''}" data-act="apkUpdate">⬇ ${out?'Mettre à jour l\'appli Android':'Retélécharger l\'appli Android'}</button>`;
   return `<a class="btn pri" href="${APK_URL}">⬇ Télécharger la mise à jour</a> <button class="btn" data-act="apkCopy">Copier le lien</button> <a class="btn" href="${chromeUrl()}">Avec Chrome</a>`}
 /* Appli Android pas à jour ? On le signale avec un bouton qui télécharge la dernière version. */
-/* L'APK est publié à côté du site (dépôt public ornotetobe), avec son numéro dans apk-version.txt */
+/* L'APK est publié à côté du site (dépôt public Ornotetobe), avec son numéro dans apk-version.txt */
 const APK_URL=new URL('Or-Note-To-Be.apk',location.href).href.split('#')[0].replace(/\?.*$/,'');
 let apkLatest=null;
 const vnum=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
