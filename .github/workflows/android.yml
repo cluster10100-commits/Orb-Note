@@ -35,7 +35,9 @@ jobs:
           KS: ${{ secrets.ORB_KEYSTORE_B64 }}
         run: |
           if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/ornotetobe.jks"
+            clean=$(printf '%s' "$KS" | tr -d ' \r\n\t"')
+            echo "Longueur de ORB_KEYSTORE_B64 : ${#clean} caractères (attendu : 5676)"
+            printf '%s' "$clean" | base64 -d > "$RUNNER_TEMP/ornotetobe.jks"
             echo "ORB_KEYSTORE=$RUNNER_TEMP/ornotetobe.jks" >> "$GITHUB_ENV"
           else
             echo "Pas de clé dans les secrets : APK non signé (essai seulement)."
