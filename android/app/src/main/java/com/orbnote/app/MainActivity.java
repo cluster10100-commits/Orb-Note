@@ -33,9 +33,17 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.documentfile.provider.DocumentFile;
 
 import org.json.JSONArray;
@@ -95,7 +103,7 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         prefs = getSharedPreferences("orb", MODE_PRIVATE);
         web = new WebView(this);
-        setContentView(web);
+        buildLayout();
 
         WebSettings st = web.getSettings();
         st.setJavaScriptEnabled(true);
@@ -128,6 +136,12 @@ public class MainActivity extends Activity {
             }
         });
 
+        if (Build.VERSION.SDK_INT >= 33) {
+            // Android 13+ (obligatoire à partir d'Android 16) : le geste « retour » passe par ce rappel.
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        }
+
         handleIntent(getIntent());
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(startUrl());
@@ -154,9 +168,66 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    public void onBackPressed() {
+    public void onBackPressed() { goBack(); }
+
+    void goBack() {
         if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        else finish();
+    }
+
+    /* ---------- Plein écran (Android 15+) ----------
+     * Depuis Android 15, la page passe sous la barre d'état et la barre de navigation.
+     * On garde donc deux bandes de couleur à leur place (la couleur du thème de l'appli),
+     * et on remonte la page au-dessus du clavier quand il s'ouvre. */
+    View topBand, bottomBand;
+    int barTop = 0xFF2B1D3A, barBottom = 0xFF2B1D3A;
+
+    void buildLayout() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(barTop);
+        topBand = new View(this);
+        bottomBand = new View(this);
+        topBand.setBackgroundColor(barTop);
+        bottomBand.setBackgroundColor(barBottom);
+        root.addView(topBand, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0));
+        root.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(bottomBand, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0));
+        setContentView(root);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, 0, bars.right, 0);
+            setHeight(topBand, bars.top);
+            setHeight(bottomBand, Math.max(bars.bottom, ime.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
+        applyBarAppearance();
+    }
+
+    static void setHeight(View v, int h) {
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp.height != h) { lp.height = h; v.setLayoutParams(lp); }
+    }
+
+    static boolean isLight(int c) {
+        double l = 0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF);
+        return l > 160;
+    }
+
+    /** Icônes de la barre d'état foncées sur fond clair, claires sur fond foncé. */
+    void applyBarAppearance() {
+        try {
+            WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            c.setAppearanceLightStatusBars(isLight(barTop));
+            c.setAppearanceLightNavigationBars(isLight(barBottom));
+        } catch (Exception e) { }
+        if (Build.VERSION.SDK_INT < 35) {
+            // Avant Android 15, les barres gardent leur propre couleur.
+            getWindow().setStatusBarColor(barTop);
+            getWindow().setNavigationBarColor(barBottom);
+        }
     }
 
     /* ---------- PDF et photos reçus d'une autre appli ---------- */
@@ -1070,8 +1141,12 @@ public class MainActivity extends Activity {
         public void setBars(String top, String bottom) {
             runOnUiThread(() -> {
                 try {
-                    if (top != null && top.matches("#[0-9a-fA-F]{6}")) getWindow().setStatusBarColor(android.graphics.Color.parseColor(top));
-                    if (bottom != null && bottom.matches("#[0-9a-fA-F]{6}")) getWindow().setNavigationBarColor(android.graphics.Color.parseColor(bottom));
+                    if (top != null && top.matches("#[0-9a-fA-F]{6}")) barTop = android.graphics.Color.parseColor(top);
+                    if (bottom != null && bottom.matches("#[0-9a-fA-F]{6}")) barBottom = android.graphics.Color.parseColor(bottom);
+                    topBand.setBackgroundColor(barTop);
+                    bottomBand.setBackgroundColor(barBottom);
+                    ((View) web.getParent()).setBackgroundColor(barTop);
+                    applyBarAppearance();
                 } catch (Exception e) { }
             });
         }

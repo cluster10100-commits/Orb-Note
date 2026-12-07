@@ -1,9 +1,46 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Or Note To Be pour Android</title>
-<style>body{font:18px/1.5 system-ui,sans-serif;margin:0;padding:32px 20px;background:#2b1d3a;color:#f6f1fa;text-align:center}a{display:inline-block;margin-top:20px;padding:16px 26px;border-radius:14px;background:#ff5a36;color:#fff;font-weight:700;text-decoration:none}p{opacity:.85}</style></head>
-<body><h1>Or Note To Be pour Android</h1><p>Le téléchargement démarre tout seul. Sinon, touchez le bouton.</p>
-<a id="dl" href="https://github.com/cluster10100-commits/Orb-Note/releases/download/android/OrbNote.apk">Télécharger OrbNote.apk</a>
-<p style="font-size:15px;margin-top:28px">Ensuite : ouvrez le fichier téléchargé, puis touchez « Mettre à jour ».<br>Vos classeurs sont gardés.</p>
-<script>setTimeout(function(){location.href=document.getElementById('dl').href+'?v='+Date.now()},600)</script>
-</body></html>
+<title>Installer Or Note To Be</title>
+<meta name="theme-color" content="#2b1d3a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Manrope;src:url(lib/fonts/manrope-latin.woff2) format('woff2');font-weight:200 800;font-display:swap}
+*{box-sizing:border-box}
+body{font:17px/1.55 Manrope,system-ui,sans-serif;margin:0;background:#2b1d3a;color:#f6f1fa}
+main{max-width:560px;margin:0 auto;padding:28px 20px 40px}
+.top{text-align:center}
+.top img{width:84px;height:84px;border-radius:20px}
+h1{font-size:26px;margin:10px 0 4px}
+.sub{opacity:.8;margin:0 0 20px}
+.dl{display:block;text-align:center;margin:0 0 8px;padding:16px 22px;border-radius:14px;background:#ff5a36;color:#fff;font-weight:800;font-size:18px;text-decoration:none}
+.small{font-size:14px;opacity:.7;text-align:center;margin:0 0 22px}
+.card{background:#3a2a4d;border-radius:16px;padding:16px 18px;margin:14px 0}
+.card h2{font-size:18px;margin:0 0 8px}
+ol{padding-left:22px;margin:6px 0}
+li{margin:6px 0}
+.note{font-size:15px;opacity:.85}
+a.link{color:#ffd23f}
+i{opacity:.9}
+</style></head>
+<body><main>
+<div class="top"><img src="icon-192.png" alt=""><h1>Or Note To Be</h1><p class="sub">Votre classeur personnel : notes, photos et PDF rangés par onglets.</p></div>
+
+<a class="dl" id="dl" href="https://github.com/cluster10100-commits/Orb-Note/releases/download/android/Or-Note-To-Be.apk">⬇ Télécharger l'appli Android</a>
+<p class="small">Fichier Or-Note-To-Be.apk · Android 7 ou plus · gratuit</p>
+
+<div class="card"><h2>Installer sur Android</h2><ol>
+<li>Touchez le bouton orange : le fichier se télécharge.</li>
+<li>Ouvrez-le depuis la notification, ou dans <b>Mes fichiers › Téléchargements</b>.</li>
+<li>La première fois, Android affiche « <i>votre téléphone n'est pas autorisé à installer des applis de cette source</i> » : touchez <b>Paramètres</b>, activez <b>Autoriser</b>, puis revenez en arrière.</li>
+<li>Touchez <b>Installer</b>.</li>
+<li>Si Play Protect affiche « <i>Appli inconnue</i> », touchez <b>Plus de détails › Installer quand même</b>. C'est normal : l'appli ne vient pas du Play Store.</li>
+</ol><p class="note">Déjà installée ? Faites pareil et touchez « <b>Mettre à jour</b> » : vos classeurs sont gardés.</p></div>
+
+<div class="card"><h2>iPhone, iPad ou ordinateur</h2>
+<p class="note">Ouvrez <a class="link" href="./">l'appli en ligne</a>, puis :</p><ol>
+<li><b>iPhone / iPad</b> : dans Safari, bouton <b>Partager</b> › <b>Sur l'écran d'accueil</b>.</li>
+<li><b>Ordinateur</b> : dans Chrome ou Edge, icône <b>Installer</b> au bout de la barre d'adresse.</li>
+</ol></div>
+
+<p class="small">Vos documents restent sur votre appareil. Aucun compte, aucune publicité.</p>
+</main></body></html>
