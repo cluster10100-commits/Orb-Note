@@ -9,29 +9,30 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'com.orbnote.app'
+        applicationId 'com.ornotetobe.app'
         minSdk 24
         targetSdk 36
         versionCode vCode
         versionName "1.0.${vCode}"
     }
 
-    // Clé de signature : prise dans les secrets (variables ORB_KEYSTORE…) quand ils existent,
-    // sinon l'ancienne clé du dépôt (à remplacer avant la vente).
+    // Clé de signature : uniquement dans les secrets GitHub (ORB_KEYSTORE…), jamais dans le dépôt.
+    def ks = System.getenv('ORB_KEYSTORE')
     signingConfigs {
         orb {
-            def ks = System.getenv('ORB_KEYSTORE')
-            storeFile ks ? file(ks) : file('orbnote.jks')
-            storePassword System.getenv('ORB_KEYSTORE_PASSWORD') ?: 'orbnote'
-            keyAlias System.getenv('ORB_KEY_ALIAS') ?: 'orbnote'
-            keyPassword System.getenv('ORB_KEY_PASSWORD') ?: 'orbnote'
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ORB_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ORB_KEY_ALIAS') ?: 'ornotetobe'
+                keyPassword System.getenv('ORB_KEY_PASSWORD') ?: System.getenv('ORB_KEYSTORE_PASSWORD')
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.orb
+            if (ks) signingConfig signingConfigs.orb
         }
     }
 

@@ -1,15 +1,22 @@
-name: Appli Android
+name: Appli Android et site
+
+# Ce dépôt (le code) est privé. À chaque envoi sur main, ce workflow :
+#  1. construit l'APK, signé avec la clé gardée dans les secrets ;
+#  2. publie le site et l'APK dans le dépôt public « ornotetobe » (GitHub Pages),
+#     d'où tout le monde peut installer l'appli avec un simple lien.
+# Secrets nécessaires : ORB_KEYSTORE_B64, ORB_KEYSTORE_PASSWORD, DEPLOY_TOKEN.
 
 on:
   push:
-    branches: [main, prochaine-version]
-    paths: ['android/**', '.github/workflows/android.yml']
+    branches: [main]
   pull_request:
-    paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  PUBLIC_REPO: cluster10100-commits/ornotetobe
 
 jobs:
   build:
@@ -23,20 +30,41 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
+      - name: Préparer la clé de signature
+        env:
+          KS: ${{ secrets.ORB_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/ornotetobe.jks"
+            echo "ORB_KEYSTORE=$RUNNER_TEMP/ornotetobe.jks" >> "$GITHUB_ENV"
+          else
+            echo "Pas de clé dans les secrets : APK non signé (essai seulement)."
+          fi
       - name: Construire l'APK
+        env:
+          ORB_KEYSTORE_PASSWORD: ${{ secrets.ORB_KEYSTORE_PASSWORD }}
         run: gradle -p android assembleRelease --no-daemon -PvCode=${{ github.run_number }}
       - name: Garder l'APK (pour l'essayer avant publication)
         uses: actions/upload-artifact@v4
         with:
           name: Or-Note-To-Be-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
-      - name: Publier l'APK
-        if: github.ref == 'refs/heads/main'
+          path: android/app/build/outputs/apk/release/*.apk
+      - name: Publier le site et l'APK
+        if: github.ref == 'refs/heads/main' && env.ORB_KEYSTORE != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Or-Note-To-Be.apk
-          cp Or-Note-To-Be.apk OrbNote.apk
-          gh release delete android --yes --cleanup-tag || true
-          gh release create android Or-Note-To-Be.apk OrbNote.apk --title "Or Note To Be pour Android" --latest \
-            --notes "Appli Android Or Note To Be (version 1.0.${{ github.run_number }}). Sur le téléphone : touchez Or-Note-To-Be.apk pour la télécharger, puis ouvrez-la pour l'installer."
+          set -e
+          out="$RUNNER_TEMP/public"
+          git clone --depth 1 "https://x-access-token:${DEPLOY_TOKEN}@github.com/${PUBLIC_REPO}.git" "$out"
+          find "$out" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp index.html appli.html sw.js manifest.webmanifest icon.svg icon-192.png icon-512.png .nojekyll "$out/"
+          cp -r lib "$out/"
+          cp android/app/build/outputs/apk/release/app-release.apk "$out/Or-Note-To-Be.apk"
+          echo "1.0.${{ github.run_number }}" > "$out/apk-version.txt"
+          cd "$out"
+          git config user.name "Or Note To Be"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Version 1.0.${{ github.run_number }}" || exit 0
+          git push
