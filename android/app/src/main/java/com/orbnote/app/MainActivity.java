@@ -63,7 +63,7 @@ import java.util.ArrayList;
  * partage, ouverture des PDF reçus.
  */
 public class MainActivity extends Activity {
-    static final String URL = "https://cluster10100-commits.github.io/ornotetobe/";
+    static final String URL = "https://cluster10100-commits.github.io/Ornotetobe/";
     static final String HOST = "cluster10100-commits.github.io";
     static final int REQ_FILE = 1, REQ_FOLDER = 2, REQ_CAMERA = 3, REQ_VOICE = 4;
     String voiceId;

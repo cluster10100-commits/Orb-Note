@@ -2,7 +2,7 @@ name: Appli Android et site
 
 # Ce dépôt (le code) est privé. À chaque envoi sur main, ce workflow :
 #  1. construit l'APK, signé avec la clé gardée dans les secrets ;
-#  2. publie le site et l'APK dans le dépôt public « ornotetobe » (GitHub Pages),
+#  2. publie le site et l'APK dans le dépôt public « Ornotetobe » (GitHub Pages),
 #     d'où tout le monde peut installer l'appli avec un simple lien.
 # Secrets nécessaires : ORB_KEYSTORE_B64, ORB_KEYSTORE_PASSWORD, DEPLOY_TOKEN.
 
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  PUBLIC_REPO: cluster10100-commits/ornotetobe
+  PUBLIC_REPO: cluster10100-commits/Ornotetobe
 
 jobs:
   build:
