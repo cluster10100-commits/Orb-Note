@@ -53,7 +53,7 @@
             android:theme="@style/PostitEdit"
             android:taskAffinity="com.orbnote.app.postit"
             android:excludeFromRecents="true"
-            android:launchMode="singleTask"
+            android:launchMode="standard"
             android:windowSoftInputMode="stateAlwaysVisible|adjustNothing" />
 
         <!-- Post-it jaune sur l'écran d'accueil du téléphone -->

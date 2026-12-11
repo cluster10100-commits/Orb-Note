@@ -175,7 +175,10 @@ public class PostitEditActivity extends Activity {
         sent = true;
         PostitWidget.save(this, wid, "");
         PostitWidget.setParked(this, wid, true);
-        startActivity(PostitWidget.toApp(this, t));
+        Intent go = PostitWidget.toApp(this, t);
+        go.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(go);
+        overridePendingTransition(0, 0);
         finish();
     }
 

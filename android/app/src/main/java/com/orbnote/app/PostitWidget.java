@@ -175,7 +175,13 @@ public class PostitWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.postit_mode, PendingIntent.getBroadcast(ctx, id * 8 + 1, mode, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         // « Envoyer dans l'appli ➜ » et « + » (nouveau post-it sur l'écran)
-        v.setOnClickPendingIntent(R.id.postit_send, act(ctx, id, ACTION_SEND, 2));
+        // l'appli s'ouvre directement (sans fenêtre intermédiaire) et prend le post-it
+        Intent go = new Intent(ctx, MainActivity.class);
+        go.setData(android.net.Uri.parse("orbpostit://send/" + id));
+        go.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        go.putExtra("postitToApp", true);
+        go.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        v.setOnClickPendingIntent(R.id.postit_send, PendingIntent.getActivity(ctx, id * 8 + 2, go, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         v.setOnClickPendingIntent(R.id.postit_add, act(ctx, id, ACTION_PIN, 3));
 
         // partager
@@ -190,6 +196,15 @@ public class PostitWidget extends AppWidgetProvider {
         i.putExtra("postitToApp", true);
         i.putExtra("postitText", text);
         return i;
+    }
+
+    /** Le post-it quitte l'écran : son texte est rendu (pour l'appli), il est vidé et réduit à « + Post-it ». */
+    static String takeForApp(Context ctx, int id) {
+        String t = get(ctx, id);
+        if (toText(t).trim().isEmpty()) return null;
+        save(ctx, id, "");
+        setParked(ctx, id, true);
+        return t;
     }
 
     static Intent shareIntent(String t) {
