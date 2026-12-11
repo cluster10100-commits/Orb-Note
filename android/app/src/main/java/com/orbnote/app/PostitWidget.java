@@ -120,9 +120,19 @@ public class PostitWidget extends AppWidgetProvider {
         Intent mode = new Intent(ctx, PostitWidget.class).setAction(ACTION_MODE);
         v.setOnClickPendingIntent(R.id.postit_mode, PendingIntent.getBroadcast(ctx, 9, mode, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
+        // flèche « Envoyer dans l'appli » : l'appli range le post-it en fiche (classeur « Post-it »)
+        v.setOnClickPendingIntent(R.id.postit_send, PendingIntent.getActivity(ctx, 10, toApp(ctx), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+
         // partager
         v.setOnClickPendingIntent(R.id.postit_share, PendingIntent.getActivity(ctx, 8, shareIntent(t), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
+    }
+
+    static Intent toApp(Context ctx) {
+        Intent i = new Intent(ctx, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra("postitToApp", true);
+        return i;
     }
 
     static Intent shareIntent(String t) {
