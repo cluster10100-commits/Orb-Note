@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -26,6 +27,9 @@ public class PostitEditActivity extends Activity {
     private View card, root;
     private boolean busy;
     private int wid = -1;
+    private android.speech.SpeechRecognizer recog;
+    private ImageView mic;
+    private boolean listening;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -78,6 +82,10 @@ public class PostitEditActivity extends Activity {
             PostitWidget.save(this, wid, ed.getText().toString());
             send(ed.getText().toString());
         });
+        // 🎤 dictée : le texte entre là où est le curseur
+        mic = findViewById(R.id.postit_mic);
+        mic.setOnClickListener(v -> { if (listening) stopListen(); else listen(); });
+        if (PostitWidget.ACTION_MIC.equals(in.getAction())) ed.postDelayed(this::listen, 350);   // 🎤 touché sur le widget
         findViewById(R.id.postit_add).setOnClickListener(v -> {
             PostitWidget.save(this, wid, ed.getText().toString());
             try { PostitWidget.pin(this); } catch (Exception ignored) { }
@@ -134,6 +142,97 @@ public class PostitEditActivity extends Activity {
             InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             if (im != null) im.showSoftInput(ed, InputMethodManager.SHOW_IMPLICIT);
         }, 120);
+    }
+
+    static final int REQ_MIC = 21;
+
+    private void listen() {
+        if (isFinishing()) return;
+        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { tell("Dictée indisponible sur ce téléphone"); return; }
+        try {
+            if (recog != null) recog.destroy();
+            recog = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+            recog.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onResults(Bundle b) {
+                    java.util.ArrayList<String> r = b == null ? null : b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    drawMic(false);
+                    if (r != null && !r.isEmpty()) put(r.get(0));
+                }
+                public void onError(int err) {
+                    drawMic(false);
+                    if (err == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) tell("Autorisez le micro pour Or Note To Be");
+                    else if (err != android.speech.SpeechRecognizer.ERROR_NO_MATCH && err != android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT && err != android.speech.SpeechRecognizer.ERROR_CLIENT) tell("La dictée ne répond pas, réessayez");
+                }
+                public void onReadyForSpeech(Bundle b) { }
+                public void onBeginningOfSpeech() { }
+                public void onRmsChanged(float v) { }
+                public void onBufferReceived(byte[] b) { }
+                public void onEndOfSpeech() { }
+                public void onPartialResults(Bundle b) { }
+                public void onEvent(int t, Bundle b) { }
+            });
+            String lang = PostitWidget.prefs(this).getString("voiceLang", "fr-FR");
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            recog.startListening(i);
+            drawMic(true);
+            tell(lang.startsWith("en") ? "Speak…" : "Parlez…");
+        } catch (Exception e) { drawMic(false); tell("Dictée indisponible"); }
+    }
+
+    private void stopListen() { try { if (recog != null) recog.stopListening(); } catch (Exception ignored) { } }
+
+    private void drawMic(boolean on) {
+        listening = on;
+        if (mic == null) return;
+        mic.setImageResource(on ? R.drawable.ic_mic_on : R.drawable.ic_mic);
+        mic.setAlpha(on ? 1f : 0.75f);
+    }
+
+    private void tell(String m) { android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_SHORT).show(); }
+
+    /** met le texte dicté au curseur, avec une espace devant si besoin et une majuscule en début de phrase */
+    private void put(String x) {
+        x = x == null ? "" : x.trim();
+        if (x.isEmpty() || ed == null) return;
+        Editable s = ed.getText();
+        int a = Math.max(0, Math.min(ed.getSelectionStart(), ed.getSelectionEnd())), b = Math.max(0, Math.max(ed.getSelectionStart(), ed.getSelectionEnd()));
+        String all = s.toString();
+        int ls = all.lastIndexOf('\n', a - 1) + 1, le = all.indexOf('\n', a);
+        if (le < 0) le = all.length();
+        String line = all.substring(ls, le);
+        // liste de courses : chaque dictée en fin de ligne devient une nouvelle case
+        if (a == b && a == le && PostitWidget.isList(all) && PostitWidget.isItem(line) && !PostitWidget.strip(line).trim().isEmpty()) {
+            x = Character.toUpperCase(x.charAt(0)) + x.substring(1);
+            String add = "\n" + PostitWidget.BOX + " " + x;
+            busy = true;
+            s.insert(a, add);
+            busy = false;
+            ed.setSelection(Math.min(a + add.length(), ed.length()));
+            PostitWidget.save(this, wid, ed.getText().toString());
+            return;
+        }
+        String pre = s.subSequence(0, a).toString();
+        String sp = !pre.isEmpty() && !Character.isWhitespace(pre.charAt(pre.length() - 1)) ? " " : "";
+        if (pre.trim().isEmpty() || pre.matches("(?s).*[.!?\\n]\\s*")) x = Character.toUpperCase(x.charAt(0)) + x.substring(1);
+        String sa = b < s.length() && !Character.isWhitespace(s.charAt(b)) ? " " : "";
+        s.replace(a, b, sp + x + sa);
+        ed.setSelection(Math.min(a + sp.length() + x.length(), ed.length()));
+        PostitWidget.save(this, wid, ed.getText().toString());
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req != REQ_MIC) return;
+        if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) listen();
+        else tell("Autorisez le micro pour Or Note To Be");
     }
 
     private void drawMode() {
@@ -204,5 +303,9 @@ public class PostitEditActivity extends Activity {
     protected void onStop() { super.onStop(); if (!isChangingConfigurations()) finish(); }
 
     @Override
-    protected void onDestroy() { super.onDestroy(); if (ed != null) PostitWidget.setEditing(this, wid, false); }
+    protected void onDestroy() {
+        super.onDestroy();
+        if (recog != null) { try { recog.destroy(); } catch (Exception ignored) { } recog = null; }
+        if (ed != null) PostitWidget.setEditing(this, wid, false);
+    }
 }
