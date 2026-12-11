@@ -184,6 +184,8 @@ public class MainActivity extends Activity {
 
     /** Post-it envoyé dans l'appli (flèche du widget) : la page le range en fiche */
     String pendingPostit;
+    /** Post-it à épingler dès que la permission des notifications est donnée */
+    String[] pendingNotif;
 
     void deliverIncoming() {
         if (pageReady && pendingPostit != null) {
@@ -621,6 +623,11 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == 12 && pendingNotif != null) {
+            String[] p = pendingNotif; pendingNotif = null;
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) PostitNotif.show(this, p[0], p[1]);
+            else web.evaluateJavascript("window.orbNotifRefused&&window.orbNotifRefused(" + JSONObject.quote(p[0]) + ")", null);
+        }
         if (req == 11 && pendingVoice != null) {
             String[] p = pendingVoice; pendingVoice = null;
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) voiceStart(p[0], p[1], p[2], "1".equals(p[3]));
@@ -738,6 +745,30 @@ public class MainActivity extends Activity {
         /** Post-it : texte actuel (il a pu être écrit directement sur l'écran d'accueil) */
         @JavascriptInterface
         public String getPostit() { return PostitWidget.get(MainActivity.this); }
+
+        /** Post-it épinglé dans la barre de notification (affiche ou met à jour). Renvoie false si la permission est demandée. */
+        @JavascriptInterface
+        public boolean notifPin(String id, String text) {
+            if (id == null || !id.matches("[A-Za-z0-9_-]{1,64}")) return false;
+            if (!PostitNotif.allowed(MainActivity.this)) {
+                if (Build.VERSION.SDK_INT >= 33) {
+                    pendingNotif = new String[]{id, text};
+                    runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 12));
+                    return false;
+                }
+                runOnUiThread(() -> { try { startActivity(new Intent("android.settings.APP_NOTIFICATION_SETTINGS").putExtra("android.provider.extra.APP_PACKAGE", getPackageName())); } catch (Exception ignored) { } });
+                return false;
+            }
+            PostitNotif.show(MainActivity.this, id, text);
+            return true;
+        }
+
+        @JavascriptInterface
+        public void notifUnpin(String id) { PostitNotif.hide(MainActivity.this, id); }
+
+        /** Post-it retirés de la barre d'un geste depuis la dernière fois (JSON) */
+        @JavascriptInterface
+        public String notifGone() { return PostitNotif.takeGone(MainActivity.this); }
 
         /** Post-it : demande au téléphone de le poser sur l'écran d'accueil */
         @JavascriptInterface
