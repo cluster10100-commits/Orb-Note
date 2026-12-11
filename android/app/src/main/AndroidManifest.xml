@@ -46,6 +46,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Écrire directement sur le post-it de l'écran d'accueil (sans ouvrir l'appli) -->
+        <activity
+            android:name=".PostitEditActivity"
+            android:exported="false"
+            android:theme="@style/PostitEdit"
+            android:taskAffinity="com.orbnote.app.postit"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateAlwaysVisible|adjustNothing" />
+
         <!-- Post-it jaune sur l'écran d'accueil du téléphone -->
         <receiver
             android:name=".PostitWidget"
