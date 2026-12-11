@@ -43,6 +43,7 @@ public class PostitEditActivity extends Activity {
         // « Envoyer dans l'appli ➜ » depuis le post-it de l'écran
         if (PostitWidget.ACTION_SEND.equals(in.getAction())) { send(PostitWidget.get(this, wid)); return; }
         PostitWidget.setParked(this, wid, false);
+        PostitWidget.setEditing(this, wid, true);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setContentView(R.layout.postit_edit);
         root = findViewById(R.id.edit_root);
@@ -192,6 +193,7 @@ public class PostitEditActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (ed == null) return;
+        if (isFinishing()) PostitWidget.setEditing(this, wid, false);
         String s = ed.getText().toString();
         if (sent) return;
         PostitWidget.save(this, wid, s.trim().equals(String.valueOf(PostitWidget.BOX)) ? "" : s);
@@ -200,4 +202,7 @@ public class PostitEditActivity extends Activity {
 
     @Override
     protected void onStop() { super.onStop(); if (!isChangingConfigurations()) finish(); }
+
+    @Override
+    protected void onDestroy() { super.onDestroy(); if (ed != null) PostitWidget.setEditing(this, wid, false); }
 }
