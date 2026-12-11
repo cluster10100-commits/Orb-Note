@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="postit_label">Post-it</string>
+    <string name="postit_desc">Le post-it d\'Or Note To Be sur l\'écran d\'accueil</string>
+</resources>

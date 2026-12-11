@@ -715,6 +715,16 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return ""; }
         }
 
+        /** Post-it : texte affiché par le widget de l'écran d'accueil */
+        @JavascriptInterface
+        public void setPostit(String text) { PostitWidget.save(MainActivity.this, text); }
+
+        /** Post-it : demande au téléphone de le poser sur l'écran d'accueil */
+        @JavascriptInterface
+        public boolean pinPostit() {
+            try { return PostitWidget.pin(MainActivity.this); } catch (Exception e) { return false; }
+        }
+
         @JavascriptInterface
         public String appVersion() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
