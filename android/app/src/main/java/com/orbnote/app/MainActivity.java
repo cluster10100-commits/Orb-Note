@@ -1151,7 +1151,7 @@ public class MainActivity extends Activity {
 
         /** Langue de la dictée : "fr-FR" ou "en-US". */
         @JavascriptInterface
-        public void setVoiceLang(String l) { if (l != null && l.matches("[a-z]{2}-[A-Z]{2}")) voiceLang = l; }
+        public void setVoiceLang(String l) { if (l != null && l.matches("[a-z]{2}-[A-Z]{2}")) { voiceLang = l; PostitWidget.prefs(MainActivity.this).edit().putString("voiceLang", l).apply(); } }
         @JavascriptInterface
         public void setAppLang(String l) { appEn = "en".equals(l); }
         /** Couleur de la barre d'état et de la barre de navigation selon le thème de l'appli */

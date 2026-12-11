@@ -29,7 +29,7 @@ public class PostitWidget extends AppWidgetProvider {
     static final String ACTION_MODE = "com.orbnote.app.POSTIT_MODE";
     static final char BOX = '☐', DONE = '☑';
 
-    static final String ACTION_PIN = "pin", ACTION_SEND = "send", ACTION_EDIT = "edit";
+    static final String ACTION_PIN = "pin", ACTION_SEND = "send", ACTION_EDIT = "edit", ACTION_MIC = "mic";
     static final String ACTION_PINNED = "com.orbnote.app.POSTIT_PINNED";
 
     /** Le texte d'un post-it de l'appli « mis sur l'écran » va au widget qui vient d'être posé. */
@@ -227,6 +227,7 @@ public class PostitWidget extends AppWidgetProvider {
         // envoi : une copie part dans l'appli, le post-it de l'écran se réduit à une ligne « envoyé »
         v.setOnClickPendingIntent(R.id.postit_send, act(ctx, id, ACTION_SEND, 2));
         v.setOnClickPendingIntent(R.id.postit_add, act(ctx, id, ACTION_PIN, 3));
+        v.setOnClickPendingIntent(R.id.postit_mic, act(ctx, id, ACTION_MIC, 5));
 
         // partager
         v.setOnClickPendingIntent(R.id.postit_share, PendingIntent.getActivity(ctx, id * 8 + 4, shareIntent(t), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
