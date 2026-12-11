@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.orbResume&&window.orbResume()", null);
         // redessine le post-it de l'écran d'accueil (utile juste après une mise à jour de l'appli)
-        try { PostitWidget.save(this, PostitWidget.get(this)); } catch (Exception ignored) { }
+        try { PostitWidget.refreshAll(this); } catch (Exception ignored) { }
     }
 
     @Override
@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
         if (i == null) return;
         String nid = i.getStringExtra("openNote");
         if (nid != null && nid.matches("[A-Za-z0-9_-]{1,64}")) pendingNote = nid;
-        if (i.getBooleanExtra("postitToApp", false)) { pendingPostit = true; i.removeExtra("postitToApp"); }
+        if (i.getBooleanExtra("postitToApp", false)) { pendingPostit = i.getStringExtra("postitText"); if (pendingPostit == null) pendingPostit = ""; i.removeExtra("postitToApp"); }
         String a = i.getAction();
         if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) incoming = i.getData();
         else if (Intent.ACTION_SEND.equals(a)) {
@@ -177,12 +177,12 @@ public class MainActivity extends Activity {
     }
 
     /** Post-it envoyé dans l'appli (flèche du widget) : la page le range en fiche */
-    boolean pendingPostit;
+    String pendingPostit;
 
     void deliverIncoming() {
-        if (pageReady && pendingPostit) {
-            pendingPostit = false;
-            web.evaluateJavascript("setTimeout(function(){window.orbPostitToApp&&window.orbPostitToApp()},500)", null);
+        if (pageReady && pendingPostit != null) {
+            final String t = pendingPostit; pendingPostit = null;
+            web.evaluateJavascript("setTimeout(function(){window.orbPostitToApp&&window.orbPostitToApp(" + JSONObject.quote(t) + ")},500)", null);
         }
         if (pageReady && pendingNote != null) {
             final String n = pendingNote; pendingNote = null;
