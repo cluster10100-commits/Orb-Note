@@ -59,6 +59,12 @@ public class PostitEditActivity extends Activity {
             startActivity(PostitWidget.shareIntent(ed.getText().toString()));
         });
 
+        findViewById(R.id.postit_send).setOnClickListener(v -> {
+            PostitWidget.save(this, ed.getText().toString());
+            startActivity(PostitWidget.toApp(this));
+            finish();
+        });
+
         // cocher / décocher en touchant la case au début d'une ligne
         ed.setOnTouchListener((v, e) -> {
             if (e.getAction() != MotionEvent.ACTION_UP) return false;

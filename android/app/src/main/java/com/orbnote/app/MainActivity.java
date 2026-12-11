@@ -167,6 +167,7 @@ public class MainActivity extends Activity {
         if (i == null) return;
         String nid = i.getStringExtra("openNote");
         if (nid != null && nid.matches("[A-Za-z0-9_-]{1,64}")) pendingNote = nid;
+        if (i.getBooleanExtra("postitToApp", false)) { pendingPostit = true; i.removeExtra("postitToApp"); }
         String a = i.getAction();
         if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) incoming = i.getData();
         else if (Intent.ACTION_SEND.equals(a)) {
@@ -175,7 +176,14 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Post-it envoyé dans l'appli (flèche du widget) : la page le range en fiche */
+    boolean pendingPostit;
+
     void deliverIncoming() {
+        if (pageReady && pendingPostit) {
+            pendingPostit = false;
+            web.evaluateJavascript("setTimeout(function(){window.orbPostitToApp&&window.orbPostitToApp()},500)", null);
+        }
         if (pageReady && pendingNote != null) {
             final String n = pendingNote; pendingNote = null;
             web.evaluateJavascript("setTimeout(function(){window.orbOpenNote&&window.orbOpenNote(" + JSONObject.quote(n) + ")},400)", null);
