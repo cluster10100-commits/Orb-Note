@@ -781,6 +781,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String notifGone() { return PostitNotif.takeGone(MainActivity.this); }
 
+        /** Post-it de l'appli : posé sur l'écran d'accueil avec son texte (il quitte l'appli) */
+        @JavascriptInterface
+        public boolean pinPostitText(String text) {
+            try { return PostitWidget.pinWithText(MainActivity.this, text); } catch (Exception e) { return false; }
+        }
+
         /** Post-it : demande au téléphone de le poser sur l'écran d'accueil */
         @JavascriptInterface
         public boolean pinPostit() {

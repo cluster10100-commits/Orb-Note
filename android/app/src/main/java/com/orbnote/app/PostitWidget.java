@@ -30,9 +30,36 @@ public class PostitWidget extends AppWidgetProvider {
     static final char BOX = '☐', DONE = '☑';
 
     static final String ACTION_PIN = "pin", ACTION_SEND = "send", ACTION_EDIT = "edit";
+    static final String ACTION_PINNED = "com.orbnote.app.POSTIT_PINNED";
+
+    /** Le texte d'un post-it de l'appli « mis sur l'écran » va au widget qui vient d'être posé. */
+    static void takePending(Context ctx, int id) {
+        SharedPreferences p = prefs(ctx);
+        String t = p.getString("pendingPin", null);
+        if (t == null) return;
+        p.edit().remove("pendingPin").remove("pendingAt").putBoolean("parked_" + id, false).apply();
+        save(ctx, id, t);
+    }
+
+    /** Pose sur l'écran d'accueil un post-it avec ce texte (il quitte l'appli). */
+    static boolean pinWithText(Context ctx, String text) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return false;
+        AppWidgetManager mgr = ctx.getSystemService(AppWidgetManager.class);
+        if (mgr == null || !mgr.isRequestPinAppWidgetSupported()) return false;
+        prefs(ctx).edit().putString("pendingPin", text == null ? "" : text).putLong("pendingAt", System.currentTimeMillis()).apply();
+        Intent cb = new Intent(ctx, PostitWidget.class).setAction(ACTION_PINNED);
+        int fl = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+        return mgr.requestPinAppWidget(new ComponentName(ctx, PostitWidget.class), null, PendingIntent.getBroadcast(ctx, 7, cb, fl));
+    }
 
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
+        // post-it de l'appli posé sur l'écran : si le téléphone n'a pas rappelé l'appli, le texte va au nouveau widget vide
+        SharedPreferences p = prefs(ctx);
+        String pend = p.getString("pendingPin", null);
+        if (pend != null && System.currentTimeMillis() - p.getLong("pendingAt", 0) < 120000) {
+            for (int id : ids) if (get(ctx, id).trim().isEmpty() && !parked(ctx, id)) { takePending(ctx, id); break; }
+        }
         for (int id : ids) mgr.updateAppWidget(id, views(ctx, id));
     }
 
@@ -49,6 +76,11 @@ public class PostitWidget extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
+        if (ACTION_PINNED.equals(intent.getAction())) {
+            int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
+            if (id >= 0) takePending(ctx, id);
+            return;
+        }
         if (ACTION_MODE.equals(intent.getAction())) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
             String t = get(ctx, id);
