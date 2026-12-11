@@ -137,6 +137,8 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.orbResume&&window.orbResume()", null);
+        // redessine le post-it de l'écran d'accueil (utile juste après une mise à jour de l'appli)
+        try { PostitWidget.save(this, PostitWidget.get(this)); } catch (Exception ignored) { }
     }
 
     @Override
