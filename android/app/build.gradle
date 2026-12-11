@@ -41,4 +41,6 @@ android {
 dependencies {
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.documentfile:documentfile:1.0.1'
+    // lecture du texte des photos et des scans : modèle fourni par les services Google du téléphone (l'appli reste légère)
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
 }

@@ -37,6 +37,7 @@
         android:allowBackup="true"
         android:usesCleartextTraffic="false"
         android:requestLegacyExternalStorage="true">
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
 
         <activity
             android:name=".MainActivity"
