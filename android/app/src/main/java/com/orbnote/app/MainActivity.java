@@ -167,7 +167,13 @@ public class MainActivity extends Activity {
         if (i == null) return;
         String nid = i.getStringExtra("openNote");
         if (nid != null && nid.matches("[A-Za-z0-9_-]{1,64}")) pendingNote = nid;
-        if (i.getBooleanExtra("postitToApp", false)) { pendingPostit = i.getStringExtra("postitText"); if (pendingPostit == null) pendingPostit = ""; i.removeExtra("postitToApp"); }
+        if (i.getBooleanExtra("postitToApp", false)) {
+            int wid = i.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
+            String t = i.getStringExtra("postitText");
+            if (t == null && wid >= 0) t = PostitWidget.takeForApp(this, wid);
+            pendingPostit = t == null ? "" : t;
+            i.removeExtra("postitToApp");
+        }
         String a = i.getAction();
         if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) incoming = i.getData();
         else if (Intent.ACTION_SEND.equals(a)) {
