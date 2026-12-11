@@ -186,6 +186,7 @@ public class MainActivity extends Activity {
     String pendingPostit;
     /** Post-it à épingler dès que la permission des notifications est donnée */
     String[] pendingNotif;
+    boolean askedNotif;
 
     void deliverIncoming() {
         if (pageReady && pendingPostit != null) {
@@ -765,6 +766,16 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void notifUnpin(String id) { PostitNotif.hide(MainActivity.this, id); }
+
+        /** Rappels à venir (JSON [{id,at,t}]) : programmés dans le téléphone, ils sonnent même appli fermée */
+        @JavascriptInterface
+        public void alarmSync(String json) {
+            RappelAlarm.sync(MainActivity.this, json);
+            if (json != null && json.length() > 2 && !PostitNotif.allowed(MainActivity.this) && Build.VERSION.SDK_INT >= 33 && !askedNotif) {
+                askedNotif = true;
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 13));
+            }
+        }
 
         /** Post-it retirés de la barre d'un geste depuis la dernière fois (JSON) */
         @JavascriptInterface
