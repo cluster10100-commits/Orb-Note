@@ -25,10 +25,24 @@ public class PostitEditActivity extends Activity {
     private TextView mode;
     private View card, root;
     private boolean busy;
+    private int wid = -1;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Intent in = getIntent();
+        wid = in.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
+        // « + » : poser un nouveau post-it sur l'écran (il faut une fenêtre au premier plan pour le demander)
+        if (PostitWidget.ACTION_PIN.equals(in.getAction())) {
+            boolean ok = false;
+            try { ok = PostitWidget.pin(this); } catch (Exception ignored) { }
+            if (!ok) android.widget.Toast.makeText(this, "Appui long sur l'écran › Widgets › Or Note To Be › Post-it", android.widget.Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        // « Envoyer dans l'appli ➜ » depuis le post-it de l'écran
+        if (PostitWidget.ACTION_SEND.equals(in.getAction())) { send(PostitWidget.get(this, wid)); return; }
+        PostitWidget.setParked(this, wid, false);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setContentView(R.layout.postit_edit);
         root = findViewById(R.id.edit_root);
@@ -36,7 +50,7 @@ public class PostitEditActivity extends Activity {
         ed = findViewById(R.id.postit_edit);
         mode = findViewById(R.id.postit_mode);
 
-        ed.setText(PostitWidget.get(this));
+        ed.setText(PostitWidget.get(this, wid));
         ed.setSelection(ed.length());
         drawMode();
 
@@ -52,17 +66,17 @@ public class PostitEditActivity extends Activity {
             ed.setSelection(ed.length());
             busy = false;
             drawMode();
-            PostitWidget.save(this, ed.getText().toString());
+            PostitWidget.save(this, wid, ed.getText().toString());
         });
         findViewById(R.id.postit_share).setOnClickListener(v -> {
-            PostitWidget.save(this, ed.getText().toString());
+            PostitWidget.save(this, wid, ed.getText().toString());
             startActivity(PostitWidget.shareIntent(ed.getText().toString()));
         });
 
-        findViewById(R.id.postit_send).setOnClickListener(v -> {
-            PostitWidget.save(this, ed.getText().toString());
-            startActivity(PostitWidget.toApp(this));
-            finish();
+        findViewById(R.id.postit_send).setOnClickListener(v -> send(ed.getText().toString()));
+        findViewById(R.id.postit_add).setOnClickListener(v -> {
+            PostitWidget.save(this, wid, ed.getText().toString());
+            try { PostitWidget.pin(this); } catch (Exception ignored) { }
         });
 
         // cocher / décocher en touchant la case au début d'une ligne
@@ -80,7 +94,7 @@ public class PostitEditActivity extends Activity {
                 ed.getText().replace(ls, ls + 1, String.valueOf(c));
                 ed.setSelection(Math.min(sel, ed.length()));
                 busy = false;
-                PostitWidget.save(this, ed.getText().toString());
+                PostitWidget.save(this, wid, ed.getText().toString());
                 return true;
             }
             return false;
@@ -107,7 +121,7 @@ public class PostitEditActivity extends Activity {
                     }
                     at = -1;
                 }
-                getSharedPreferences(PostitWidget.PREFS, MODE_PRIVATE).edit().putString(PostitWidget.KEY, s.toString()).apply();
+                PostitWidget.prefs(PostitEditActivity.this).edit().putString(PostitWidget.key(PostitEditActivity.this, wid), s.toString()).apply();
             }
         });
 
@@ -148,14 +162,33 @@ public class PostitEditActivity extends Activity {
 
     private void close() { finish(); }
 
+    private boolean sent;
+
+    /** Envoie le post-it dans l'appli : il quitte l'écran (il ne reste qu'un petit « + Post-it ») et devient un post-it rangé dans l'appli. */
+    private void send(String text) {
+        String t = text == null ? "" : text;
+        if (PostitWidget.toText(t).trim().isEmpty()) {
+            android.widget.Toast.makeText(this, "Le post-it est vide", android.widget.Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+        sent = true;
+        PostitWidget.save(this, wid, "");
+        PostitWidget.setParked(this, wid, true);
+        startActivity(PostitWidget.toApp(this, t));
+        finish();
+    }
+
     @Override
-    protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); place(); }
+    protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); if (card != null) place(); }
 
     @Override
     protected void onPause() {
         super.onPause();
+        if (ed == null) return;
         String s = ed.getText().toString();
-        PostitWidget.save(this, s.trim().equals(String.valueOf(PostitWidget.BOX)) ? "" : s);
+        if (sent) return;
+        PostitWidget.save(this, wid, s.trim().equals(String.valueOf(PostitWidget.BOX)) ? "" : s);
         if (isFinishing()) overridePendingTransition(0, 0);
     }
 

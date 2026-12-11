@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -28,24 +29,64 @@ public class PostitWidget extends AppWidgetProvider {
     static final String ACTION_MODE = "com.orbnote.app.POSTIT_MODE";
     static final char BOX = '☐', DONE = '☑';
 
+    static final String ACTION_PIN = "pin", ACTION_SEND = "send", ACTION_EDIT = "edit";
+
     @Override
     public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-        for (int id : ids) mgr.updateAppWidget(id, views(ctx));
+        for (int id : ids) mgr.updateAppWidget(id, views(ctx, id));
+    }
+
+    @Override
+    public void onDeleted(Context ctx, int[] ids) {
+        SharedPreferences.Editor e = prefs(ctx).edit();
+        for (int id : ids) {
+            if (id == prefs(ctx).getInt("main", -1)) e.remove("main");
+            else e.remove(KEY + "_" + id);
+            e.remove("parked_" + id);
+        }
+        e.apply();
     }
 
     @Override
     public void onReceive(Context ctx, Intent intent) {
         if (ACTION_MODE.equals(intent.getAction())) {
-            String t = get(ctx);
-            save(ctx, isList(t) ? toText(t) : toList(t));
+            int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1);
+            String t = get(ctx, id);
+            save(ctx, id, isList(t) ? toText(t) : toList(t));
             return;
         }
         super.onReceive(ctx, intent);
     }
 
-    static String get(Context ctx) {
-        String t = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "");
+    static SharedPreferences prefs(Context ctx) { return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
+
+    /** Le premier post-it posé est « le » post-it de l'appli (même texte que dans l'appli) ; les suivants ont chacun le leur. */
+    static boolean isMain(Context ctx, int id) {
+        if (id < 0) return true;
+        SharedPreferences p = prefs(ctx);
+        int m = p.getInt("main", -1);
+        if (m == id) return true;
+        if (m != -1) {
+            int[] ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(new ComponentName(ctx, PostitWidget.class));
+            boolean alive = false;
+            if (ids != null) for (int x : ids) if (x == m) alive = true;
+            if (alive) return false;
+        }
+        p.edit().putInt("main", id).apply();
+        return true;
+    }
+    static String key(Context ctx, int id) { return isMain(ctx, id) ? KEY : KEY + "_" + id; }
+
+    static String get(Context ctx) { return get(ctx, -1); }
+    static String get(Context ctx, int id) {
+        String t = prefs(ctx).getString(key(ctx, id), "");
         return t == null ? "" : t;
+    }
+    static boolean parked(Context ctx, int id) { return id >= 0 && prefs(ctx).getBoolean("parked_" + id, false); }
+    static void setParked(Context ctx, int id, boolean on) {
+        if (id < 0) return;
+        prefs(ctx).edit().putBoolean("parked_" + id, on).apply();
+        AppWidgetManager.getInstance(ctx).updateAppWidget(id, views(ctx, id));
     }
 
     /* ---------- liste de courses ---------- */
@@ -99,8 +140,21 @@ public class PostitWidget extends AppWidgetProvider {
         return b;
     }
 
-    static RemoteViews views(Context ctx) {
-        String t = get(ctx);
+    static PendingIntent act(Context ctx, int id, String action, int k) {
+        Intent i = new Intent(ctx, PostitEditActivity.class).setAction(action);
+        i.setData(android.net.Uri.parse("orbpostit://" + action + "/" + id));
+        i.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        return PendingIntent.getActivity(ctx, id * 8 + k, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    static RemoteViews views(Context ctx, int id) {
+        if (parked(ctx, id)) {
+            RemoteViews p = new RemoteViews(ctx.getPackageName(), R.layout.postit_parked);
+            p.setOnClickPendingIntent(R.id.postit_unpark, act(ctx, id, ACTION_EDIT, 0));
+            return p;
+        }
+        String t = get(ctx, id);
         boolean list = isList(t);
         RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.postit_widget);
         v.setTextViewText(R.id.postit_text, t.trim().isEmpty() ? "Touchez pour écrire…" : display(t));
@@ -109,29 +163,32 @@ public class PostitWidget extends AppWidgetProvider {
         v.setTextColor(R.id.postit_mode, list ? Color.parseColor("#FFF6C2") : Color.parseColor("#3A3000"));
 
         // toucher le post-it = écrire directement dessus
-        Intent edit = new Intent(ctx, PostitEditActivity.class);
-        edit.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        PendingIntent pe = PendingIntent.getActivity(ctx, 7, edit, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pe = act(ctx, id, ACTION_EDIT, 0);
         v.setOnClickPendingIntent(R.id.postit_text, pe);
         v.setOnClickPendingIntent(R.id.postit_title, pe);
         v.setOnClickPendingIntent(R.id.postit_root, pe);
 
         // « Courses » : bascule liste à cocher / texte, sans rien ouvrir
         Intent mode = new Intent(ctx, PostitWidget.class).setAction(ACTION_MODE);
-        v.setOnClickPendingIntent(R.id.postit_mode, PendingIntent.getBroadcast(ctx, 9, mode, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        mode.setData(android.net.Uri.parse("orbpostit://mode/" + id));
+        mode.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        v.setOnClickPendingIntent(R.id.postit_mode, PendingIntent.getBroadcast(ctx, id * 8 + 1, mode, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
-        // flèche « Envoyer dans l'appli » : l'appli range le post-it en fiche (classeur « Post-it »)
-        v.setOnClickPendingIntent(R.id.postit_send, PendingIntent.getActivity(ctx, 10, toApp(ctx), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        // « Envoyer dans l'appli ➜ » et « + » (nouveau post-it sur l'écran)
+        v.setOnClickPendingIntent(R.id.postit_send, act(ctx, id, ACTION_SEND, 2));
+        v.setOnClickPendingIntent(R.id.postit_add, act(ctx, id, ACTION_PIN, 3));
 
         // partager
-        v.setOnClickPendingIntent(R.id.postit_share, PendingIntent.getActivity(ctx, 8, shareIntent(t), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        v.setOnClickPendingIntent(R.id.postit_share, PendingIntent.getActivity(ctx, id * 8 + 4, shareIntent(t), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return v;
     }
 
-    static Intent toApp(Context ctx) {
+    /** Ouvre l'appli qui range ce texte en post-it (à l'accueil, parmi les classeurs). */
+    static Intent toApp(Context ctx, String text) {
         Intent i = new Intent(ctx, MainActivity.class);
         i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         i.putExtra("postitToApp", true);
+        i.putExtra("postitText", text);
         return i;
     }
 
@@ -144,15 +201,27 @@ public class PostitWidget extends AppWidgetProvider {
         return c;
     }
 
-    /** Enregistre le texte et met à jour tous les post-it posés sur l'écran d'accueil. */
+    /** Post-it de l'appli (le principal) : enregistre et met à jour l'écran. */
     static void save(Context ctx, String text) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text == null ? "" : text).apply();
+        prefs(ctx).edit().putString(KEY, text == null ? "" : text).apply();
+        int m = prefs(ctx).getInt("main", -1);
+        if (m >= 0) {
+            if (text != null && !text.trim().isEmpty()) prefs(ctx).edit().putBoolean("parked_" + m, false).apply();
+            AppWidgetManager.getInstance(ctx).updateAppWidget(m, views(ctx, m));
+        } else refreshAll(ctx);
+    }
+
+    /** Un post-it de l'écran : enregistre son texte et le redessine. */
+    static void save(Context ctx, int id, String text) {
+        if (id < 0) { save(ctx, text); return; }
+        prefs(ctx).edit().putString(key(ctx, id), text == null ? "" : text).apply();
+        AppWidgetManager.getInstance(ctx).updateAppWidget(id, views(ctx, id));
+    }
+
+    static void refreshAll(Context ctx) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, PostitWidget.class));
-        if (ids != null && ids.length > 0) {
-            RemoteViews v = views(ctx);
-            for (int id : ids) mgr.updateAppWidget(id, v);
-        }
+        if (ids != null) for (int id : ids) mgr.updateAppWidget(id, views(ctx, id));
     }
 
     /** Demande au lanceur de poser un post-it (Android 8+, si le lanceur le permet). */

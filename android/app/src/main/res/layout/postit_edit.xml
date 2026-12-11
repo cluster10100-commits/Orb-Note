@@ -13,9 +13,9 @@
         android:layout_height="match_parent"
         android:background="@drawable/postit_bg"
         android:orientation="vertical"
-        android:paddingStart="14dp"
+        android:paddingStart="16dp"
         android:paddingEnd="8dp"
-        android:paddingTop="8dp"
+        android:paddingTop="6dp"
         android:paddingBottom="6dp">
         <LinearLayout
             android:layout_width="match_parent"
@@ -27,8 +27,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Post-it"
-                android:textColor="#3A3000"
-                android:textSize="15sp"
+                android:textColor="#8A7520"
+                android:textSize="12sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/postit_mode"
@@ -42,17 +42,18 @@
                 android:paddingBottom="3dp"
                 android:text="☐ Courses"
                 android:textColor="#3A3000"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
             <View
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
             <ImageView
                 android:id="@+id/postit_share"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
                 android:contentDescription="Partager"
-                android:padding="7dp"
+                android:padding="6dp"
+                android:alpha="0.7"
                 android:src="@drawable/ic_share" />
         </LinearLayout>
         <EditText
@@ -60,7 +61,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:background="@null"
             android:gravity="top|start"
             android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
@@ -70,20 +71,38 @@
             android:textColor="#3A3000"
             android:textCursorDrawable="@null"
             android:textSize="15sp" />
-        <TextView
-            android:id="@+id/postit_send"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
             android:layout_marginTop="2dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="4dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="2dp"
-            android:text="Envoyer dans l'appli ➜"
-            android:textColor="#6B5600"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/postit_add"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:contentDescription="Nouveau post-it"
+                android:gravity="center"
+                android:text="+"
+                android:textColor="#8A7520"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+            <ImageView
+                android:id="@+id/postit_send"
+                android:layout_width="44dp"
+                android:layout_height="28dp"
+                android:alpha="0.9"
+                android:contentDescription="Envoyer dans l'appli"
+                android:paddingStart="6dp"
+                android:paddingEnd="2dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:src="@drawable/ic_send_app" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>
 </FrameLayout>
