@@ -43,4 +43,6 @@ dependencies {
     implementation 'androidx.documentfile:documentfile:1.0.1'
     // lecture du texte des photos et des scans : modèle fourni par les services Google du téléphone (l'appli reste légère)
     implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+    // aligne les versions de Kotlin tirées par les bibliothèques (sinon classes en double)
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
 }
