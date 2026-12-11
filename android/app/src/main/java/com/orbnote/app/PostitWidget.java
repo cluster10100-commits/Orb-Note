@@ -150,8 +150,14 @@ public class PostitWidget extends AppWidgetProvider {
 
     static RemoteViews views(Context ctx, int id) {
         if (parked(ctx, id)) {
+            // envoyé dans l'appli : réduit à une ligne « ✓ [icône de l'appli] début du texte » ; le toucher le rouvre en entier
             RemoteViews p = new RemoteViews(ctx.getPackageName(), R.layout.postit_parked);
-            p.setOnClickPendingIntent(R.id.postit_unpark, act(ctx, id, ACTION_EDIT, 0));
+            String l = toText(get(ctx, id)).trim();
+            int nl = l.indexOf('\n');
+            p.setTextViewText(R.id.postit_sent_text, nl > 0 ? l.substring(0, nl) : l);
+            PendingIntent pe = act(ctx, id, ACTION_EDIT, 0);
+            p.setOnClickPendingIntent(R.id.postit_unpark, pe);
+            p.setOnClickPendingIntent(R.id.postit_sent, pe);
             return p;
         }
         String t = get(ctx, id);
@@ -175,13 +181,8 @@ public class PostitWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.postit_mode, PendingIntent.getBroadcast(ctx, id * 8 + 1, mode, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
 
         // « Envoyer dans l'appli ➜ » et « + » (nouveau post-it sur l'écran)
-        // l'appli s'ouvre directement (sans fenêtre intermédiaire) et prend le post-it
-        Intent go = new Intent(ctx, MainActivity.class);
-        go.setData(android.net.Uri.parse("orbpostit://send/" + id));
-        go.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        go.putExtra("postitToApp", true);
-        go.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-        v.setOnClickPendingIntent(R.id.postit_send, PendingIntent.getActivity(ctx, id * 8 + 2, go, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        // envoi : une copie part dans l'appli, le post-it de l'écran se réduit à une ligne « envoyé »
+        v.setOnClickPendingIntent(R.id.postit_send, act(ctx, id, ACTION_SEND, 2));
         v.setOnClickPendingIntent(R.id.postit_add, act(ctx, id, ACTION_PIN, 3));
 
         // partager
@@ -198,11 +199,10 @@ public class PostitWidget extends AppWidgetProvider {
         return i;
     }
 
-    /** Le post-it quitte l'écran : son texte est rendu (pour l'appli), il est vidé et réduit à « + Post-it ». */
+    /** Envoi dans l'appli : le texte est copié (pour l'appli) et le post-it de l'écran se réduit à une ligne « ✓ envoyé ». */
     static String takeForApp(Context ctx, int id) {
         String t = get(ctx, id);
         if (toText(t).trim().isEmpty()) return null;
-        save(ctx, id, "");
         setParked(ctx, id, true);
         return t;
     }
@@ -218,10 +218,12 @@ public class PostitWidget extends AppWidgetProvider {
 
     /** Post-it de l'appli (le principal) : enregistre et met à jour l'écran. */
     static void save(Context ctx, String text) {
+        String old = get(ctx);
         prefs(ctx).edit().putString(KEY, text == null ? "" : text).apply();
         int m = prefs(ctx).getInt("main", -1);
         if (m >= 0) {
-            if (text != null && !text.trim().isEmpty()) prefs(ctx).edit().putBoolean("parked_" + m, false).apply();
+            // réouvert seulement si le texte change vraiment (l'appli renvoie le même texte après un envoi)
+            if (text != null && !text.trim().isEmpty() && !text.equals(old)) prefs(ctx).edit().putBoolean("parked_" + m, false).apply();
             AppWidgetManager.getInstance(ctx).updateAppWidget(m, views(ctx, m));
         } else refreshAll(ctx);
     }

@@ -1,22 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Post-it envoyé dans l'appli : il ne reste qu'un petit « + Post-it » discret (Android ne laisse pas une appli retirer un widget) -->
+<!-- Post-it envoyé dans l'appli : réduit à une ligne, toute la largeur du post-it, « ✓ [icône de l'appli] début du texte ».
+     Le toucher le rouvre en entier. Le reste de la place est vide (Android ne laisse pas une appli changer la taille d'un widget). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/postit_root"
+    android:id="@+id/postit_unpark"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <TextView
-        android:id="@+id/postit_unpark"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_margin="6dp"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:padding="4dp">
+    <LinearLayout
+        android:id="@+id/postit_sent"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_gravity="top"
         android:background="@drawable/postit_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="7dp"
-        android:paddingBottom="7dp"
-        android:text="+ Post-it"
-        android:textColor="#3A3000"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:paddingEnd="12dp">
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="✓"
+            android:textColor="#2E9E4F"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="Envoyé dans l'appli"
+            android:src="@drawable/ic_app_mini" />
+        <TextView
+            android:id="@+id/postit_sent_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="#6B5600"
+            android:textSize="14sp" />
+    </LinearLayout>
 </FrameLayout>

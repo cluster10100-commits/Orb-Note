@@ -73,7 +73,10 @@ public class PostitEditActivity extends Activity {
             startActivity(PostitWidget.shareIntent(ed.getText().toString()));
         });
 
-        findViewById(R.id.postit_send).setOnClickListener(v -> send(ed.getText().toString()));
+        findViewById(R.id.postit_send).setOnClickListener(v -> {
+            PostitWidget.save(this, wid, ed.getText().toString());
+            send(ed.getText().toString());
+        });
         findViewById(R.id.postit_add).setOnClickListener(v -> {
             PostitWidget.save(this, wid, ed.getText().toString());
             try { PostitWidget.pin(this); } catch (Exception ignored) { }
@@ -164,7 +167,7 @@ public class PostitEditActivity extends Activity {
 
     private boolean sent;
 
-    /** Envoie le post-it dans l'appli : il quitte l'écran (il ne reste qu'un petit « + Post-it ») et devient un post-it rangé dans l'appli. */
+    /** Envoie une copie du post-it dans l'appli ; celui de l'écran se réduit à une ligne « ✓ [icône] texte ». */
     private void send(String text) {
         String t = text == null ? "" : text;
         if (PostitWidget.toText(t).trim().isEmpty()) {
@@ -173,7 +176,7 @@ public class PostitEditActivity extends Activity {
             return;
         }
         sent = true;
-        PostitWidget.save(this, wid, "");
+        PostitWidget.save(this, wid, t);
         PostitWidget.setParked(this, wid, true);
         Intent go = PostitWidget.toApp(this, t);
         go.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
