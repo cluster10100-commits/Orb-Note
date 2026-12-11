@@ -39,7 +39,8 @@
                 android:text="☐ Courses"
                 android:textColor="#3A3000"
                 android:textSize="12sp" />
-            <View
+            <!-- espace : un simple View n'est pas autorisé dans un widget -->
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
