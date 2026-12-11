@@ -60,6 +60,7 @@ public class MainActivity extends Activity {
     static final int REQ_FILE = 1, REQ_FOLDER = 2, REQ_CAMERA = 3, REQ_VOICE = 4;
     String voiceId;
     android.speech.SpeechRecognizer recog;
+    com.google.mlkit.vision.text.TextRecognizer ocrClient;
     String[] pendingVoice;
     String voiceLang = "fr-FR";
 
@@ -942,6 +943,38 @@ public class MainActivity extends Activity {
         public void scan(String id, String query) {
             if (!allFiles()) { cb(id, "noperm", ""); return; }
             new Thread(() -> scanNow(id, query == null ? "" : query)).start();
+        }
+
+        /* Lire le texte d'une photo ou d'un scan (ML Kit, sur le téléphone, sans internet une fois le modèle installé) */
+        @JavascriptInterface
+        public boolean canOcr() { return true; }
+
+        @JavascriptInterface
+        public void ocr(String id, String b64) {
+            new Thread(() -> {
+                try {
+                    byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, o);
+                    int sc = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / sc > 2600) sc *= 2;
+                    android.graphics.BitmapFactory.Options o2 = new android.graphics.BitmapFactory.Options();
+                    o2.inSampleSize = sc;
+                    final android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length, o2);
+                    if (bm == null) { cb(id, "error", "image illisible"); return; }
+                    synchronized (MainActivity.this) {
+                        if (ocrClient == null) ocrClient = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+                    }
+                    ocrClient.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bm, 0))
+                        .addOnSuccessListener(t -> { bm.recycle(); cb(id, "ok", t.getText()); })
+                        .addOnFailureListener(e -> {
+                            bm.recycle();
+                            boolean wait = e instanceof com.google.mlkit.common.MlKitException && ((com.google.mlkit.common.MlKitException) e).getErrorCode() == com.google.mlkit.common.MlKitException.UNAVAILABLE;
+                            cb(id, wait ? "wait" : "error", String.valueOf(e.getMessage()));
+                        });
+                } catch (Throwable e) { cb(id, "error", String.valueOf(e.getMessage())); }
+            }).start();
         }
 
         @JavascriptInterface
