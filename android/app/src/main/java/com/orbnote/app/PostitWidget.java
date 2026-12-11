@@ -114,6 +114,12 @@ public class PostitWidget extends AppWidgetProvider {
         String t = prefs(ctx).getString(key(ctx, id), "");
         return t == null ? "" : t;
     }
+    /** Post-it en cours d'écriture : celui de l'écran est masqué, pour que rien ne dépasse sous la fenêtre d'écriture. */
+    static void setEditing(Context ctx, int id, boolean on) {
+        if (id < 0) return;
+        prefs(ctx).edit().putBoolean("editing_" + id, on).apply();
+        AppWidgetManager.getInstance(ctx).updateAppWidget(id, views(ctx, id));
+    }
     static boolean parked(Context ctx, int id) { return id >= 0 && prefs(ctx).getBoolean("parked_" + id, false); }
     static void setParked(Context ctx, int id, boolean on) {
         if (id < 0) return;
@@ -181,6 +187,11 @@ public class PostitWidget extends AppWidgetProvider {
     }
 
     static RemoteViews views(Context ctx, int id) {
+        if (id >= 0 && prefs(ctx).getBoolean("editing_" + id, false)) {
+            RemoteViews e = new RemoteViews(ctx.getPackageName(), R.layout.postit_blank);
+            e.setOnClickPendingIntent(R.id.postit_unpark, act(ctx, id, ACTION_EDIT, 0));
+            return e;
+        }
         if (parked(ctx, id)) {
             // envoyé dans l'appli : réduit à une ligne « ✓ [icône de l'appli] début du texte » ; le toucher le rouvre en entier
             RemoteViews p = new RemoteViews(ctx.getPackageName(), R.layout.postit_parked);
