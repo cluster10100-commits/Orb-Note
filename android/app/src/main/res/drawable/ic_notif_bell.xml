@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloche (icône de la barre de notification pour les rappels, blanche) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,22a2.2,2.2 0,0 0,2.2 -2.2h-4.4A2.2,2.2 0,0 0,12 22zM18.5,16.5V11c0,-3.2 -1.9,-5.8 -5,-6.5V3.8a1.5,1.5 0,0 0,-3 0v0.7C7.4,5.2 5.5,7.8 5.5,11v5.5L3.5,18.5v1h17v-1z" />
+</vector>
