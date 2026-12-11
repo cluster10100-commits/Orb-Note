@@ -719,6 +719,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setPostit(String text) { PostitWidget.save(MainActivity.this, text); }
 
+        /** Post-it : texte actuel (il a pu être écrit directement sur l'écran d'accueil) */
+        @JavascriptInterface
+        public String getPostit() { return PostitWidget.get(MainActivity.this); }
+
         /** Post-it : demande au téléphone de le poser sur l'écran d'accueil */
         @JavascriptInterface
         public boolean pinPostit() {
