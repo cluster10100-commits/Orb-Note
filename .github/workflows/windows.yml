@@ -44,3 +44,12 @@ jobs:
           gh release delete windows --yes --cleanup-tag || true
           gh release create windows windows/sortie/Or-Note-To-Be-Installer.exe --title "Or Note To Be pour Windows" --latest=false \
             --notes "Installeur Windows d'Or Note To Be (version 1.0.${{ github.run_number }}), pour Windows 10 et 11."
+      - name: Publier la version d'essai
+        if: always() && github.ref != 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-essai --yes --cleanup-tag || true
+          gh release create windows-essai windows/sortie/*.exe windows/captures/*.png --target "$GITHUB_SHA" --prerelease \
+            --title "Or Note To Be pour Windows (essai)" --notes "Version d'essai 1.0.${{ github.run_number }}, pour Windows 10 et 11."
