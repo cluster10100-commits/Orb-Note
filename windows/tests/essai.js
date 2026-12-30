@@ -52,6 +52,8 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
 (async () => {
   const locale = fs.readFileSync(path.join(RACINE, 'sw.js'), 'utf8').match(/classeur-v(\d+)/)[1];
   ps(`$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${path.join(BUREAU, 'Or Note To Be.lnk')}'); $s.TargetPath='C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'; $s.Save()`);
+  const enLigne = await (await fetch('https://cluster10100-commits.github.io/Orb-Note/sw.js')).text().catch(() => '');
+  verif(/classeur-v\d+/.test(enLigne), 'adresse des mises à jour joignable : ' + (enLigne.match(/classeur-v\d+/) || [''])[0]);
   installer();
   verif(fs.existsSync(EXE), 'installé sans mot de passe administrateur');
   verif(fs.existsSync(path.join(BUREAU, 'Or Note To Be.lnk')), 'raccourci sur le bureau');
