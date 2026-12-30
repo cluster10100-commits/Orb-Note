@@ -65,7 +65,7 @@ namespace OrNoteToBe
                 dossier = VersionsWeb.Meilleure();
                 VersionsWeb.Ranger(dossier);
                 var env = await CoreWebView2Environment.CreateAsync(null, Dossiers.Donnees,
-                    new CoreWebView2EnvironmentOptions { Language = "fr-FR" });
+                    new CoreWebView2EnvironmentOptions(Environment.GetEnvironmentVariable("ORNOTE_ESSAI"), "fr-FR"));
                 await vue.EnsureCoreWebView2Async(env);
                 var c = vue.CoreWebView2;
                 c.Settings.AreDevToolsEnabled = false;

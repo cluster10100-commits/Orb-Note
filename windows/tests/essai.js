@@ -26,7 +26,7 @@ const site = http.createServer((q, r) => {
 const erreurs = [];
 let nav;
 async function ouvrir() {
-  spawn(EXE, [], { detached: true, stdio: 'ignore', env: { ...process.env, ORNOTE_SOURCE: 'http://127.0.0.1:8123/', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222 --use-fake-device-for-media-stream' } }).unref();
+  spawn(EXE, [], { detached: true, stdio: 'ignore', env: { ...process.env, ORNOTE_SOURCE: 'http://127.0.0.1:8123/', ORNOTE_ESSAI: '--remote-debugging-port=9222 --use-fake-device-for-media-stream' } }).unref();
   const t = Date.now();
   for (let i = 0; i < 80; i++) {
     await dors(500);
