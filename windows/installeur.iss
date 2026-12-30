@@ -58,20 +58,20 @@ Type: filesandordirs; Name: "{app}\web"
 
 [Code]
 const
-  CLE = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  CLE_WV = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
 
 function ManqueWebView2: Boolean;
 var v: String;
 begin
   Result := not (
-    (RegQueryStringValue(HKLM32, 'SOFTWARE\' + CLE, 'pv', v) and (v <> '') and (v <> '0.0.0.0')) or
-    (RegQueryStringValue(HKCU, 'Software\' + CLE, 'pv', v) and (v <> '') and (v <> '0.0.0.0')));
+    (RegQueryStringValue(HKLM32, 'SOFTWARE\' + CLE_WV, 'pv', v) and (v <> '') and (v <> '0.0.0.0')) or
+    (RegQueryStringValue(HKCU, 'Software\' + CLE_WV, 'pv', v) and (v <> '') and (v <> '0.0.0.0')));
 end;
 
 { L'ancienne version ouverte par Edge a le même nom de raccourci et ses propres notes :
   on garde son raccourci sous un autre nom au lieu de l'écraser. }
 procedure GarderRaccourciEdge(Dossier: String);
-var f, neuf: String; sh, r: Variant;
+var f, neuf, cible: String; sh, r: Variant;
 begin
   f := Dossier + '\{#Nom}.lnk';
   neuf := Dossier + '\{#Nom} (Edge).lnk';
@@ -79,7 +79,8 @@ begin
   try
     sh := CreateOleObject('WScript.Shell');
     r := sh.CreateShortcut(f);
-    if Pos('msedge', Lowercase(r.TargetPath)) > 0 then RenameFile(f, neuf);
+    cible := r.TargetPath;
+    if Pos('msedge', Lowercase(cible)) > 0 then RenameFile(f, neuf);
   except
     Log('raccourci Edge : ' + GetExceptionMessage);
   end;
