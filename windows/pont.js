@@ -67,7 +67,8 @@
     if (document.getElementById('pc-style')) return;
     const s = document.createElement('style'); s.id = 'pc-style';
     s.textContent = `
-.pc-dictee{border:0;border-radius:20px;padding:20px;width:min(520px,calc(100vw - 32px));background:var(--paper);color:var(--ink);font:inherit;box-shadow:0 20px 60px #0008}
+/* en haut : le micro de Windows s'affiche en dessous */
+.pc-dictee{margin:20px auto auto;border:0;border-radius:20px;padding:20px;width:min(520px,calc(100vw - 32px));background:var(--paper);color:var(--ink);font:inherit;box-shadow:0 20px 60px #0008}
 .pc-dictee::backdrop{background:#0007}
 .pc-dictee h3{margin:0 0 6px;font-size:20px}.pc-dictee p{margin:0 0 12px;opacity:.8;font-size:15px}
 .pc-dictee textarea{width:100%;box-sizing:border-box;min-height:120px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:17px;resize:vertical}

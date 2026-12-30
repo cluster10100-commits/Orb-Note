@@ -89,6 +89,7 @@ namespace OrNoteToBe
                 };
                 await c.AddScriptToExecuteOnDocumentCreatedAsync(LirePont());
                 await UtiliserVersion();
+                await ProtegerNotes(c);
                 c.Navigate(Accueil);
                 vue.Focus();
                 minuteur.Start();
@@ -109,6 +110,17 @@ namespace OrNoteToBe
                 pretAFermer = true;
                 Close();
             }
+        }
+
+        /// <summary>Interdit au moteur d'effacer les notes quand le disque est presque plein.</summary>
+        static async Task ProtegerNotes(CoreWebView2 c)
+        {
+            try
+            {
+                await c.CallDevToolsProtocolMethodAsync("Browser.setPermission",
+                    "{\"permission\":{\"name\":\"persistent-storage\"},\"setting\":\"granted\",\"origin\":\"https://" + Hote + "\"}");
+            }
+            catch (Exception e) { Dossiers.Noter("protection du stockage : " + e.Message); }
         }
 
         /// <summary>Branche l'adresse interne sur le dossier de la version choisie.</summary>

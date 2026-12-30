@@ -23,6 +23,7 @@ const site = http.createServer((q, r) => {
   if (f === 'index.html') d = Buffer.from(d.toString().replace(/WEBV='\d+'/, "WEBV='99998'"));
   r.end(d);
 });
+const journal = () => { try { console.log(fs.readFileSync(path.join(LOCAL, 'Or Note To Be', 'journal.txt'), 'utf8')); } catch (_) {} };
 const erreurs = [];
 let nav;
 async function ouvrir() {
@@ -59,7 +60,7 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   let pg = await ouvrir();
   verif(await version(pg) === locale, 'ouvre la version livrée (v' + locale + '), site éteint');
   verif(await pg.evaluate(() => isSecureContext && !!indexedDB), 'stockage des notes disponible');
-  console.log('      stockage protégé : ' + await pg.evaluate(() => navigator.storage.persisted()));
+  verif(await pg.evaluate(() => navigator.storage.persisted()), 'notes protégées si le disque est plein');
   ecran('1-accueil.png');
   await pg.click('#postit'); await pg.waitForSelector('#pitxt'); await pg.fill('#pitxt', 'Acheter du pain'); await pg.click('[data-pi=ok]'); await dors(500);
   verif((await fiches(pg)).some(n => /Acheter du pain/.test(n.body || '')), 'post-it créé');
@@ -85,6 +86,8 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   } else console.log('      dictée de secours non déclenchée (le moteur écoute)');
 
   const dossierS = path.join(DOCS, 'Or Note To Be', 'Sauvegardes');
+  // Playwright détourne les téléchargements : on rend la main à l'appli.
+  await (await nav.newBrowserCDPSession()).send('Browser.setDownloadBehavior', { behavior: 'default' });
   await pg.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'backup'; b.id = 'tsv'; document.querySelector('#app').appendChild(b); b.click(); });
   await dors(4000); ecran('3-sauvegarde.png');
   const sv = fs.existsSync(dossierS) ? fs.readdirSync(dossierS) : [];
@@ -106,7 +109,7 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   execFileSync(path.join(path.dirname(EXE), 'unins000.exe'), ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART']); await dors(4000);
   verif(!fs.existsSync(EXE) && !fs.existsSync(path.join(BUREAU, 'Or Note To Be.lnk')), 'désinstallé');
   verif(fs.existsSync(path.join(LOCAL, 'Or Note To Be', 'Donnees')), 'notes gardées après désinstallation');
-  console.log(`\n${ok} OK, ${ko} ratés`); process.exit(ko ? 1 : 0);
+  journal(); console.log(`\n${ok} OK, ${ko} ratés`); process.exit(ko ? 1 : 0);
 })().catch(e => {
   console.log('ARRET ' + e.stack); try { ecran('erreur.png'); } catch (_) {}
   try { console.log(fs.readFileSync(path.join(LOCAL, 'Or Note To Be', 'journal.txt'), 'utf8')); } catch (_) {}
