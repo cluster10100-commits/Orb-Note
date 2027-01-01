@@ -38,7 +38,17 @@ android {
     }
 }
 
+// Les pages de l'appli (à la racine du dépôt) sont intégrées à l'APK
+def pagesDir = layout.buildDirectory.dir('pages')
+tasks.register('copierPages', Sync) {
+    from(rootProject.file('..')) { include 'index.html', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-*.png', 'lib/**' }
+    into pagesDir
+}
+android.sourceSets.main.assets.srcDir(pagesDir)
+preBuild.dependsOn 'copierPages'
+
 dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
     implementation 'androidx.core:core:1.13.1'
     implementation 'androidx.documentfile:documentfile:1.0.1'
     // lecture du texte des photos et des scans : modèle fourni par les services Google du téléphone (l'appli reste légère)
