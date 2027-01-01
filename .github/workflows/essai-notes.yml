@@ -1,0 +1,51 @@
+name: Les fiches restent après la mise à jour
+
+on:
+  pull_request:
+    paths: ['android/**', 'index.html', 'sw.js', 'lib/**', '.github/workflows/essai-notes.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: ancienne
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Construire l'ancienne et la nouvelle appli
+        run: |
+          # Seule différence avec l'ancienne appli publiée : on autorise l'essai automatique à lire la page.
+          J=ancienne/android/app/src/main/java/com/orbnote/app/MainActivity.java
+          grep -q setWebContentsDebuggingEnabled "$J" || sed -i 's/^        setContentView(web);/&\n        WebView.setWebContentsDebuggingEnabled(true);/' "$J"
+          grep -q setWebContentsDebuggingEnabled "$J"
+          gradle -p ancienne/android assembleDebug --no-daemon -PvCode=1
+          gradle -p android assembleDebug assembleRelease --no-daemon -PvCode=2
+          cp ancienne/android/app/build/outputs/apk/debug/app-debug.apk ancienne.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk nouvelle.apk
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -q assets/index.html
+      - name: Autoriser l'émulateur rapide
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Mettre à jour l'appli sur un Android et comparer les fiches
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: node android/essais/notes-gardees.mjs ancienne.apk nouvelle.apk

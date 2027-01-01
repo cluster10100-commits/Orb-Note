@@ -107,7 +107,28 @@ public class MainActivity extends Activity {
         st.setMediaPlaybackRequiresUserGesture(false);
 
         web.addJavascriptInterface(new Bridge(), "OrbAndroid");
+        // Les pages sont dans l'appli. On garde exactement l'ancienne adresse du site, car Android range les fiches par adresse :
+        // c'est ce qui permet de ne rien perdre. Le site, lui, n'est plus jamais contacté.
+        final androidx.webkit.WebViewAssetLoader.AssetsPathHandler fichiers = new androidx.webkit.WebViewAssetLoader.AssetsPathHandler(getApplicationContext());
+        final androidx.webkit.WebViewAssetLoader pages = new androidx.webkit.WebViewAssetLoader.Builder()
+                .setDomain(HOST)
+                .addPathHandler("/Orb-Note/", p -> fichiers.handle(p.isEmpty() ? "index.html" : p))
+                .build();
+        // La copie hors-ligne (sw.js) fait ses propres demandes : elles doivent aussi rester dans l'appli.
+        android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(new android.webkit.ServiceWorkerClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebResourceRequest req) {
+                return pages.shouldInterceptRequest(req.getUrl());
+            }
+        });
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+            WebView.setWebContentsDebuggingEnabled(true); // essais automatiques seulement
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return pages.shouldInterceptRequest(req.getUrl());
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
