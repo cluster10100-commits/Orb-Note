@@ -4,12 +4,21 @@ plugins {
 
 def vCode = Integer.parseInt((project.findProperty('vCode') ?: '1').toString())
 
+// Version à vendre (-Pvente) : autre identifiant Android, signée par une clé qui n'est JAMAIS dans le dépôt.
+// La clé arrive par les variables ORB_KEYSTORE (chemin du fichier) et ORB_KEYSTORE_PASSWORD.
+// Sans -Pvente, rien ne change : c'est l'appli personnelle, avec sa clé d'origine (publique, donc pas pour la vente).
+def vente = project.hasProperty('vente')
+def cleVente = System.getenv('ORB_KEYSTORE')
+def sansSignature = project.hasProperty('sansSignature')   // essai de compilation seulement
+if (vente && !cleVente && !sansSignature)
+    throw new GradleException("Version à vendre : la clé privée manque (ORB_KEYSTORE). L'ancienne clé du dépôt n'est jamais utilisée à sa place.")
+
 android {
     namespace 'com.orbnote.app'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.orbnote.app'
+        applicationId vente ? 'com.ornotetobe.app' : 'com.orbnote.app'
         minSdk 24
         targetSdk 34
         versionCode vCode
@@ -23,12 +32,20 @@ android {
             keyAlias 'orbnote'
             keyPassword 'orbnote'
         }
+        if (vente && cleVente) {
+            create('vente') {
+                storeFile file(cleVente)
+                storePassword System.getenv('ORB_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ORB_KEY_ALIAS') ?: 'ornotetobe'
+                keyPassword System.getenv('ORB_KEY_PASSWORD') ?: System.getenv('ORB_KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.orb
+            signingConfig vente ? (cleVente ? signingConfigs.getByName('vente') : null) : signingConfigs.orb
         }
     }
 

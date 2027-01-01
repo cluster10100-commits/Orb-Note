@@ -1,0 +1,88 @@
+name: Version à vendre (essai)
+
+# Construit la version à vendre (com.ornotetobe.app) SANS la publier.
+#  - demande de fusion : compilation seule, sans clé ni secret ;
+#  - lancement à la main : APK signé avec la clé privée gardée dans les secrets
+#    ORB_KEYSTORE_B64 et ORB_KEYSTORE_PASSWORD, à récupérer dans « Artifacts ».
+
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/vente.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vente:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: La version à vendre refuse de se construire sans clé privée
+        run: |
+          if gradle -p android help --no-daemon -Pvente > refus.txt 2>&1; then echo "::error::construite sans clé"; exit 1; fi
+          grep -q "la clé privée manque" refus.txt
+
+      - name: L'appli personnelle garde son identifiant et sa clé
+        if: github.event_name == 'pull_request'
+        run: |
+          gradle -p android assembleRelease --no-daemon
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test "$("$BT/aapt2" dump packagename "$APK")" = com.orbnote.app
+          "$BT/apksigner" verify "$APK"
+
+      - name: Compiler la version à vendre, sans signature
+        if: github.event_name == 'pull_request'
+        run: |
+          gradle -p android clean assembleRelease --no-daemon -Pvente -PsansSignature
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test "$("$BT/aapt2" dump packagename "$APK")" = com.ornotetobe.app
+          if "$BT/apksigner" verify "$APK" > /dev/null 2>&1; then echo "::error::APK signé alors qu'il ne devrait pas"; exit 1; fi
+
+      - name: Préparer la clé privée
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KS: ${{ secrets.ORB_KEYSTORE_B64 }}
+          ORB_KEYSTORE_PASSWORD: ${{ secrets.ORB_KEYSTORE_PASSWORD }}
+        run: |
+          umask 077
+          F="$RUNNER_TEMP/vente.jks"
+          printf %s "$KS" | tr -d '[:space:]' | base64 -d > "$F" || { echo "::error::ORB_KEYSTORE_B64 est vide ou incomplet : il faut le recoller en entier."; exit 1; }
+          keytool -list -keystore "$F" -storepass:env ORB_KEYSTORE_PASSWORD > /dev/null || { echo "::error::Clé illisible : ORB_KEYSTORE_B64 est incomplet, ou le mot de passe ne correspond pas."; exit 1; }
+          echo "ORB_KEYSTORE=$F" >> "$GITHUB_ENV"
+
+      - name: Construire et contrôler l'APK signé
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ORB_KEYSTORE_PASSWORD: ${{ secrets.ORB_KEYSTORE_PASSWORD }}
+          # Empreinte (publique) de l'ancienne clé, à ne jamais retrouver ici
+          ANCIENNE: 6594697613d774e43fd7c36d92a11ffa561a79dbe1ef7f2a694f7390d88c3a22
+        run: |
+          gradle -p android assembleRelease --no-daemon -Pvente -PvCode=${{ github.run_number }}
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" verify --print-certs "$APK" > certs.txt
+          cat certs.txt
+          if grep -qi "$ANCIENNE" certs.txt; then echo "::error::signé avec l'ancienne clé publique"; exit 1; fi
+
+      - name: Garder l'APK signé pour l'essayer
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Or-Note-To-Be-vente
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
+      - name: Effacer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/vente.jks"
