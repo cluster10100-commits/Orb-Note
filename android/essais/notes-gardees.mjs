@@ -7,6 +7,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 const verifie = (ok, quoi) => { console.log((ok ? 'OK    ' : 'ÉCHEC ') + quoi); if (!ok) process.exit(1); };
 
 async function page() {
+  let souci = '';
   for (let i = 0; i < 60; i++) {
     try {
       const pid = adb('shell', 'pidof', PKG);
@@ -19,20 +20,21 @@ async function page() {
           ws.onmessage = m => { const o = JSON.parse(m.data); if (o.id !== 1) return; clearTimeout(d); o.result?.exceptionDetails ? j(new Error(JSON.stringify(o.result.exceptionDetails))) : r(o.result.result.value); };
           ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
         });
-        if (await js("document.readyState==='complete'&&document.body.innerText.includes('Mémo')")) { await pause(4000); return js; }
+        if (await js("document.readyState==='complete'&&!!document.querySelector('.memo')")) { await pause(4000); return js; }
+        souci = 'page : ' + await js('location.href+" | "+document.readyState+" | "+document.body.innerText.slice(0,300)');
         ws.close();
       }
-    } catch (e) { }
+    } catch (e) { souci = String(e.message).slice(0, 300); }
     await pause(2000);
   }
-  throw new Error("l'appli ne s'affiche pas");
+  throw new Error("l'appli ne s'affiche pas. Dernier constat : " + souci);
 }
 const ouvrir = () => adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity');
 const LIRE = `new Promise((r,j)=>{const q=indexedDB.open('classeur');q.onerror=()=>j(q.error);q.onsuccess=async()=>{const d=q.result,o={};
   for(const s of [...d.objectStoreNames]){o[s]=await new Promise((a,b)=>{const g=d.transaction(s).objectStore(s).getAll();g.onsuccess=()=>a(g.result);g.onerror=()=>b(g.error)})}
   const txt=async b=>b?await b.text():null;const blobs=await Promise.all((o.blobs||[]).map(async b=>b.id+':'+await txt(b.blob)));
   const items=(o.items||[]).map(x=>x.id+':'+JSON.stringify(x)).sort();d.close();r(JSON.stringify({items,blobs:blobs.sort(),reglage:localStorage.getItem('temoin')}))}})`;
-const VERSION = "(document.body.innerText.match(/version (\\d+)/)||[])[1]";
+const VERSION = "(document.body.innerText.match(/version (\\d+)/i)||[])[1]";
 
 adb('install', '-r', ancienne); ouvrir();
 let js = await page();
