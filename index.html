@@ -2152,15 +2152,17 @@ function modeBox(box,after){const cur=micMode(),o=micOpts();
 function micChooser(){modal(`<h3>Choisir la dictée</h3><div data-modebox></div><div class="mrow"><button class="btn pri" data-m="no">OK</button></div>`,m=>{m.querySelector('[data-m=no]').onclick=closeModal;modeBox(m.querySelector('[data-modebox]'),()=>setTimeout(closeModal,350))})}
 /* Boutons de mise à jour : dans l'appli si elle sait le faire, sinon Chrome ou un autre navigateur. */
 const chromeUrl=()=>'googlechrome://navigate?url='+encodeURIComponent(APK_URL+'?v='+Date.now());
-function apkButtons(big){if(!AND)return '';const out=apkOutdated();
+/* Version à vendre : ne jamais proposer l'APK personnel (autre identifiant, autre clé). */
+const estVente=()=>!!(AND&&AND.isVente&&AND.isVente());
+function apkButtons(big){if(!AND||estVente())return '';const out=apkOutdated();
   if(AND.dmUpdate||AND.downloadUpdate)return `<button class="btn ${out?'pri':''}" data-act="apkUpdate">⬇ ${out?'Mettre à jour l\'appli Android':'Retélécharger l\'appli Android'}</button>`;
   return `<a class="btn pri" href="${APK_URL}">⬇ Télécharger la mise à jour</a> <button class="btn" data-act="apkCopy">Copier le lien</button> <a class="btn" href="${chromeUrl()}">Avec Chrome</a>`}
 /* Appli Android pas à jour ? On le signale avec un bouton qui télécharge la dernière version. */
 const APK_URL='https://github.com/cluster10100-commits/Orb-Note/releases/download/android/Or-Note-To-Be.apk';
 let apkLatest=null;
 const vnum=v=>String(v||'0').split('.').map(Number).reduce((a,x)=>a*1000+(x||0),0);
-function apkOutdated(){if(!AND)return false;const cur=AND.appVersion?AND.appVersion():'';if(!cur)return true;return apkLatest?vnum(cur)<vnum(apkLatest):false}
-async function checkApk(){if(!AND)return;try{const r=await fetch('https://api.github.com/repos/cluster10100-commits/Orb-Note/releases/tags/android',{cache:'no-store'});const j=await r.json();const m=String(j.body||'').match(/version (\d+\.\d+\.\d+)/);if(m){apkLatest=m[1];if(S.view==='home'&&apkOutdated())render()}}catch(e){}}
+function apkOutdated(){if(!AND||estVente())return false;const cur=AND.appVersion?AND.appVersion():'';if(!cur)return true;return apkLatest?vnum(cur)<vnum(apkLatest):false}
+async function checkApk(){if(!AND||estVente())return;try{const r=await fetch('https://api.github.com/repos/cluster10100-commits/Orb-Note/releases/tags/android',{cache:'no-store'});const j=await r.json();const m=String(j.body||'').match(/version (\d+\.\d+\.\d+)/);if(m){apkLatest=m[1];if(S.view==='home'&&apkOutdated())render()}}catch(e){}}
 const apkBanner=()=>apkOutdated()?`<div class="list" style="padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-left:5px solid #2f6fe0"><span style="flex:1;min-width:12em"><b>Nouvelle version de l'appli Android</b><br><span class="meta">Vous avez ${esc((AND.appVersion&&AND.appVersion())||'une ancienne version')}${apkLatest?' · dernière : '+esc(apkLatest):''}. ${AND.dmUpdate||AND.downloadUpdate?(AND.openDownloads?'Touchez le bouton ci-contre : les téléchargements s\'ouvrent, touchez Or-Note-To-Be.apk puis « Mettre à jour ».':'Touchez le bouton ci-contre, puis ouvrez Mes fichiers › Téléchargements, touchez Or-Note-To-Be.apk et « Mettre à jour ».'):'Une dernière fois à la main : touchez « Télécharger », puis ouvrez Or-Note-To-Be.apk (notification ou dossier Téléchargements) et « Mettre à jour ». Si rien ne s\'ouvre, « Copier le lien » puis collez-le dans Chrome. Ensuite, les mises à jour se feront depuis l\'appli.'}</span></span><span style="display:flex;gap:8px;flex-wrap:wrap">${apkButtons()}</span></div>`:'';const APPNAME='Or Note To Be';
 const backupName=()=>APPNAME+' - sauvegarde '+new Date().toISOString().slice(0,16).replace('T','-').replace(':','h')+'.json';
 /* Grosse sauvegarde : le pont Android ne supporte pas un seul énorme fichier (Java exception). On la coupe en plusieurs fichiers ;

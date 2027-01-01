@@ -706,6 +706,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isViewer() { return viewerMode(); }
 
+        /** Version à vendre (autre identifiant que l'appli personnelle) : la page n'y propose pas l'APK personnel. */
+        @JavascriptInterface
+        public boolean isVente() { return !"com.orbnote.app".equals(getPackageName()); }
+
         /** Mise à jour : le gestionnaire de téléchargement d'Android récupère l'APK ; toucher la notification lance l'installation (analyse Play Protect comprise). */
         @JavascriptInterface
         public void dmUpdate(String id, String url) {
