@@ -23,6 +23,8 @@ async function page() {
         if (await js("document.readyState==='complete'&&!!document.querySelector('.memo')")) { await pause(4000); return js; }
         souci = 'page : ' + await js('location.href+" | "+document.readyState+" | "+document.body.innerText.slice(0,300)');
         ws.close();
+        // Réseau de l'émulateur pas encore prêt : on rouvre l'appli, comme le ferait une personne.
+        if (souci.includes('chrome-error')) { adb('shell', 'am', 'force-stop', PKG); await pause(5000); ouvrir(); }
       }
     } catch (e) { souci = String(e.message).slice(0, 300); }
     await pause(2000);
@@ -36,6 +38,7 @@ const LIRE = `new Promise((r,j)=>{const q=indexedDB.open('classeur');q.onerror=(
   const items=(o.items||[]).map(x=>x.id+':'+JSON.stringify(x)).sort();d.close();r(JSON.stringify({items,blobs:blobs.sort(),reglage:localStorage.getItem('temoin')}))}})`;
 const VERSION = "(document.body.innerText.match(/version (\\d+)/i)||[])[1]";
 
+for (let i = 0; i < 30; i++) { try { adb('shell', 'ping', '-c', '1', '-W', '2', 'cluster10100-commits.github.io'); break; } catch (e) { const t = String(e.stdout || '') + String(e.stderr || ''); if (!/unknown host/i.test(t)) break; await pause(3000); } }
 adb('install', '-r', ancienne); ouvrir();
 let js = await page();
 const vAvant = await js(VERSION);
