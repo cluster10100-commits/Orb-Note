@@ -1,7 +1,7 @@
 name: Version à vendre (essai)
 
 # Construit la version à vendre (com.ornotetobe.app) SANS la publier.
-#  - demande de fusion : compilation seule, sans clé ni secret ;
+#  - demande de fusion : essai avec une clé jetable, sans aucun secret ;
 #  - lancement à la main : APK signé avec la clé privée gardée dans les secrets
 #    ORB_KEYSTORE_B64 et ORB_KEYSTORE_PASSWORD, à récupérer dans « Artifacts ».
 
@@ -40,14 +40,14 @@ jobs:
           test "$("$BT/aapt2" dump packagename "$APK")" = com.orbnote.app
           "$BT/apksigner" verify "$APK"
 
-      - name: Compiler la version à vendre, sans signature
+      - name: Fabriquer une clé jetable, pour l'essai seulement
         if: github.event_name == 'pull_request'
         run: |
-          gradle -p android clean assembleRelease --no-daemon -Pvente -PsansSignature
-          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          APK=android/app/build/outputs/apk/release/app-release-unsigned.apk
-          test "$("$BT/aapt2" dump packagename "$APK")" = com.ornotetobe.app
-          if "$BT/apksigner" verify "$APK" > /dev/null 2>&1; then echo "::error::APK signé alors qu'il ne devrait pas"; exit 1; fi
+          MDP="$(openssl rand -hex 16)"; echo "::add-mask::$MDP"
+          MDP="$MDP" keytool -genkeypair -keystore "$RUNNER_TEMP/vente.jks" -storepass:env MDP -alias ornotetobe \
+            -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Essai"
+          echo "ORB_KEYSTORE=$RUNNER_TEMP/vente.jks" >> "$GITHUB_ENV"
+          echo "MDP_ESSAI=$MDP" >> "$GITHUB_ENV"
 
       - name: Préparer la clé privée
         if: github.event_name == 'workflow_dispatch'
@@ -62,15 +62,15 @@ jobs:
           echo "ORB_KEYSTORE=$F" >> "$GITHUB_ENV"
 
       - name: Construire et contrôler l'APK signé
-        if: github.event_name == 'workflow_dispatch'
         env:
-          ORB_KEYSTORE_PASSWORD: ${{ secrets.ORB_KEYSTORE_PASSWORD }}
+          ORB_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ORB_KEYSTORE_PASSWORD || env.MDP_ESSAI }}
           # Empreinte (publique) de l'ancienne clé, à ne jamais retrouver ici
           ANCIENNE: 6594697613d774e43fd7c36d92a11ffa561a79dbe1ef7f2a694f7390d88c3a22
         run: |
-          gradle -p android assembleRelease --no-daemon -Pvente -PvCode=${{ github.run_number }}
+          gradle -p android clean assembleRelease --no-daemon -Pvente -PvCode=${{ github.run_number }}
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           APK=android/app/build/outputs/apk/release/app-release.apk
+          test "$("$BT/aapt2" dump packagename "$APK")" = com.ornotetobe.app
           "$BT/apksigner" verify --print-certs "$APK" > certs.txt
           cat certs.txt
           if grep -qi "$ANCIENNE" certs.txt; then echo "::error::signé avec l'ancienne clé publique"; exit 1; fi

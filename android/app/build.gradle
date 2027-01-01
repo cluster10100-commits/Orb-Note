@@ -9,8 +9,7 @@ def vCode = Integer.parseInt((project.findProperty('vCode') ?: '1').toString())
 // Sans -Pvente, rien ne change : c'est l'appli personnelle, avec sa clé d'origine (publique, donc pas pour la vente).
 def vente = project.hasProperty('vente')
 def cleVente = System.getenv('ORB_KEYSTORE')
-def sansSignature = project.hasProperty('sansSignature')   // essai de compilation seulement
-if (vente && !cleVente && !sansSignature)
+if (vente && !cleVente)
     throw new GradleException("Version à vendre : la clé privée manque (ORB_KEYSTORE). L'ancienne clé du dépôt n'est jamais utilisée à sa place.")
 
 android {
@@ -32,7 +31,7 @@ android {
             keyAlias 'orbnote'
             keyPassword 'orbnote'
         }
-        if (vente && cleVente) {
+        if (vente) {
             create('vente') {
                 storeFile file(cleVente)
                 storePassword System.getenv('ORB_KEYSTORE_PASSWORD')
@@ -45,7 +44,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig vente ? (cleVente ? signingConfigs.getByName('vente') : null) : signingConfigs.orb
+            signingConfig vente ? signingConfigs.getByName('vente') : signingConfigs.orb
         }
     }
 
