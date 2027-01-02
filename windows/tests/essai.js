@@ -59,7 +59,7 @@ async function telephone() {
   const attentes = {}; let num = 0;
   await ctx.exposeFunction('__rep', (id, code, corps) => attentes[id] && attentes[id](code, corps));
   await ctx.addInitScript(ip => {
-    window.OrbAndroid = new Proxy({ lanStart: () => JSON.stringify({ port: 47821, ips: [ip] }), lanStop: () => {}, lanReply: (i, c, b) => window.__rep(i, c, b), appVersion: () => '9.9.9', isViewer: () => false, isFind: () => false }, { get: (o, k) => o[k] });
+    window.OrbAndroid = new Proxy({ lanStart: () => JSON.stringify({ port: 47821, ips: [ip] }), lanStop: () => {}, lanReply: (i, c, b) => window.__rep(i, c, b), appVersion: () => '9.9.9', isViewer: () => false, isFind: () => false, folderName: () => '' }, { get: (o, k) => o[k] });
   }, ip);
   const pg = await ctx.newPage(); pg.on('pageerror', e => erreurs.push('téléphone : ' + e.message));
   await pg.goto('https://tel.test/index.html'); await pg.waitForSelector('#memot');
