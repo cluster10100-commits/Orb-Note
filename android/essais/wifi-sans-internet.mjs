@@ -56,4 +56,21 @@ await envoie({ k: 'state', items, tombs: {}, ls: {}, blobs: [], now: t, last: 0,
 await attend('state'); await envoie({ k: 'snap', ok: true }); verifie((await attend('snap')).ok, 'copie de secours faite sur le téléphone');
 await envoie({ k: 'need', ids: [] }); await attend('need'); await envoie({ k: 'done' }); await attend('done'); await pause(1500);
 verifie(await js(`new Promise(r=>{const q=indexedDB.open('classeur');q.onsuccess=()=>{const g=q.result.transaction('items').objectStore('items').get('fi-essai');g.onsuccess=()=>{q.result.close();r(!!g.result&&g.result.body.length===300000)}}})`), 'la fiche du PC est enregistrée sur le téléphone');
+
+// Association SANS Internet : le téléphone montre un code, le « PC » le tape et le trouve par la porte wifi
+const clic = sel => js(`new Promise(r=>{let i=0;const t=setInterval(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(e||++i>50){clearInterval(t);if(e)e.click();r(!!e)}},200)})`);
+verifie(await clic('#menu') && await clic('[data-m=wsync]') && await clic('[data-m=code]'), 'le téléphone montre un code');
+const code = await js(`new Promise(r=>setTimeout(()=>r((document.querySelector('.synccode')||{}).textContent||''),800))`);
+verifie(/^\d{4}$/.test(code), 'code à 4 chiffres : ' + code);
+const kp = await cle('orb-pair|' + code), np = hex(16), ivp = crypto.getRandomValues(new Uint8Array(12));
+const demande = JSON.stringify({ iv: b64(ivp), c: await chiffre(kp, ivp, { q: 'pair', dev: 'pc-neuf', name: 'PC neuf', n: np }) });
+const ivx = crypto.getRandomValues(new Uint8Array(12));
+verifie((await poste('/orb/pair', JSON.stringify({ iv: b64(ivx), c: await chiffre(await cle('orb-pair|0000'), ivx, { q: 'pair', dev: 'x', n: 'y' }) }))).status === 403, 'mauvais code refusé');
+verifie((await poste('/orb/pair', demande)).status === 202, 'bon code : le téléphone demande de confirmer');
+verifie(await clic('[data-m=ok]'), 'on accepte sur le téléphone'); await pause(1500);
+const rp = await poste('/orb/pair', demande); verifie(rp.status === 200, 'association acceptée');
+const op = await rp.json(), hp = await ouvre(kp, Buffer.from(op.iv, 'base64'), op.c);
+verifie(hp.r === 'pair' && hp.cn === np && hp.dev === tel && /^[0-9a-f]{24}$/.test(hp.key), 'le PC reçoit la clé, sans Internet');
+verifie(await js(`JSON.parse(localStorage.getItem('classeur-syncPairs')).some(p=>p.dev==='pc-neuf'&&p.key===${JSON.stringify(hp.key)})`), 'le téléphone garde le nouveau PC');
+verifie((await bonjour(hp.key, tel, hex(16))).status === 200, 'le nouveau PC se connecte avec sa clé');
 console.log('TOUT EST BON'); process.exit(0);

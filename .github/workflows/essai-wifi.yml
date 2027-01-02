@@ -2,7 +2,7 @@ name: Synchro par le wifi sans Internet
 
 on:
   pull_request:
-    paths: ['android/app/src/main/java/com/orbnote/app/LanServer.java', 'android/essais/wifi-sans-internet.mjs']
+    paths: ['android/app/src/main/java/com/orbnote/app/LanServer.java', 'android/essais/wifi-sans-internet.mjs', 'index.html']
 
 permissions:
   contents: read

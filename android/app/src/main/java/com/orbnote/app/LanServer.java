@@ -135,7 +135,7 @@ final class LanServer {
         if (q >= 0) { session = chemin.substring(q + 1); chemin = chemin.substring(0, q); }
         if ("OPTIONS".equals(l[0])) { envoyer(out, 204, ""); return; }
         if ("/orb/ping".equals(chemin)) { envoyer(out, 200, "orb1"); return; }
-        if (!"POST".equals(l[0]) || !chemin.matches("/orb/(hi|tx|rx)") || !session.matches("[a-f0-9]{0,64}")) { envoyer(out, 404, ""); return; }
+        if (!"POST".equals(l[0]) || !chemin.matches("/orb/(pair|hi|tx|rx)") || !session.matches("[a-f0-9]{0,64}")) { envoyer(out, 404, ""); return; }
         if (taille < 0 || taille > CORPS_MAX) { envoyer(out, 413, ""); return; }
         byte[] corps = new byte[taille];
         for (int i = 0, n; i < taille; i += n) { n = in.read(corps, i, taille - i); if (n < 0) return; }
