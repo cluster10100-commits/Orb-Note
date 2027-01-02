@@ -1,0 +1,56 @@
+name: Appli Windows
+
+on:
+  push:
+    branches: [main, 'claude/project-thread-ub7qmj']
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Construire l'installeur
+        shell: pwsh
+        run: windows\construire.ps1 -Version 1.0.${{ github.run_number }}
+      - name: Essayer l'installeur sur ce Windows
+        timeout-minutes: 8
+        shell: pwsh
+        working-directory: windows/tests
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+          node essai.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            windows/sortie/*.exe
+            windows/captures/*.png
+      - name: Publier l'installeur
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows --yes --cleanup-tag || true
+          gh release create windows windows/sortie/Or-Note-To-Be-Installer.exe --title "Or Note To Be pour Windows" --latest=false \
+            --notes "Installeur Windows d'Or Note To Be (version 1.0.${{ github.run_number }}), pour Windows 10 et 11."
+      - name: Publier la version d'essai
+        if: always() && github.ref != 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete windows-essai --yes --cleanup-tag || true
+          gh release create windows-essai windows/sortie/*.exe windows/captures/*.png --target "$GITHUB_SHA" --prerelease \
+            --title "Or Note To Be pour Windows (essai)" --notes "Version d'essai 1.0.${{ github.run_number }}, pour Windows 10 et 11."
