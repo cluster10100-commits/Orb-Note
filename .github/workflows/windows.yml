@@ -23,6 +23,7 @@ jobs:
         shell: pwsh
         run: windows\construire.ps1 -Version 1.0.${{ github.run_number }}
       - name: Essayer l'installeur sur ce Windows
+        timeout-minutes: 8
         shell: pwsh
         working-directory: windows/tests
         run: |

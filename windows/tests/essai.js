@@ -34,7 +34,7 @@ async function ouvrir(args = []) {
     try {
       nav = await chromium.connectOverCDP('http://127.0.0.1:9222');
       const pg = nav.contexts()[0].pages().find(p => p.url().includes('ornotetobe.example'));
-      if (pg) { await pg.waitForSelector('#memot', { timeout: 15000 }); pg.on('pageerror', e => erreurs.push(e.message)); console.log('      ouverte en ' + (Date.now() - t) + ' ms'); await dors(1200); return pg; }
+      if (pg) { await (args.length ? pg.waitForSelector('#app .tiles, #app .crumbs', { state: 'attached', timeout: 15000 }) : pg.waitForSelector('#memot', { timeout: 15000 })); pg.on('pageerror', e => erreurs.push(e.message)); console.log('      ouverte en ' + (Date.now() - t) + ' ms'); await dors(1200); return pg; }
       await nav.close();
     } catch (e) { if (i === 79) throw e; }
   }
