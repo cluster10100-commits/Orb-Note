@@ -2,3 +2,10 @@ android/.gradle/
 android/build/
 android/app/build/
 android/local.properties
+windows/bin/
+windows/obj/
+windows/appli/
+windows/sortie/
+windows/captures/
+windows/tests/node_modules/
+windows/MicrosoftEdgeWebview2Setup.exe
