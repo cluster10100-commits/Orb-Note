@@ -1,0 +1,40 @@
+name: Synchro par le wifi sans Internet
+
+on:
+  push:
+    branches: [wifi-sans-internet]
+    paths: ['android/**', 'index.html', '.github/workflows/essai-wifi.yml']
+  pull_request:
+    paths: ['android/app/src/main/java/com/orbnote/app/LanServer.java', 'android/essais/wifi-sans-internet.mjs']
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle -p android assembleDebug --no-daemon -PvCode=2
+      - name: Autoriser l'émulateur rapide
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Synchroniser avec un vrai Android sans Internet
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: node android/essais/wifi-sans-internet.mjs android/app/build/outputs/apk/debug/app-debug.apk
