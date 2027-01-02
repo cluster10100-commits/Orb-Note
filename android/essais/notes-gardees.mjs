@@ -1,8 +1,14 @@
 // Vérifie sur un vrai Android (émulateur) qu'une mise à jour garde les fiches, même quand le site n'existe plus.
 // usage : node notes-gardees.mjs ancienne.apk nouvelle.apk
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { openSync, readFileSync } from 'node:fs';
 const [ancienne, nouvelle] = process.argv.slice(2), PKG = 'com.orbnote.app';
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8' }).trim();
+// Journal recopié au fil de l'eau : il reste lisible si le téléphone simulé s'arrête en plein essai.
+spawn('adb', ['logcat', '-b', 'all'], { stdio: ['ignore', openSync('/tmp/journal-android.txt', 'w'), 'ignore'] }).unref();
+let perdu = 0; const simulateur = e => { if (!/device .* not found|device offline|no devices/.test(String(e.stderr || e.message))) { perdu = 0; return; }
+  if (++perdu < 5) return; console.log('FIN DU JOURNAL\n' + readFileSync('/tmp/journal-android.txt', 'utf8').split('\n').slice(-60).map(x => x.slice(0, 220)).join('\n'));
+  console.log("ÉCHEC le téléphone simulé s'est arrêté pendant l'essai"); process.exit(1); };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const verifie = (ok, quoi) => { console.log((ok ? 'OK    ' : 'ÉCHEC ') + quoi); if (!ok) process.exit(1); };
 
@@ -36,7 +42,7 @@ async function page() {
         // Réseau de l'émulateur pas encore prêt : on rouvre l'appli, comme le ferait une personne.
         if (souci.includes('chrome-error')) { adb('shell', 'am', 'force-stop', PKG); await pause(5000); ouvrir(); }
       }
-    } catch (e) { souci = String(e.message).slice(0, 300); }
+    } catch (e) { souci = String(e.message).slice(0, 300); simulateur(e); }
     await pause(2000);
   }
   console.log(journal('aucun'));

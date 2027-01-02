@@ -49,3 +49,6 @@ jobs:
           target: default # Android sans Google Play Services : leur redémarrage fermait l'appli pendant l'essai
           arch: x86_64
           script: node android/essais/notes-gardees.mjs ancienne.apk nouvelle.apk
+      - name: État de la machine (si l'essai échoue)
+        if: failure() || cancelled()
+        run: free -m; df -h /; sudo dmesg | tail -40

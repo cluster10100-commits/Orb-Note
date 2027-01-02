@@ -1,8 +1,14 @@
 // Essai automatique : sur un Android sans aucun réseau extérieur, un « PC » associé échange une fiche avec la vraie appli
 // par sa porte wifi, et un inconnu n'obtient rien. usage : node wifi-sans-internet.mjs appli.apk
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { openSync, readFileSync } from 'node:fs';
 const PKG = 'com.orbnote.app', CLE = 'c1e0000000000000000000ff', MOI = 'pc-essai', BASE = 'http://127.0.0.1:47821';
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8' }).trim();
+// Journal recopié au fil de l'eau : il reste lisible si le téléphone simulé s'arrête en plein essai.
+spawn('adb', ['logcat', '-b', 'all'], { stdio: ['ignore', openSync('/tmp/journal-android.txt', 'w'), 'ignore'] }).unref();
+let perdu = 0; const simulateur = e => { if (!/device .* not found|device offline|no devices/.test(String(e.stderr || e.message))) { perdu = 0; return; }
+  if (++perdu < 5) return; console.log('FIN DU JOURNAL\n' + readFileSync('/tmp/journal-android.txt', 'utf8').split('\n').slice(-60).map(x => x.slice(0, 220)).join('\n'));
+  console.log("ÉCHEC le téléphone simulé s'est arrêté pendant l'essai"); process.exit(1); };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const verifie = (ok, quoi) => { console.log((ok ? 'OK    ' : 'ÉCHEC ') + quoi); if (!ok) process.exit(1); };
 const ouvrir = () => adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity');
@@ -17,7 +23,7 @@ async function page() {
         ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } })); });
       if (await js("document.readyState==='complete'&&!!document.querySelector('.memo')")) return js;
       ws.close();
-    } catch (e) { }
+    } catch (e) { simulateur(e); }
     await pause(2000);
   }
   throw new Error("l'appli ne s'affiche pas");
