@@ -3067,7 +3067,7 @@ function shareBinderBox(b){const ts=tabsOf(b.id);const ns=notes.filter(n=>ts.som
   m.querySelector('[data-m=file]').onclick=async()=>{closeModal();toast('Préparation du classeur…');const out=await buildBackup(b.id);shareOut({title:b.name,files:[new File([JSON.stringify(out)],APPNAME+' - classeur '+safeName(b.name)+'.json',{type:'application/json'})]})}})}
 
 /* ---------- Raccourcis (liens directs #c-… classeur, #f-… fiche) ---------- */
-function route(){const h=(location.hash||'').slice(1);const m=/^([cf])-([a-z0-9]+)$/.exec(h);if(!m)return /^d-/.test(h)?orbOuvrir(h):false;
+function route(){const h=(location.hash||'').slice(1);if(/^[dp]-/.test(h)||(PC&&/^f-/.test(h)))return orbOuvrir(h);const m=/^([cf])-([a-z0-9]+)$/.exec(h);if(!m)return false;
   if(m[1]==='c'&&byId(binders,m[2])){stack.length=0;S.view='home';setQ('',true);const b=byId(binders,m[2]);if(isLocked(b)){render();withPin(b,b.name,()=>go('binder',{binderId:m[2],tabId:null}))}else go('binder',{binderId:m[2],tabId:null});return true}
   if(m[1]==='f'){const n=byId(notes,m[2]);if(n&&noteHidden(n)){stack.length=0;S.view='home';render();toast('🔒 Cette fiche est dans un dossier verrouillé');return true}if(n){const t=byId(tabs,n.tabId);stack.length=0;S.view='home';setQ('',true);go('note',{noteId:n.id,binderId:t?.binderId,tabId:n.tabId});return true}}
   toast('Ce raccourci mène à un élément supprimé');return false}
