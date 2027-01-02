@@ -1,0 +1,39 @@
+name: Diagnostic ouverture
+on:
+  push:
+    branches: [essai-diagnostic]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        pages: ['165', '164']
+        essai: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: cc6e7ed9ca16ea22c72ca83926977a4f1cb110e6, path: ancienne }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: |
+          gradle -p ancienne/android assembleDebug --no-daemon -PvCode=1
+          cp ancienne/android/app/build/outputs/apk/debug/app-debug.apk ancienne.apk
+          if [ "${{ matrix.pages }}" = 165 ]; then gradle -p android assembleDebug --no-daemon -PvCode=2; cp android/app/build/outputs/apk/debug/app-debug.apk nouvelle.apk
+          else gradle -p ancienne/android assembleDebug --no-daemon -PvCode=2; cp ancienne/android/app/build/outputs/apk/debug/app-debug.apk nouvelle.apk; fi
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: node android/essais/diagnostic.mjs ancienne.apk nouvelle.apk
