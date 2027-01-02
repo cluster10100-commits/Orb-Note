@@ -165,6 +165,31 @@ public class MainActivity extends Activity {
         try { PostitWidget.refreshAll(this); } catch (Exception ignored) { }
     }
 
+    /* ---------- Synchro par le wifi de la maison, sans Internet ---------- */
+
+    volatile LanServer lan;
+    final android.os.Handler lanMinuteur = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable lanFermer = () -> { if (lan != null) lan.fermer(); };
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        lanMinuteur.removeCallbacks(lanFermer); // la page rouvre la porte elle-même si besoin
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        lanMinuteur.postDelayed(lanFermer, 120000); // laisse finir une synchro en cours
+    }
+
+    @Override
+    protected void onDestroy() {
+        lanMinuteur.removeCallbacks(lanFermer);
+        lanFermer.run();
+        super.onDestroy();
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
@@ -729,6 +754,27 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isViewer() { return viewerMode(); }
+
+        /** Ouvre la porte wifi et renvoie {"ips":[…],"port":…} ; port 0 = impossible. */
+        @JavascriptInterface
+        public String lanStart() {
+            try {
+                synchronized (MainActivity.this) {
+                    if (lan == null) lan = new LanServer((id, action, session, corps) -> {
+                        final String js = "window.orbLan?orbLan(" + id + ",'" + action + "','" + session + "'," + JSONObject.quote(corps) + "):OrbAndroid.lanReply(" + id + ",503,'')";
+                        runOnUiThread(() -> web.evaluateJavascript(js, null));
+                    });
+                }
+                return new JSONObject().put("ips", new JSONArray(LanServer.adresses())).put("port", lan.ouvrir()).toString();
+            } catch (Exception e) { return "{\"ips\":[],\"port\":0}"; }
+        }
+
+        @JavascriptInterface
+        public void lanStop() { if (lan != null) lan.fermer(); }
+
+        /** Réponse de la page à une demande arrivée par le wifi. */
+        @JavascriptInterface
+        public void lanReply(int id, int code, String corps) { if (lan != null) lan.repondre(id, code, corps); }
 
         /** Mise à jour : le gestionnaire de téléchargement d'Android récupère l'APK ; toucher la notification lance l'installation (analyse Play Protect comprise). */
         @JavascriptInterface
