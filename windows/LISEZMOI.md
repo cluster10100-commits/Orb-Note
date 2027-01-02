@@ -5,6 +5,7 @@ Une petite fenêtre Windows (C#, WebView2) qui affiche l'appli web `index.html`,
 - `src/` : la fenêtre. `pont.js` : ce qui relie l'appli à Windows (dictée Windows + H, sauvegardes, mise à jour).
 - `construire.ps1` : fabrique `sortie/Or-Note-To-Be-Installer.exe` (sous Windows).
 - `tests/essai.js` : installe, écrit, ferme, rouvre, met à jour, réinstalle et désinstalle.
+- Synchro : `src/Reseau.cs` cherche le téléphone sur les vrais réseaux du PC et lui parle en direct (ports 47821 à 47824, page déjà chiffrée). Aucun relais Internet. Côté page : ce qui commence par `PC` dans `index.html`.
 - Notes : `%LOCALAPPDATA%\Or Note To Be\Donnees`. Elles sont liées à l'adresse interne `ornotetobe.example` : **ne jamais changer cette adresse** (`Hote` dans `Fenetre.cs`).
 - L'appli web se met à jour seule depuis GitHub Pages (liste `CORE` de `sw.js`). Un changement dans `windows/` demande un nouvel installeur.
 - Le `.exe` n'est pas encore signé.

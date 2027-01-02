@@ -59,6 +59,8 @@ async function telephone() {
   const attentes = {}; let num = 0;
   await ctx.exposeFunction('__rep', (id, code, corps) => attentes[id] && attentes[id](code, corps));
   await ctx.addInitScript(ip => {
+    localStorage.setItem('classeur-devName', '"Téléphone"');
+    if (navigator.serviceWorker) navigator.serviceWorker.register = () => Promise.resolve(); // pas de site réel derrière ce faux téléphone
     window.OrbAndroid = new Proxy({ lanStart: () => JSON.stringify({ port: 47821, ips: [ip] }), lanStop: () => {}, lanReply: (i, c, b) => window.__rep(i, c, b), appVersion: () => '9.9.9', isViewer: () => false, isFind: () => false, folderName: () => '' }, { get: (o, k) => o[k] });
   }, ip);
   const pg = await ctx.newPage(); pg.on('pageerror', e => erreurs.push('téléphone : ' + e.message));
@@ -118,7 +120,7 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   await postit(tel.pg, 'Venu du téléphone');
   await tel.pg.click('#menu'); await tel.pg.click('[data-m=wsync]'); await tel.pg.click('[data-m=code]');
   const code = (await tel.pg.textContent('.synccode')).trim();
-  await pg.click('#menu'); await pg.click('[data-m=wsync]'); ecran('4-synchro.png');
+  await pg.click('#menu'); await pg.click('[data-m=wsync]'); await pg.screenshot({ path: path.join(CAPT, '4-synchro.png') });
   verif(!await pg.$('#mbox [data-m=code]') && /Sur le téléphone/.test(await pg.textContent('#mbox')), 'le PC explique le bon sens : code sur le téléphone');
   await pg.click('[data-m=enter]'); await pg.fill('#paircode', code); const t0 = Date.now(); await pg.click('[data-m=ok]');
   const oui = await tel.pg.waitForSelector('#mbox [data-m=ok]', { timeout: 30000 }).catch(() => null);
@@ -126,13 +128,13 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   await oui.click();
   verif(await attendre(() => pg.evaluate(() => JSON.parse(localStorage.getItem('classeur-syncPairs') || '[]').length), 20000), 'appareils associés');
   const maj = await pg.waitForSelector('#mbox [data-syncgo]', { timeout: 30000 }).catch(() => null);
-  verif(maj, 'le PC voit les nouveautés du téléphone'); await dors(500); ecran('5-synchro-nouveautes.png');
+  verif(maj, 'le PC voit les nouveautés du téléphone'); await dors(500); await pg.screenshot({ path: path.join(CAPT, '5-synchro-nouveautes.png') });
   await pg.click('#mbox [data-syncgo]');
   verif(await attendre(() => a(pg, 'Venu du téléphone'), 30000), 'fiche du téléphone reçue sur le PC');
   const surTel = await attendre(() => a(tel.pg, 'Acheter du pain'), 5000);
   if (!surTel) { const b = await tel.pg.waitForSelector('[data-syncgo]', { timeout: 20000 }).catch(() => null); if (b) await b.click(); }
   verif(surTel || await attendre(() => a(tel.pg, 'Acheter du pain'), 30000), 'fiche du PC reçue sur le téléphone');
-  await dors(1500); ecran('6-synchro-faite.png');
+  await dors(1500); await pg.screenshot({ path: path.join(CAPT, '6-synchro-faite.png') });
   verif(!await pg.evaluate(() => performance.getEntriesByType('resource').some(x => /ntfy/.test(x.name))), 'aucun relais Internet utilisé');
   await pg.click('#mbox [data-m=no]');
   verif(await fermer(), 'se ferme pendant la liaison'); pg = await ouvrir();
