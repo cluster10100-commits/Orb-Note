@@ -21,10 +21,12 @@ namespace OrNoteToBe
         readonly WebView2 vue = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Fond };
         readonly Timer minuteur = new Timer { Interval = 20000 };
         string dossier;
-        bool pretAFermer;
+        readonly string cible; // dossier à ouvrir au démarrage
+        bool pretAFermer, pagePrete;
 
-        public Fenetre()
+        public Fenetre(string cible)
         {
+            this.cible = cible;
             Text = "Or Note To Be";
             BackColor = Fond;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -54,6 +56,7 @@ namespace OrNoteToBe
                 if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                 Windows.SetForegroundWindow(Handle);
                 Activate();
+                OuvrirDemande();
             }
             base.WndProc(ref m);
         }
@@ -90,7 +93,9 @@ namespace OrNoteToBe
                 await c.AddScriptToExecuteOnDocumentCreatedAsync(LirePont());
                 await UtiliserVersion();
                 await ProtegerNotes(c);
-                c.Navigate(Accueil);
+                Raccourcis.Reprendre(); // demande oubliée d'une autre fois
+                c.DOMContentLoaded += (s, e) => { pagePrete = true; OuvrirDemande(); };
+                c.Navigate(cible == null ? Accueil : Accueil + "#" + cible);
                 vue.Focus();
                 minuteur.Start();
             }
@@ -121,6 +126,14 @@ namespace OrNoteToBe
                     "{\"permission\":{\"name\":\"persistent-storage\"},\"setting\":\"granted\",\"origin\":\"https://" + Hote + "\"}");
             }
             catch (Exception e) { Dossiers.Noter("protection du stockage : " + e.Message); }
+        }
+
+        /// <summary>Un raccourci du bureau a été ouvert pendant que l'appli tourne.</summary>
+        void OuvrirDemande()
+        {
+            if (!pagePrete) return;
+            var d = Raccourcis.Reprendre();
+            if (d != null) Dire("ouvrir|" + d);
         }
 
         /// <summary>Branche l'adresse interne sur le dossier de la version choisie.</summary>
@@ -231,6 +244,12 @@ namespace OrNoteToBe
                 Reseau.Reponse r;
                 if (p[2] == "cherche")
                     r = new Reseau.Reponse { Code = 200, Texte = string.Join(",", await Task.Run(Reseau.Chercher)) };
+                else if (p[2] == "bureau" && p.Length == 6)
+                {
+                    r = new Reseau.Reponse { Code = 500, Texte = "" };
+                    try { Raccourcis.Creer(p[3], Uri.UnescapeDataString(p[4]), p[5].Split(',')); r.Code = 200; }
+                    catch (Exception x) { Dossiers.Noter("raccourci : " + x.Message); }
+                }
                 else if (p.Length == 7 && int.TryParse(p[2], out var ms))
                     r = await Task.Run(() => Reseau.Demander(p[3], p[4], p[5] == "P" ? p[6] : null, ms));
                 else return;

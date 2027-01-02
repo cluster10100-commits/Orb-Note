@@ -26,8 +26,8 @@ const site = http.createServer((q, r) => {
 const journal = () => { try { console.log(fs.readFileSync(path.join(LOCAL, 'Or Note To Be', 'journal.txt'), 'utf8')); } catch (_) {} };
 const erreurs = [];
 let nav;
-async function ouvrir() {
-  spawn(EXE, [], { detached: true, stdio: 'ignore', env: { ...process.env, ORNOTE_SOURCE: 'http://127.0.0.1:8123/', ORNOTE_ESSAI: '--remote-debugging-port=9222 --use-fake-device-for-media-stream' } }).unref();
+async function ouvrir(args = []) {
+  spawn(EXE, args, { detached: true, stdio: 'ignore', env: { ...process.env, ORNOTE_SOURCE: 'http://127.0.0.1:8123/', ORNOTE_ESSAI: '--remote-debugging-port=9222 --use-fake-device-for-media-stream' } }).unref();
   const t = Date.now();
   for (let i = 0; i < 80; i++) {
     await dors(500);
@@ -114,6 +114,53 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
     verif(await pg.inputValue('#q') === 'garage', 'texte dicté envoyé dans la recherche');
     await pg.click('#qclear');
   } else console.log('      dictée de secours non déclenchée (le moteur écoute)');
+
+  // Raccourcis sur le bureau : classeur ouvert, onglet d'un classeur verrouillé
+  const lnk = n => path.join(BUREAU, n + '.lnk'), infos = n => JSON.parse(ps(`$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${lnk(n)}'); @{a=$s.Arguments;t=$s.TargetPath;i=$s.IconLocation} | ConvertTo-Json -Compress`));
+  const lancer = n => ps(`Start-Process '${lnk(n)}'`), poser = async sel => { await pg.click(sel); await pg.click('[data-m=desk]'); await dors(1500); };
+  const ici = () => pg.evaluate(() => document.querySelector('#app').innerText), accueil = async () => { await pg.click('.crumb [data-act=home]').catch(() => {}); await dors(400); };
+  const L0 = await fiches(pg), maison = L0.find(x => x.kind === 'binder' && x.name === 'Maison'), sante = L0.find(x => x.kind === 'binder' && x.name === 'Santé'), ongS = L0.find(x => x.kind === 'tab' && x.binderId === sante.id), ongM = L0.filter(x => x.kind === 'tab' && x.binderId === maison.id);
+  await pg.click(`[data-bdots="${maison.id}"]`); await pg.screenshot({ path: path.join(CAPT, '7-menu-bureau.png') }); await pg.click('[data-m=desk]'); await dors(1500);
+  verif(fs.existsSync(lnk('Maison')) && infos('Maison').a === '--ouvrir d-' + maison.id && infos('Maison').t === EXE && fs.existsSync(infos('Maison').i.replace(/,0$/, '')), 'classeur posé sur le bureau, avec son icône');
+  await poser(`[data-bdots="${maison.id}"]`);
+  verif(!fs.existsSync(lnk('Maison (2)')), 'le reposer ne fait pas de double');
+  lancer('Maison'); verif(await attendre(async () => (await ici()).includes(ongM[0].name) && !(await pg.$('#memot')), 15000), 'le raccourci ouvre le classeur dans la fenêtre déjà ouverte'); verif(nbFenetres() === 1, 'toujours une seule fenêtre');
+  await accueil();
+  // onglet de Santé posé sur le bureau, puis Santé verrouillé par le code 2468
+  await pg.click(`[data-binder="${sante.id}"]`); await dors(500); await poser(`[data-tab="${ongS.id}"] .tdots`);
+  verif(fs.existsSync(lnk(ongS.name)), 'onglet posé sur le bureau : ' + ongS.name); await accueil();
+  const pin = async () => { await pg.waitForSelector('.zask #pinv', { timeout: 15000 }); await pg.fill('.zask #pinv', '2468'); await pg.click('.zask .btn.pri'); await dors(700); };
+  // un document (photo) rangé dans Maison, et une fiche de texte dans Santé
+  const dossierM = ongM[0];
+  await pg.evaluate(async ([tm, ts]) => {
+    const c = document.createElement('canvas'); c.width = 300; c.height = 200; const g = c.getContext('2d'); g.fillStyle = '#2a8'; g.fillRect(0, 0, 300, 200); g.fillStyle = '#fd5'; g.fillRect(90, 50, 120, 100);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')), now = Date.now();
+    const db = await new Promise(r => { const q = indexedDB.open('classeur'); q.onsuccess = () => r(q.result); }), t = db.transaction(['items', 'blobs'], 'readwrite');
+    t.objectStore('blobs').put({ id: 'docbureau1', blob });
+    t.objectStore('items').put({ id: 'notebureau1', kind: 'note', tabId: tm, title: 'Photo du jardin', body: '', created: now, updated: now, files: [{ id: 'docbureau1', name: 'jardin.png', type: 'image/png', size: blob.size }] });
+    t.objectStore('items').put({ id: 'notebureau2', kind: 'note', tabId: ts, title: 'Ordonnance secrète', body: 'Texte caché', created: now, updated: now, files: [] });
+    await new Promise(r => t.oncomplete = r); db.close();
+  }, [dossierM.id, ongS.id]);
+  await fermer(); pg = await ouvrir(['--ouvrir', 'p-docbureau1']);
+  const lecteur = async nom => !(await pg.$eval('#viewer', v => v.hidden)) && (await pg.textContent('#vname')).includes(nom);
+  verif(await attendre(() => lecteur('jardin'), 10000) && await attendre(() => pg.$('#vpages img'), 8000), 'appli fermée : le raccourci ouvre directement le document'); await dors(700);
+  await pg.screenshot({ path: path.join(CAPT, '8-document.png') });
+  await pg.click('#vdesk'); await dors(1500); verif(fs.existsSync(lnk('Photo du jardin')) && infos('Photo du jardin').a === '--ouvrir p-docbureau1', 'document posé sur le bureau depuis le lecteur');
+  await pg.click('#vclose'); await dors(400); verif((await ici()).includes(dossierM.name), 'en le fermant, on retombe dans son dossier');
+  await accueil(); lancer('Photo du jardin'); verif(await attendre(() => lecteur('jardin'), 15000) && nbFenetres() === 1, 'appli ouverte : le document s\'ouvre dans la même fenêtre');
+  await pg.click('#vclose'); await dors(300); await accueil();
+  await pg.click(`[data-bdots="${sante.id}"]`); await pg.click('[data-m=lock]'); await pin(); await pin();
+  verif((await fiches(pg)).find(x => x.id === sante.id).pinH, 'classeur Santé verrouillé');
+  await fermer(); ps("(New-Object -ComObject Shell.Application).MinimizeAll()"); await dors(1500); ecran('8-bureau.png');
+  pg = await ouvrir(infos(ongS.name).a.split(' ')); await dors(800); await pg.screenshot({ path: path.join(CAPT, '9-code.png') });
+  verif(await pg.$('.zask #pinv') && !(await pg.$('.bptxt')), 'appli fermée : le raccourci d\'un dossier verrouillé demande le code');
+  await pin(); verif(!(await pg.$('#memot')) && (await ici()).includes(ongS.name), 'bon code : l\'onglet s\'ouvre');
+  await accueil();
+  await pg.evaluate(() => window.orbOuvrir('f-notebureau2')); await dors(500);
+  verif(await pg.$('.zask #pinv') && !/Texte caché/.test(await pg.evaluate(() => document.body.innerText)), 'document d\'un dossier verrouillé : code demandé, rien de visible avant');
+  await pin(); verif(await attendre(() => lecteur('Ordonnance'), 5000), 'bon code : le document s\'ouvre'); await pg.click('#vclose'); await dors(300); await accueil();
+  await pg.evaluate(() => window.orbOuvrir('p-efface')); verif(/supprimé/.test(await pg.textContent('#toast')), 'document supprimé : message clair');
+  await fermer(); pg = await ouvrir();
 
   // Association et synchro avec un téléphone du réseau
   const tel = await telephone(); console.log('      téléphone d\'essai sur ' + tel.ip);

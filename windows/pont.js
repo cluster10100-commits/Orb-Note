@@ -18,6 +18,8 @@
       if (!r.code) throw new Error('pas de réponse');
       return r;
     },
+    /* raccourci sur le bureau : cible (d-… ou f-…), nom, images PNG de l'icône en base64 */
+    bureau: (cible, nom, images) => lanDire('bureau|' + [cible, encodeURIComponent(nom), images.join(',')].join('|'), 15000).then(r => r.code === 200 ? 'ok' : ''),
     /* téléphones où l'appli est ouverte, sur les vrais réseaux de ce PC */
     find: () => recherche || (recherche = lanDire('cherche', 20000).then(r => {
       recherche = null;
@@ -31,6 +33,7 @@
       if (f) f({ code: +code, text: e.data.slice(6 + id.length + code.length) });
       return;
     }
+    if (typeof e.data === 'string' && e.data.startsWith('ouvrir|')) { window.orbOuvrir && window.orbOuvrir(e.data.slice(7)); return; }
     if (attentes[e.data]) { attentes[e.data](); delete attentes[e.data]; }
     if (e.data === 'sauve') bandeau('Sauvegarde rangée dans Documents › Or Note To Be › Sauvegardes', 'Ouvrir le dossier', () => dire('dossier-sauvegardes'));
     if (e.data === 'sauve-rate') bandeau('La sauvegarde n\'a pas pu être enregistrée. Vérifiez la place sur le disque, puis réessayez.');
