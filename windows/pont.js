@@ -5,7 +5,32 @@
   const dire = m => pc.postMessage(m);
   const attentes = {};
   const attendre = (nom, ms) => new Promise(ok => { const t = setTimeout(ok, ms); attentes[nom] = () => { clearTimeout(t); ok(); }; });
+  /* Synchro wifi : le programme parle au téléphone à la place de la page (voir « PC » dans index.html). */
+  const lan = {}; let numero = 0, recherche = null;
+  const lanDire = (suite, ms) => new Promise(ok => {
+    const id = ++numero, t = setTimeout(() => { delete lan[id]; ok({ code: 0, text: '' }); }, ms);
+    lan[id] = r => { clearTimeout(t); delete lan[id]; ok(r); };
+    dire('lan|' + id + '|' + suite);
+  });
+  window.OrbPC = {
+    fetch: async (base, chemin, corps, ms) => {
+      const r = await lanDire([Math.round(ms), base, chemin, corps === null ? 'G' : 'P', corps === null ? '' : corps].join('|'), ms + 3000);
+      if (!r.code) throw new Error('pas de réponse');
+      return r;
+    },
+    /* téléphones où l'appli est ouverte, sur les vrais réseaux de ce PC */
+    find: () => recherche || (recherche = lanDire('cherche', 20000).then(r => {
+      recherche = null;
+      return r.text ? r.text.split(',').map(x => ({ ip: x.split(':')[0], port: +x.split(':')[1] })) : [];
+    }))
+  };
+
   pc.addEventListener('message', e => {
+    if (typeof e.data === 'string' && e.data.startsWith('lan|')) {
+      const [, id, code] = e.data.split('|', 3), f = lan[id];
+      if (f) f({ code: +code, text: e.data.slice(6 + id.length + code.length) });
+      return;
+    }
     if (attentes[e.data]) { attentes[e.data](); delete attentes[e.data]; }
     if (e.data === 'sauve') bandeau('Sauvegarde rangée dans Documents › Or Note To Be › Sauvegardes', 'Ouvrir le dossier', () => dire('dossier-sauvegardes'));
     if (e.data === 'sauve-rate') bandeau('La sauvegarde n\'a pas pu être enregistrée. Vérifiez la place sur le disque, puis réessayez.');

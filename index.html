@@ -2026,8 +2026,11 @@ let syncPokeT=null;function syncPoke(){clearTimeout(syncPokeT);syncPokeT=setTime
 /* ---- Mise en relation par un petit relais public (ntfy.sh) : il ne transmet que de quoi se trouver,
    jamais les fiches, qui passent en direct (WebRTC, chiffré), par le wifi ou par Internet (4G/5G). ---- */
 const RELAY='https://ntfy.sh/';
-const relaySend=(topic,o)=>fetch(RELAY+topic,{method:'POST',body:JSON.stringify(o),credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('relais '+r.status)},e=>{throw new Error('réseau : '+(e&&e.message||e))});
-function relayListen(topics,fn){if(!window.EventSource||!topics.length)return {close(){}};const es=new EventSource(RELAY+topics.join(',')+'/sse');
+/* Programme Windows : c'est lui qui parle au téléphone sur le wifi (pas de question du navigateur, vrais réseaux du PC).
+   Il n'utilise aucun relais Internet. Absent partout ailleurs (window.OrbPC, voir windows/pont.js). */
+const PC=window.OrbPC||null;
+const relaySend=(topic,o)=>PC?Promise.reject(new Error('sans relais')):fetch(RELAY+topic,{method:'POST',body:JSON.stringify(o),credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('relais '+r.status)},e=>{throw new Error('réseau : '+(e&&e.message||e))});
+function relayListen(topics,fn){if(PC||!window.EventSource||!topics.length)return {close(){}};const es=new EventSource(RELAY+topics.join(',')+'/sse');
   es.onmessage=e=>{let m,o;try{m=JSON.parse(e.data);if(m.event&&m.event!=='message')return;o=JSON.parse(m.message)}catch(x){return}fn(o,m.topic)};return es}
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 function rtcWait(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
@@ -2108,10 +2111,10 @@ async function lanRx(sid,body,rep){const S=LAN.open[sid];if(!S){rep(410);return}
   if(!a.length){S.seen=Date.now();rep(204);return}
   const n=++S.txN;S.last={n,s:n+'.'+await lanEnc(S.key,lanIv(2,n),a)};S.seen=Date.now();rep(200,S.last.s)}
 /* --- Côté PC : appelle le téléphone --- */
-function lanFetch(base,path,body,ms,opt){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+function lanFetch(base,path,body,ms,opt){if(PC)return PC.fetch(base,path,body,ms);const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   return fetch('http://'+base+path,{method:body===null?'GET':'POST',body:body===null?undefined:body,signal:c.signal,credentials:'omit',cache:'no-store',targetAddressSpace:'local',...opt}).then(async r=>({code:r.status,text:await r.text()})).finally(()=>clearTimeout(t))}
 const lanPing=(base,ms)=>lanFetch(base,'/orb/ping',null,ms).then(r=>r.text==='orb1',()=>false);
-async function lanPerm(){if(AND)return LAN.perm='';let s;
+async function lanPerm(){if(AND)return LAN.perm='';if(PC)return LAN.perm='granted';let s;
   try{s=(await navigator.permissions.query({name:'local-network'})).state}catch(e){s=LS.get('lanOk',false)?'granted':'prompt'}
   return LAN.perm=s}
 async function lanCall(p,base){const k=await lanKey('orb-wifi|'+p.key),iv=crypto.getRandomValues(new Uint8Array(12)),n=lanRnd(16);
@@ -2135,6 +2138,7 @@ async function lanFind(p,scan,full){const L=Object.assign({ips:[],port:LAN_PORTS
   const go=async ip=>{const b=ip+':'+L.port;try{if(await lanPing(b,2500)&&await lanCall(p,b)){lanKeep(p.dev,{ips:[ip,...ips.filter(x=>x!==ip)].slice(0,4),port:L.port});return true}}catch(e){}return false};
   for(const ip of ips)if(await go(ip))return true;
   if(!scan)return false;
+  if(PC){for(const f of await PC.find())try{if(await lanCall(p,f.ip+':'+f.port)){lanKeep(p.dev,{ips:[f.ip,...ips.filter(x=>x!==f.ip)].slice(0,4),port:f.port});return true}}catch(e){}return false}
   for(const net of [...new Set([...ips.map(x=>x.replace(/\d+$/,'')),...(full||!ips.length?LAN_NETS.slice(0,full?5:2):[])])].slice(0,7)){const todo=Array.from({length:254},(_,i)=>net+(i+1)).filter(x=>!ips.includes(x)),hits=[];
     await Promise.all(Array.from({length:32},async()=>{while(todo.length){const ip=todo.shift();if(await lanPing(ip+':'+L.port,1500))hits.push(ip)}}));
     for(const ip of hits)if(await go(ip))return true}
@@ -2151,7 +2155,7 @@ async function lanTry(asked){if(AND||!lanCan()||(!asked&&(LAN.busy||document.hid
       /* on laisse à la personne le temps de lire et de répondre à la question du navigateur */
       const t=[...new Set(all.flatMap(p=>[LS.get('lanIp',{})[p.dev],...((p.lan||{}).ips||[]).map(ip=>ip)].filter(x=>x&&lanIpOk(x)).map(ip=>ip+':'+((p.lan||{}).port||LAN_PORTS[0]))))];if(!t.length)t.push('192.168.1.1:'+LAN_PORTS[0]);
       const r=await Promise.all(t.map(b=>lanPing(b,45000)));if(r.some(Boolean))LS.set('lanOk',true);if(await lanPerm()==='denied')return}
-    const scan=asked||Date.now()-LAN.scanAt>600000;if(scan)LAN.scanAt=Date.now();
+    const scan=asked||Date.now()-LAN.scanAt>(PC?60000:600000);if(scan)LAN.scanAt=Date.now();
     for(const p of all){if(!dead(p)){ok++;continue}if(!asked&&syncPC[p.dev]&&syncPC[p.dev]._t>Date.now()-8000)continue;if(await lanFind(p,scan,!!asked)){ok++;LS.set('lanOk',true)}}
     await lanPerm()}
   finally{LAN.busy=false;if(asked||ok)LAN.msg=ok||LAN.perm==='denied'?'':'Téléphone pas trouvé. Ouvrez Or Note To Be dessus, sur le même wifi ou le même partage de connexion que ce PC. Sinon, tapez ci-dessous l\'adresse affichée sur le téléphone.';syncUI()}}
@@ -2159,11 +2163,12 @@ setInterval(()=>{if(SYNC.pairs().length)lanTry().catch(()=>{})},20000);
 function lanBox(){const ps=SYNC.pairs();if(!ps.length)return '';const box=(ok,t,b)=>`<div class="list lanbox${ok?' ok':''}"><b>🏠 Même sans Internet</b><p class="meta">${t}</p>${b||''}</div>`;
   if(AND){if(!AND.lanStart)return box(0,'Installez la dernière appli Android pour que le PC trouve ce téléphone quand Internet est coupé.');
     return LAN.info&&LAN.info.port&&LAN.info.ips.length?box(1,'✓ Prêt : le PC peut trouver cet appareil sur le wifi ou sur son partage de connexion, même sans Internet. Gardez l\'appli ouverte pendant la synchro.<br>Adresse de ce téléphone : <b>'+esc(LAN.info.ips[0])+'</b> (à taper sur le PC seulement s\'il ne le trouve pas)'):box(0,'Connectez cet appareil au wifi de la maison pour que le PC puisse le trouver.')}
+  if(PC&&!LAN.msg&&ps.every(p=>SYNC.peers[p.dev]&&SYNC.peers[p.dev].live))return '';
   const off=ps.filter(p=>!(SYNC.peers[p.dev]&&SYNC.peers[p.dev].live)),btn=t=>`<div class="bar"><button class="btn pri" data-m="lan" ${LAN.busy&&LAN.msg?'disabled':''}>${t}</button></div>`;
   if(LAN.perm==='denied')return box(0,'Le navigateur bloque l\'accès au wifi. Touchez l\'icône à gauche de l\'adresse de la page, puis autorisez « Réseau local ».');
   if(LAN.perm!=='granted')return box(0,LAN.msg?esc(LAN.msg):'Le navigateur va demander si cette page peut accéder au réseau local : répondez « Autoriser ». C\'est à faire une seule fois.',btn('Activer la synchro sans Internet'));
   const ipIn=off.length?`<div class="bar" style="align-items:center"><input type="text" id="lanip" data-nofocus inputmode="decimal" placeholder="Adresse du téléphone, ex. 192.168.1.23" value="${esc(LS.get('lanIp',{})[off[0].dev]||'')}" style="flex:1;min-width:12em"></div>`:'';
-  return box(1,LAN.msg?esc(LAN.msg):'✓ Prêt : si Internet est coupé, ce PC cherche le téléphone directement sur le wifi de la box ou sur le partage de connexion du téléphone.',off.length?btn('Chercher le téléphone')+ipIn:'')}
+  return box(1,LAN.msg?esc(LAN.msg):PC?'✓ Prêt : ce PC cherche le téléphone tout seul sur le wifi de la box ou sur son partage de connexion.':'✓ Prêt : si Internet est coupé, ce PC cherche le téléphone directement sur le wifi de la box ou sur le partage de connexion du téléphone.',off.length?btn('Chercher le téléphone')+ipIn:'')}
 /* ---- Associer deux appareils avec un code à 4 chiffres ---- */
 let pairES=null;
 function pairStop(){try{pairES&&pairES.close()}catch(e){}pairES=null}
@@ -2190,7 +2195,7 @@ async function lanPairPC(code,st){const k=await lanKey('orb-pair|'+code),n=lanRn
   const before=SYNC.pairs().length,stop=()=>LAN.pairDone||SYNC.pairs().length!==before;
   const say=t=>{if(!stop()&&st&&st.isConnected)st.textContent=t};
   const known=SYNC.pairs().flatMap(p=>(p.lan&&p.lan.ips)||[]),typed=Object.values(LS.get('lanIp',{}));
-  const first=[...new Set([...typed,...known].filter(lanIpOk))],nets=[...new Set([...first.map(x=>x.replace(/\d+$/,'')),...LAN_NETS])].slice(0,7);
+  const first=[...new Set([...(PC?(await PC.find()).map(f=>f.ip):[]),...typed,...known].filter(lanIpOk))],nets=PC?[]:[...new Set([...first.map(x=>x.replace(/\d+$/,'')),...LAN_NETS])].slice(0,7);
   const todo=[...first,...nets.flatMap(net=>Array.from({length:254},(_,i)=>net+(i+1)))].filter((x,i,a)=>a.indexOf(x)===i);let found=null;
   const ask=async ip=>{for(const port of first.includes(ip)?LAN_PORTS:[LAN_PORTS[0]]){const b=ip+':'+port;let r;try{if(!await lanPing(b,1500))continue;r=await lanFetch(b,'/orb/pair',body,8000)}catch(e){continue}
       if(r.code===202||r.code===200){found=found||{ip,port};return true}}return false};
@@ -2208,7 +2213,7 @@ async function lanPairPC(code,st){const k=await lanKey('orb-pair|'+code),n=lanRn
 function pairEnterCode(){modal(`<div class="syncm"><h3>J'ai un code</h3><p>Tapez le code à 4 chiffres affiché sur l'autre appareil.</p><input type="text" id="paircode" inputmode="numeric" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:.3em;text-align:center;width:6em"><p class="meta" id="pairst"></p><div class="mrow"><button class="btn" data-m="no">Annuler</button><button class="btn pri" data-m="ok">Associer</button></div></div>`,m=>{
   m.querySelector('[data-m=no]').onclick=()=>{pairStop();syncOpen()};
   m.querySelector('[data-m=ok]').onclick=()=>{const code=(m.querySelector('#paircode').value||'').replace(/\D/g,'');const st=m.querySelector('#pairst');if(code.length!==4){st.textContent='Il faut 4 chiffres.';return}
-    pairStop();const topic='orbnote-pair-'+code;st.textContent='Demande envoyée… acceptez sur l\'autre appareil.';
+    pairStop();const topic='orbnote-pair-'+code;st.textContent=PC?'Recherche du téléphone sur le wifi…':'Demande envoyée… acceptez sur l\'autre appareil.';
     pairES=relayListen([topic],o=>{if(o.k!=='pairok'||o.to!==syncDev()||!o.key)return;pairStop();pairAdd({dev:o.dev,name:String(o.name||'Appareil').slice(0,40),key:o.key});toast('« '+o.name+' » associé : comparaison…');syncOpen()});
     pairES.onopen=()=>relaySend(topic,{k:'pairreq',dev:syncDev(),name:syncName()}).catch(e=>{relayErr(e);if(!LAN.pairDone)st.textContent=AND?'Le relais Internet ne répond pas ('+relayWhy(e)+'). Sans lui : sur le téléphone « Montrer un code », et tapez ce code sur le PC.':'Le relais Internet ne répond pas ('+relayWhy(e)+'). Recherche du téléphone sur le wifi…'});
     pairES.onerror=()=>{if(pairES&&pairES._err)return;if(pairES)pairES._err=1;relayErr(new Error('relais injoignable (écoute)'));if(AND&&!LAN.pairDone)st.textContent='Le relais Internet ne répond pas. Sans lui : sur le téléphone « Montrer un code », et tapez ce code sur le PC.'};
@@ -2221,16 +2226,16 @@ function syncBanner(){const ps=Object.values(SYNC.peers).filter(P=>P.live&&(P.bu
   return '<div id="syncbar">'+ps.map(P=>`<div class="list syncb"><span style="flex:1;min-width:12em"><b>🔄 ${esc(P.name)}</b> ${P.busy==='apply'?'· '+esc(P.step||'Synchro…'):'a '+esc(syncDiffTxt(P.diff))+' pour cet appareil'}</span>${P.busy?'':`<button class="btn pri" data-syncgo="${esc(P.dev)}">Mettre à jour</button>`}</div>`).join('')+'</div>'}
 function syncUI(){const b=$('#syncbar');if(b)b.outerHTML=syncBanner();if($('#modal').classList.contains('open')&&$('#mbox .syncm.main'))syncOpen()}
 function syncOpen(){const ps=SYNC.pairs(),peers=LS.get('syncPeers',{});
-  const row=p=>{const P=SYNC.peers[p.dev],on=P&&P.live,last=(peers[p.dev]||{}).at;return `<div class="list" style="padding:10px 14px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:10em"><b>${on?'🟢':'⚪'} ${esc(p.name)}</b><br><span class="meta">${on?(P.busy?esc(P.step||'Comparaison…'):P.err?'⚠ '+esc(P.err):P.diff&&P.diff.total?esc(syncDiffTxt(P.diff))+' à recevoir':'✓ Tout est pareil')+(P.chan.lan?' · en direct par le wifi':''):'Pas là : ouvrez l\'appli sur cet appareil (wifi ou 4G/5G)'}${last?' · dernière synchro '+esc(new Date(last).toLocaleString(LOC,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</span></span>${on&&!P.busy?`<button class="btn pri" data-syncgo="${esc(p.dev)}">Synchroniser</button>`:''}<button class="btn" data-syncdel="${esc(p.dev)}" title="Ne plus synchroniser avec cet appareil">✕</button></div>`};
-  modal(`<div class="syncm main"><h3>🔄 Synchro wifi</h3><p class="meta">Vos appareils (PC, tablette, téléphone) se mettent à jour entre eux, en direct et chiffré, quand l'appli est ouverte des deux côtés : à la maison par le wifi, ou dehors en 4G/5G. Les suppressions suivent aussi. Une copie de secours est faite avant chaque synchro.</p>
+  const row=p=>{const P=SYNC.peers[p.dev],on=P&&P.live,last=(peers[p.dev]||{}).at;return `<div class="list" style="padding:10px 14px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:10em"><b>${on?'🟢':'⚪'} ${esc(p.name)}</b><br><span class="meta">${on?(P.busy?esc(P.step||'Comparaison…'):P.err?'⚠ '+esc(P.err):P.diff&&P.diff.total?esc(syncDiffTxt(P.diff))+' à recevoir':'✓ Tout est pareil')+(P.chan.lan?' · en direct par le wifi':''):PC?'Pas là : ouvrez l\'appli sur cet appareil, sur le même wifi':'Pas là : ouvrez l\'appli sur cet appareil (wifi ou 4G/5G)'}${last?' · dernière synchro '+esc(new Date(last).toLocaleString(LOC,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</span></span>${on&&!P.busy?`<button class="btn pri" data-syncgo="${esc(p.dev)}">Synchroniser</button>`:''}<button class="btn" data-syncdel="${esc(p.dev)}" title="Ne plus synchroniser avec cet appareil">✕</button></div>`};
+  modal(`<div class="syncm main"><h3>🔄 Synchro wifi</h3><p class="meta">Vos appareils (PC, tablette, téléphone) se mettent à jour entre eux, en direct et chiffré, quand l'appli est ouverte des deux côtés : ${PC?'sur la même box, ou par le partage de connexion du téléphone. Rien ne passe par Internet.':'à la maison par le wifi, ou dehors en 4G/5G.'} Les suppressions suivent aussi. Une copie de secours est faite avant chaque synchro.</p>
   <label class="meta">Nom de cet appareil</label><input type="text" id="devname" data-nofocus value="${esc(syncName())}" maxlength="40">
-  ${ps.length?ps.map(row).join(''):'<p class="meta" style="margin:12px 0"><b>Aucun appareil associé.</b> Sur le PC, touchez « Montrer un code » ; sur le téléphone, « J\'ai un code ».</p>'}
+  ${ps.length?ps.map(row).join(''):'<p class="meta" style="margin:12px 0"><b>Aucun appareil associé.</b> '+(PC?'Sur le téléphone : ⋮ › Synchro wifi › « Montrer un code ». Ici, cliquez sur « J\'ai un code » et tapez-le.':'Sur le PC, touchez « Montrer un code » ; sur le téléphone, « J\'ai un code ».')+'</p>'}
   ${window.RTCPeerConnection?'':'<p class="meta" style="color:#d0312d">Ce navigateur ne permet pas la synchro wifi.</p>'}
   ${lanBox()}
-  <div class="bar"><button class="btn" data-m="code">Montrer un code</button><button class="btn" data-m="enter">J'ai un code</button></div>
+  <div class="bar">${PC?'':'<button class="btn" data-m="code">Montrer un code</button>'}<button class="btn" data-m="enter">J'ai un code</button></div>
   <div class="bar"><button class="btn" data-m="undo">Revenir à avant une synchro</button></div>
   <div class="mrow"><button class="btn pri" data-m="no">Fermer</button></div></div>`,m=>{
-    m.querySelector('[data-m=no]').onclick=closeModal;m.querySelector('[data-m=code]').onclick=pairShowCode;m.querySelector('[data-m=enter]').onclick=pairEnterCode;m.querySelector('[data-m=undo]').onclick=syncUndoBox;const lb=m.querySelector('[data-m=lan]');if(lb)lb.onclick=()=>{const f=m.querySelector('#lanip'),o=LS.get('lanIp',{}),off=SYNC.pairs().filter(p=>!(SYNC.peers[p.dev]&&SYNC.peers[p.dev].live));if(f&&off.length){const v=f.value.trim();if(v&&!lanIpOk(v)){toast('Adresse incomplète : 4 nombres séparés par des points');return}off.forEach(p=>{if(v)o[p.dev]=v;else delete o[p.dev]});LS.set('lanIp',o)}lanTry(true).catch(()=>{})};
+    m.querySelector('[data-m=no]').onclick=closeModal;const sc=m.querySelector('[data-m=code]');if(sc)sc.onclick=pairShowCode;m.querySelector('[data-m=enter]').onclick=pairEnterCode;m.querySelector('[data-m=undo]').onclick=syncUndoBox;const lb=m.querySelector('[data-m=lan]');if(lb)lb.onclick=()=>{const f=m.querySelector('#lanip'),o=LS.get('lanIp',{}),off=SYNC.pairs().filter(p=>!(SYNC.peers[p.dev]&&SYNC.peers[p.dev].live));if(f&&off.length){const v=f.value.trim();if(v&&!lanIpOk(v)){toast('Adresse incomplète : 4 nombres séparés par des points');return}off.forEach(p=>{if(v)o[p.dev]=v;else delete o[p.dev]});LS.set('lanIp',o)}lanTry(true).catch(()=>{})};
     const dn=m.querySelector('#devname');dn.onchange=()=>{LS.set('devName',dn.value.trim().slice(0,40))};
     m.querySelectorAll('[data-syncdel]').forEach(b=>b.onclick=()=>{const d=b.dataset.syncdel,p=SYNC.pairs().find(x=>x.dev===d);confirmBox('Ne plus synchroniser avec « '+(p?p.name:'')+' » ? Aucune fiche n\'est effacée.',()=>{LS.set('syncPairs',SYNC.pairs().filter(x=>x.dev!==d));const P=SYNC.peers[d];if(P){try{P.chan.close()}catch(e){}P.end()}syncStart();syncOpen()})})})}
 async function syncUndoBox(){const s=await syncSnaps();if(!s.length){toast('Aucune copie de secours de synchro pour l\'instant');return}

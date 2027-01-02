@@ -47,6 +47,32 @@ async function fermer() {
 }
 const version = pg => pg.evaluate(async () => (await (await fetch('index.html')).text()).match(/WEBV='(\d+)'/)[1]);
 const fiches = pg => pg.evaluate(() => new Promise(r => { const q = indexedDB.open('classeur'); q.onsuccess = () => { const t = q.result.transaction('items').objectStore('items').getAll(); t.onsuccess = () => { q.result.close(); r(t.result); }; }; }));
+const attendre = async (f, ms) => { for (const t = Date.now(); Date.now() - t < ms; await dors(300)) { const v = await f().catch(() => null); if (v) return v; } return null; };
+
+/* Un « téléphone » : la même appli dans un autre navigateur, avec la porte wifi de LanServer.java refaite ici.
+   Il écoute sur la vraie adresse réseau de la machine : le programme doit le trouver tout seul. */
+async function telephone() {
+  const ip = ps("(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress");
+  const nv = await chromium.launch({ channel: 'msedge' }), ctx = await nv.newContext({ locale: 'fr-FR' });
+  await ctx.route('https://tel.test/**', r => { const f = new URL(r.request().url()).pathname.slice(1) || 'index.html', p = path.join(RACINE, f); fs.existsSync(p) && f !== 'sw.js' ? r.fulfill({ path: p }) : r.fulfill({ status: 404, body: '' }); });
+  await ctx.route('https://ntfy.sh/**', r => r.abort());
+  const attentes = {}; let num = 0;
+  await ctx.exposeFunction('__rep', (id, code, corps) => attentes[id] && attentes[id](code, corps));
+  await ctx.addInitScript(ip => {
+    window.OrbAndroid = new Proxy({ lanStart: () => JSON.stringify({ port: 47821, ips: [ip] }), lanStop: () => {}, lanReply: (i, c, b) => window.__rep(i, c, b), appVersion: () => '9.9.9', isViewer: () => false, isFind: () => false }, { get: (o, k) => o[k] });
+  }, ip);
+  const pg = await ctx.newPage(); pg.on('pageerror', e => erreurs.push('téléphone : ' + e.message));
+  await pg.goto('https://tel.test/index.html'); await pg.waitForSelector('#memot');
+  const srv = http.createServer((q, r) => {
+    const fin = (c, b) => { r.writeHead(c, { 'Content-Type': 'text/plain; charset=utf-8' }); r.end(b); };
+    const [chemin, session = ''] = q.url.split('?'); if (chemin === '/orb/ping') return fin(200, 'orb1');
+    let d = ''; q.setEncoding('utf8'); q.on('data', x => d += x); q.on('end', () => { const id = ++num; attentes[id] = (c, b) => { delete attentes[id]; fin(c, b); }; pg.evaluate(a => window.orbLan(...a), [id, chemin.slice(5), session, d]).catch(() => fin(504, '')); });
+  });
+  await new Promise((r, j) => { srv.on('error', j); srv.listen(47821, ip, r); });
+  return { pg, ip, fin: async () => { srv.close(); srv.closeAllConnections(); await nv.close(); } };
+}
+const postit = async (pg, t) => { await pg.click('#postit'); await pg.waitForTimeout(400); const c = await pg.$('[data-m=app],[data-pi=app]'); if (c) await c.click(); await pg.waitForSelector('#pitxt'); await pg.fill('#pitxt', t); await pg.click('[data-pi=ok]'); await dors(500); };
+const a = async (pg, t) => (await fiches(pg)).some(n => (n.body || '').includes(t));
 const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=fr', '/TASKS=bureau']);
 
 (async () => {
@@ -64,7 +90,7 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   verif(await pg.evaluate(() => isSecureContext && !!indexedDB), 'stockage des notes disponible');
   verif(await pg.evaluate(() => navigator.storage.persisted()), 'notes protégées si le disque est plein');
   ecran('1-accueil.png');
-  await pg.click('#postit'); await pg.waitForSelector('#pitxt'); await pg.fill('#pitxt', 'Acheter du pain'); await pg.click('[data-pi=ok]'); await dors(500);
+  await postit(pg, 'Acheter du pain');
   verif((await fiches(pg)).some(n => /Acheter du pain/.test(n.body || '')), 'post-it créé');
   await pg.click('#memot'); await pg.keyboard.type('Rappeler le garage'); // fermeture aussitôt, en pleine frappe
   verif(await fermer(), 'se ferme proprement');
@@ -86,6 +112,32 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
     verif(await pg.inputValue('#q') === 'garage', 'texte dicté envoyé dans la recherche');
     await pg.click('#qclear');
   } else console.log('      dictée de secours non déclenchée (le moteur écoute)');
+
+  // Association et synchro avec un téléphone du réseau
+  const tel = await telephone(); console.log('      téléphone d\'essai sur ' + tel.ip);
+  await postit(tel.pg, 'Venu du téléphone');
+  await tel.pg.click('#menu'); await tel.pg.click('[data-m=wsync]'); await tel.pg.click('[data-m=code]');
+  const code = (await tel.pg.textContent('.synccode')).trim();
+  await pg.click('#menu'); await pg.click('[data-m=wsync]'); ecran('4-synchro.png');
+  verif(!await pg.$('#mbox [data-m=code]') && /Sur le téléphone/.test(await pg.textContent('#mbox')), 'le PC explique le bon sens : code sur le téléphone');
+  await pg.click('[data-m=enter]'); await pg.fill('#paircode', code); const t0 = Date.now(); await pg.click('[data-m=ok]');
+  const oui = await tel.pg.waitForSelector('#mbox [data-m=ok]', { timeout: 30000 }).catch(() => null);
+  verif(oui, 'téléphone trouvé tout seul, sans question du navigateur, en ' + (Date.now() - t0) + ' ms');
+  await oui.click();
+  verif(await attendre(() => pg.evaluate(() => JSON.parse(localStorage.getItem('classeur-syncPairs') || '[]').length), 20000), 'appareils associés');
+  const maj = await pg.waitForSelector('#mbox [data-syncgo]', { timeout: 30000 }).catch(() => null);
+  verif(maj, 'le PC voit les nouveautés du téléphone'); await dors(500); ecran('5-synchro-nouveautes.png');
+  await pg.click('#mbox [data-syncgo]');
+  verif(await attendre(() => a(pg, 'Venu du téléphone'), 30000), 'fiche du téléphone reçue sur le PC');
+  const surTel = await attendre(() => a(tel.pg, 'Acheter du pain'), 5000);
+  if (!surTel) { const b = await tel.pg.waitForSelector('[data-syncgo]', { timeout: 20000 }).catch(() => null); if (b) await b.click(); }
+  verif(surTel || await attendre(() => a(tel.pg, 'Acheter du pain'), 30000), 'fiche du PC reçue sur le téléphone');
+  await dors(1500); ecran('6-synchro-faite.png');
+  verif(!await pg.evaluate(() => performance.getEntriesByType('resource').some(x => /ntfy/.test(x.name))), 'aucun relais Internet utilisé');
+  await pg.click('#mbox [data-m=no]');
+  verif(await fermer(), 'se ferme pendant la liaison'); pg = await ouvrir();
+  verif(await attendre(() => pg.evaluate(async () => { document.querySelector('#menu').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('[data-m=wsync]').click(); await new Promise(r => setTimeout(r, 300)); return /en direct par le wifi/.test(document.querySelector('#mbox').textContent); }), 40000), 'retrouve le téléphone tout seul après réouverture');
+  await pg.click('#mbox [data-m=no]'); await tel.fin();
 
   const dossierS = path.join(DOCS, 'Or Note To Be', 'Sauvegardes');
   // Playwright détourne les téléchargements : on rend la main à l'appli.

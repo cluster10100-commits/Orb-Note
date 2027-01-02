@@ -202,6 +202,7 @@ namespace OrNoteToBe
             if (!EstAppli(e.Source)) return;
             string m;
             try { m = e.TryGetWebMessageAsString(); } catch { return; }
+            if (m.StartsWith("lan|")) { Relayer(m); return; }
             switch (m)
             {
                 case "dictee":
@@ -218,6 +219,24 @@ namespace OrNoteToBe
                     Dire("maj-faite");
                     break;
             }
+        }
+
+        /// <summary>« lan|numéro|cherche » ou « lan|numéro|durée|adresse|chemin|G ou P|corps ». Réponse : « lan|numéro|code|texte ».</summary>
+        async void Relayer(string m)
+        {
+            var p = m.Split(new[] { '|' }, 7);
+            if (p.Length < 3) return;
+            try
+            {
+                Reseau.Reponse r;
+                if (p[2] == "cherche")
+                    r = new Reseau.Reponse { Code = 200, Texte = string.Join(",", await Task.Run(Reseau.Chercher)) };
+                else if (p.Length == 7 && int.TryParse(p[2], out var ms))
+                    r = await Task.Run(() => Reseau.Demander(p[3], p[4], p[5] == "P" ? p[6] : null, ms));
+                else return;
+                if (!IsDisposed && vue.CoreWebView2 != null) Dire("lan|" + p[1] + "|" + r.Code + "|" + r.Texte);
+            }
+            catch (Exception e) { Dossiers.Noter("wifi : " + e.Message); }
         }
 
         /// <summary>Enregistre la note en cours de frappe avant de fermer.</summary>
