@@ -30,6 +30,13 @@ const num = (d, n) => { const v = new Uint8Array(12); v[0] = d; new DataView(v.b
 const poste = (chemin, body) => fetch(BASE + chemin, { method: 'POST', body, signal: AbortSignal.timeout(45000) });
 const bonjour = async (secret, tel, n) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return poste('/orb/hi', JSON.stringify({ iv: b64(iv), c: await chiffre(await cle('orb-wifi|' + secret), iv, { q: 1, from: MOI, to: tel, n }) })); };
 
+// En cas d'échec, on montre pourquoi l'appli s'est fermée (le contrôle échoue toujours).
+process.on('uncaughtException', e => {
+  try { console.log('JOURNAL\n' + execFileSync('adb', ['logcat', '-b', 'all', '-d'], { encoding: 'utf8', maxBuffer: 3e8 }).split('\n').filter(x => (/orbnote/i.test(x) && /am_|kill|died|crash|ANR|exit|dying/i.test(x)) || /FATAL|Fatal signal/i.test(x)).slice(-30).map(x => x.slice(0, 260)).join('\n')); } catch (x) { console.log('journal illisible : ' + x.message); }
+  console.error(e); process.exit(1);
+});
+// Même précaution que dans notes-gardees.mjs : le simulateur redémarre Google Play Services et ferme l'appli avec.
+try { console.log(adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms')); await pause(5000); } catch (e) { console.log('Google Play Services non coupé : ' + String(e.message).slice(0, 200)); }
 adb('install', '-r', process.argv[2]); ouvrir(); let js = await page();
 const tel = await js(`(()=>{const d=JSON.parse(localStorage.getItem('classeur-devId')||'"tel-essai"');localStorage.setItem('classeur-devId',JSON.stringify(d));localStorage.setItem('classeur-syncPairs',JSON.stringify([{dev:'${MOI}',name:'PC',key:'${CLE}'}]));return d})()`);
 await pause(3000);
