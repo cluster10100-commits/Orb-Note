@@ -1,0 +1,28 @@
+name: Le relais de mise en relation répond
+
+on:
+  pull_request:
+    paths: ['index.html', '.github/workflows/essai-relais.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  relais:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Envoyer puis relire un message sur ntfy.sh, comme l'appli
+        run: |
+          T="orbnote-essai-$RANDOM$RANDOM"
+          echo "Envoi (même origine que l'appli) :"
+          curl -sS -i -X POST "https://ntfy.sh/$T" -H "Origin: https://cluster10100-commits.github.io" -H "Content-Type: text/plain;charset=UTF-8" --data '{"k":"essai"}' | tee envoi.txt
+          echo; echo "Relecture :"
+          curl -sS "https://ntfy.sh/$T/json?poll=1" | tee relu.txt
+          echo; echo "Même envoi, sans origine (pour savoir si c'est l'origine qui est bloquée) :"
+          curl -sS -i -X POST "https://ntfy.sh/$T-b" --data '{"k":"essai"}' | head -12
+          echo; echo "Écoute (comme l'appli) :"
+          curl -sS -i -m 5 "https://ntfy.sh/$T/sse" -H "Origin: https://cluster10100-commits.github.io" | head -8 || true
+          grep -q "^HTTP/[0-9.]* 200" envoi.txt || { echo "::error::Le relais refuse l'envoi : $(tail -1 envoi.txt)"; exit 1; }
+          grep -qi "access-control-allow-origin" envoi.txt || echo "::warning::Pas d'en-tête CORS : le navigateur bloquerait la réponse"
+          grep -q essai relu.txt || { echo "::error::Message envoyé mais pas relu"; exit 1; }
