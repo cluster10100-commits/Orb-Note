@@ -46,6 +46,11 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default # Android sans Google Play Services : leur redémarrage fermait l'appli pendant l'essai
           arch: x86_64
+          # Moteur d'affichage : avec celui par défaut (swiftshader_indirect), le simulateur se fige en dessinant des images ; les vérifications ne changent pas.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot-save -noaudio -no-boot-anim
           script: node android/essais/notes-gardees.mjs ancienne.apk nouvelle.apk
+      - name: État de la machine (si l'essai échoue)
+        if: failure() || cancelled()
+        run: free -m; df -h /; sudo dmesg | tail -40
