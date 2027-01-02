@@ -118,7 +118,7 @@ const installer = () => execFileSync(INSTALLEUR, ['/VERYSILENT', '/SUPPRESSMSGBO
   // Raccourcis sur le bureau : classeur ouvert, onglet d'un classeur verrouillé
   const lnk = n => path.join(BUREAU, n + '.lnk'), infos = n => JSON.parse(ps(`$s=(New-Object -ComObject WScript.Shell).CreateShortcut('${lnk(n)}'); @{a=$s.Arguments;t=$s.TargetPath;i=$s.IconLocation} | ConvertTo-Json -Compress`));
   const lancer = n => ps(`Start-Process '${lnk(n)}'`), poser = async sel => { await pg.click(sel); await pg.click('[data-m=desk]'); await dors(1500); };
-  const ici = () => pg.evaluate(() => document.querySelector('#app').innerText), accueil = async () => { await pg.click('.crumb [data-act=home]').catch(() => {}); await dors(400); };
+  const ici = () => pg.evaluate(() => document.querySelector('#app').innerText), accueil = async () => { await pg.click('.crumbs [data-act=home]', { timeout: 5000 }).catch(() => {}); await dors(400); };
   const L0 = await fiches(pg), maison = L0.find(x => x.kind === 'binder' && x.name === 'Maison'), sante = L0.find(x => x.kind === 'binder' && x.name === 'Santé'), ongS = L0.find(x => x.kind === 'tab' && x.binderId === sante.id), ongM = L0.filter(x => x.kind === 'tab' && x.binderId === maison.id);
   await pg.click(`[data-bdots="${maison.id}"]`); await pg.screenshot({ path: path.join(CAPT, '7-menu-bureau.png') }); await pg.click('[data-m=desk]'); await dors(1500);
   verif(fs.existsSync(lnk('Maison')) && infos('Maison').a === '--ouvrir d-' + maison.id && infos('Maison').t === EXE && fs.existsSync(infos('Maison').i.replace(/,0$/, '')), 'classeur posé sur le bureau, avec son icône');
