@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         pages: ['165', '164']
-        essai: [1, 2, 3]
+        essai: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
