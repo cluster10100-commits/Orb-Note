@@ -1,8 +1,6 @@
 name: Les fiches restent après la mise à jour
 
 on:
-  push:
-    branches: [wifi-sans-internet]
   pull_request:
     paths: ['android/**', 'index.html', 'sw.js', 'lib/**', '.github/workflows/essai-notes.yml']
 

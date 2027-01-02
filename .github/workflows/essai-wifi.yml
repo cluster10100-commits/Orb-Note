@@ -1,9 +1,6 @@
 name: Synchro par le wifi sans Internet
 
 on:
-  push:
-    branches: [wifi-sans-internet]
-    paths: ['android/**', 'index.html', '.github/workflows/essai-wifi.yml']
   pull_request:
     paths: ['android/app/src/main/java/com/orbnote/app/LanServer.java', 'android/essais/wifi-sans-internet.mjs']
 
