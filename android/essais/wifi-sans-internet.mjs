@@ -72,5 +72,6 @@ const rp = await poste('/orb/pair', demande); verifie(rp.status === 200, 'associ
 const op = await rp.json(), hp = await ouvre(kp, Buffer.from(op.iv, 'base64'), op.c);
 verifie(hp.r === 'pair' && hp.cn === np && hp.dev === tel && /^[0-9a-f]{24}$/.test(hp.key), 'le PC reçoit la clé, sans Internet');
 verifie(await js(`JSON.parse(localStorage.getItem('classeur-syncPairs')).some(p=>p.dev==='pc-neuf'&&p.key===${JSON.stringify(hp.key)})`), 'le téléphone garde le nouveau PC');
-verifie((await bonjour(hp.key, tel, hex(16))).status === 200, 'le nouveau PC se connecte avec sa clé');
+const ivn = crypto.getRandomValues(new Uint8Array(12));
+verifie((await poste('/orb/hi', JSON.stringify({ iv: b64(ivn), c: await chiffre(await cle('orb-wifi|' + hp.key), ivn, { q: 1, from: 'pc-neuf', to: tel, n: hex(16) }) }))).status === 200, 'le nouveau PC se connecte avec sa clé');
 console.log('TOUT EST BON'); process.exit(0);
