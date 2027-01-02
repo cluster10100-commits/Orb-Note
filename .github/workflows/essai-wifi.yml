@@ -32,6 +32,6 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default # Android sans Google Play Services : leur redémarrage fermait l'appli pendant l'essai
           arch: x86_64
           script: node android/essais/wifi-sans-internet.mjs android/app/build/outputs/apk/debug/app-debug.apk

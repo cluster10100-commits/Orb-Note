@@ -35,8 +35,6 @@ process.on('uncaughtException', e => {
   try { console.log('JOURNAL\n' + execFileSync('adb', ['logcat', '-b', 'all', '-d'], { encoding: 'utf8', maxBuffer: 3e8 }).split('\n').filter(x => (/orbnote/i.test(x) && /am_|kill|died|crash|ANR|exit|dying/i.test(x)) || /FATAL|Fatal signal/i.test(x)).slice(-30).map(x => x.slice(0, 260)).join('\n')); } catch (x) { console.log('journal illisible : ' + x.message); }
   console.error(e); process.exit(1);
 });
-// Même précaution que dans notes-gardees.mjs : le simulateur redémarre Google Play Services et ferme l'appli avec.
-try { console.log(adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms')); await pause(5000); } catch (e) { console.log('Google Play Services non coupé : ' + String(e.message).slice(0, 200)); }
 adb('install', '-r', process.argv[2]); ouvrir(); let js = await page();
 const tel = await js(`(()=>{const d=JSON.parse(localStorage.getItem('classeur-devId')||'"tel-essai"');localStorage.setItem('classeur-devId',JSON.stringify(d));localStorage.setItem('classeur-syncPairs',JSON.stringify([{dev:'${MOI}',name:'PC',key:'${CLE}'}]));return d})()`);
 await pause(3000);
