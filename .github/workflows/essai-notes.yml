@@ -1,6 +1,8 @@
 name: Les fiches restent après la mise à jour
 
 on:
+  push:
+    branches: [wifi-sans-internet]
   pull_request:
     paths: ['android/**', 'index.html', 'sw.js', 'lib/**', '.github/workflows/essai-notes.yml']
 
@@ -15,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || 'main' }}
           path: ancienne
       - uses: actions/setup-java@v4
         with:

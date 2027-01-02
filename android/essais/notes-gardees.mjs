@@ -6,6 +6,16 @@ const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8' }).trim();
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const verifie = (ok, quoi) => { console.log((ok ? 'OK    ' : 'ÉCHEC ') + quoi); if (!ok) process.exit(1); };
 
+// Pourquoi l'appli ne répond plus. Cas connu, sans faute de l'appli : le simulateur redémarre Google Play Services
+// et ferme l'appli avec (« depends on provider … in dying proc »).
+function journal(pid) {
+  try {
+    return 'JOURNAL\n' + execFileSync('adb', ['logcat', '-b', 'all', '-d'], { encoding: 'utf8', maxBuffer: 3e8 }).split('\n')
+      .filter(x => (/orbnote/i.test(x) && /am_|kill|died|crash|ANR|exit|dying/i.test(x)) || /FATAL|Fatal signal|lowmemorykiller/i.test(x) || (x.includes(' ' + pid + ' ') && / [EF] /.test(x)))
+      .slice(-40).map(x => x.slice(0, 260)).join('\n');
+  } catch (e) { return 'journal illisible : ' + e.message; }
+}
+
 async function page() {
   let souci = '';
   for (let i = 0; i < 60; i++) {
@@ -16,7 +26,7 @@ async function page() {
       if (t) {
         const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
         const js = (expression) => new Promise((r, j) => {
-          const d = setTimeout(() => j(new Error('pas de réponse')), 20000);
+          const d = setTimeout(() => { console.log(journal(pid)); j(new Error('pas de réponse')); }, 20000);
           ws.onmessage = m => { const o = JSON.parse(m.data); if (o.id !== 1) return; clearTimeout(d); o.result?.exceptionDetails ? j(new Error(JSON.stringify(o.result.exceptionDetails))) : r(o.result.result.value); };
           ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
         });
@@ -43,7 +53,7 @@ adb('install', '-r', ancienne); ouvrir();
 let js = await page();
 const vAvant = await js(VERSION);
 await js(`new Promise((r,j)=>{localStorage.setItem('temoin','réglage gardé');const q=indexedDB.open('classeur');q.onsuccess=()=>{const d=q.result,t=d.transaction(['items','blobs'],'readwrite'),s=t.objectStore('items'),g=s.getAll();
-  g.onsuccess=()=>{const m=g.result.find(x=>x.tabId&&x.title)||g.result.find(x=>x.title);const n={...m,id:'temoin1',title:'FICHE TEMOIN é☑',updated:Date.now(),files:[]};s.put(n);t.objectStore('blobs').put({id:'photo1',blob:new Blob(['contenu photo'])})};
+  g.onsuccess=()=>{const m=g.result.find(x=>x.pinned&&x.title)||g.result.find(x=>x.tabId&&x.title)||g.result.find(x=>x.title);const n={...m,id:'temoin1',title:'FICHE TEMOIN é☑',updated:Date.now(),files:[]};s.put(n);t.objectStore('blobs').put({id:'photo1',blob:new Blob(['contenu photo'])})};
   t.oncomplete=()=>{d.close();r(1)};t.onerror=()=>j(t.error)}})`);
 await pause(3000);
 adb('shell', 'am', 'force-stop', PKG); ouvrir(); js = await page();
