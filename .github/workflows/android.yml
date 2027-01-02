@@ -3,7 +3,7 @@ name: Appli Android
 on:
   push:
     branches: [main, prochaine-version]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', '.github/workflows/android.yml', 'index.html', 'sw.js', 'manifest.webmanifest', 'icon*', 'lib/**']
   workflow_dispatch:
 
 permissions:

@@ -107,12 +107,35 @@ public class MainActivity extends Activity {
         st.setMediaPlaybackRequiresUserGesture(false);
 
         web.addJavascriptInterface(new Bridge(), "OrbAndroid");
+        // Les pages sont dans l'appli. On garde exactement l'ancienne adresse du site, car Android range les fiches par adresse :
+        // c'est ce qui permet de ne rien perdre. Le site, lui, n'est plus jamais contacté.
+        final androidx.webkit.WebViewAssetLoader.AssetsPathHandler fichiers = new androidx.webkit.WebViewAssetLoader.AssetsPathHandler(getApplicationContext());
+        final androidx.webkit.WebViewAssetLoader pages = new androidx.webkit.WebViewAssetLoader.Builder()
+                .setDomain(HOST)
+                .addPathHandler("/Orb-Note/", p -> fichiers.handle(p.isEmpty() ? "index.html" : p))
+                .build();
+        // La copie hors-ligne (sw.js) fait ses propres demandes : elles doivent aussi rester dans l'appli.
+        android.webkit.ServiceWorkerController.getInstance().setServiceWorkerClient(new android.webkit.ServiceWorkerClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebResourceRequest req) {
+                return pages.shouldInterceptRequest(req.getUrl());
+            }
+        });
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
+            WebView.setWebContentsDebuggingEnabled(true); // essais automatiques seulement
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                return pages.shouldInterceptRequest(req.getUrl());
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                String chemin = u.getPath();
+                // Seules les pages de l'appli s'ouvrent ici ; tout autre lien part dans le navigateur ou l'appli de mail.
+                if (HOST.equals(u.getHost()) && chemin != null && chemin.startsWith("/Orb-Note/")) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { toast("Aucune application pour ouvrir ce lien"); }
                 return true;
             }
 
@@ -140,6 +163,31 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.orbResume&&window.orbResume()", null);
         // redessine le post-it de l'écran d'accueil (utile juste après une mise à jour de l'appli)
         try { PostitWidget.refreshAll(this); } catch (Exception ignored) { }
+    }
+
+    /* ---------- Synchro par le wifi de la maison, sans Internet ---------- */
+
+    volatile LanServer lan;
+    final android.os.Handler lanMinuteur = new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable lanFermer = () -> { if (lan != null) lan.fermer(); };
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        lanMinuteur.removeCallbacks(lanFermer); // la page rouvre la porte elle-même si besoin
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        lanMinuteur.postDelayed(lanFermer, 120000); // laisse finir une synchro en cours
+    }
+
+    @Override
+    protected void onDestroy() {
+        lanMinuteur.removeCallbacks(lanFermer);
+        lanFermer.run();
+        super.onDestroy();
     }
 
     @Override
@@ -650,6 +698,7 @@ public class MainActivity extends Activity {
     static boolean appEn = false;
     static final java.util.Map<String,String> EN = new java.util.HashMap<>();
     static {
+        EN.put("Aucune application pour ouvrir ce lien", "No app can open this link");
         EN.put("Impossible d'ouvrir ce fichier", "Can't open this file");
         EN.put("Téléchargement de la mise à jour impossible. Réessayez.", "The update could not be downloaded. Try again.");
         EN.put("Touchez Or-Note-To-Be.apk puis « Mettre à jour »", "Tap Or-Note-To-Be.apk then “Update”");
@@ -705,6 +754,27 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isViewer() { return viewerMode(); }
+
+        /** Ouvre la porte wifi et renvoie {"ips":[…],"port":…} ; port 0 = impossible. */
+        @JavascriptInterface
+        public String lanStart() {
+            try {
+                synchronized (MainActivity.this) {
+                    if (lan == null) lan = new LanServer((id, action, session, corps) -> {
+                        final String js = "window.orbLan?orbLan(" + id + ",'" + action + "','" + session + "'," + JSONObject.quote(corps) + "):OrbAndroid.lanReply(" + id + ",503,'')";
+                        runOnUiThread(() -> web.evaluateJavascript(js, null));
+                    });
+                }
+                return new JSONObject().put("ips", new JSONArray(LanServer.adresses())).put("port", lan.ouvrir()).toString();
+            } catch (Exception e) { return "{\"ips\":[],\"port\":0}"; }
+        }
+
+        @JavascriptInterface
+        public void lanStop() { if (lan != null) lan.fermer(); }
+
+        /** Réponse de la page à une demande arrivée par le wifi. */
+        @JavascriptInterface
+        public void lanReply(int id, int code, String corps) { if (lan != null) lan.repondre(id, code, corps); }
 
         /** Mise à jour : le gestionnaire de téléchargement d'Android récupère l'APK ; toucher la notification lance l'installation (analyse Play Protect comprise). */
         @JavascriptInterface
