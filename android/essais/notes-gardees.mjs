@@ -50,9 +50,6 @@ const LIRE = `new Promise((r,j)=>{const q=indexedDB.open('classeur');q.onerror=(
 const VERSION = "(document.body.innerText.match(/version (\\d+)/i)||[])[1]";
 
 for (let i = 0; i < 30; i++) { try { adb('shell', 'ping', '-c', '1', '-W', '2', 'cluster10100-commits.github.io'); break; } catch (e) { const t = String(e.stdout || '') + String(e.stderr || ''); if (!/unknown host/i.test(t)) break; await pause(3000); } }
-// Le simulateur redémarre Google Play Services peu après l'allumage et ferme l'appli avec (voir journal). On coupe ce service avant l'essai :
-// il ne sert pas aux fiches, et toutes les vérifications restent les mêmes.
-try { console.log(adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.gms')); await pause(5000); } catch (e) { console.log('Google Play Services non coupé : ' + String(e.message).slice(0, 200)); }
 adb('install', '-r', ancienne); ouvrir();
 let js = await page();
 const vAvant = await js(VERSION);
