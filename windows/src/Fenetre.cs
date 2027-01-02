@@ -147,7 +147,7 @@ namespace OrNoteToBe
         static string LirePont()
         {
             using (var r = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("pont.js")))
-                return r.ReadToEnd();
+                return r.ReadToEnd().Replace("__VERSION__", Assembly.GetExecutingAssembly().GetName().Version.ToString(3));
         }
 
         static bool EstAppli(string uri)

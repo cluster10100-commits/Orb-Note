@@ -13,6 +13,7 @@
     dire('lan|' + id + '|' + suite);
   });
   window.OrbPC = {
+    version: '__VERSION__', // remplacé par la fenêtre
     fetch: async (base, chemin, corps, ms) => {
       const r = await lanDire([Math.round(ms), base, chemin, corps === null ? 'G' : 'P', corps === null ? '' : corps].join('|'), ms + 3000);
       if (!r.code) throw new Error('pas de réponse');
