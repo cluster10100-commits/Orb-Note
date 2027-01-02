@@ -132,8 +132,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return false;
-                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                String chemin = u.getPath();
+                // Seules les pages de l'appli s'ouvrent ici ; tout autre lien part dans le navigateur ou l'appli de mail.
+                if (HOST.equals(u.getHost()) && chemin != null && chemin.startsWith("/Orb-Note/")) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { toast("Aucune application pour ouvrir ce lien"); }
                 return true;
             }
 
@@ -671,6 +673,7 @@ public class MainActivity extends Activity {
     static boolean appEn = false;
     static final java.util.Map<String,String> EN = new java.util.HashMap<>();
     static {
+        EN.put("Aucune application pour ouvrir ce lien", "No app can open this link");
         EN.put("Impossible d'ouvrir ce fichier", "Can't open this file");
         EN.put("Téléchargement de la mise à jour impossible. Réessayez.", "The update could not be downloaded. Try again.");
         EN.put("Touchez Or-Note-To-Be.apk puis « Mettre à jour »", "Tap Or-Note-To-Be.apk then “Update”");
